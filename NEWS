@@ -1,3 +1,16 @@
+CHANGES IN VERSION 1.55.1
+-------------------------
+
+  o lfcShrink() gains 'useReplaced' (default FALSE). When TRUE,
+    type="apeglm" and type="normal" fit on the outlier-replaced
+    counts, assays(dds)[["replaceCounts"]], so the shrunken LFCs
+    are consistent with the parameter estimates and p-values.
+    With the default, a message is printed if DESeq() replaced
+    any counts (suppressed with quiet=TRUE). Default output is
+    unchanged. Thanks to Jaret Arnold (@musharna) and @bennybuoy
+    on GitHub for reporting this (GitHub issue #136).
+  o New vignette paragraph on outlier replacement and lfcShrink.
+
 CHANGES IN VERSION 1.54.0
 -------------------------
 

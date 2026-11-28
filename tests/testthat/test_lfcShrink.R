@@ -110,3 +110,41 @@ test_that("LFC shrinkage works", {
   expect_error(lfcShrink(dds, coef="conditionB", type="apeglm"), "standard errors")
   
 })  
+
+test_that("lfcShrink useReplaced fits on outlier-replaced counts", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=100, m=14, betaSD=1)
+  counts(dds)[1,] <- c(100000L, rep(10L, 13))
+  dds <- DESeq(dds, quiet=TRUE)
+  expect_true("replaceCounts" %in% assayNames(dds))
+  orig <- counts(dds)
+  # same object with the replaced counts swapped in manually
+  dds2 <- dds
+  counts(dds2) <- assays(dds2)[["replaceCounts"]]
+  for (type in c("apeglm","normal")) {
+    # default prints a message about mixed count provenance
+    expect_message(lfcShrink(dds, coef=2, type=type), "replaced outlier counts")
+    expect_silent(res.q <- lfcShrink(dds, coef=2, type=type, quiet=TRUE))
+    # default unchanged: same as explicit FALSE
+    res.f <- lfcShrink(dds, coef=2, type=type, useReplaced=FALSE, quiet=TRUE)
+    expect_equal(res.q, res.f)
+    # useReplaced=TRUE equals manual swap
+    res.t <- lfcShrink(dds, coef=2, type=type, useReplaced=TRUE, quiet=TRUE)
+    res.m <- lfcShrink(dds2, coef=2, type=type, quiet=TRUE)
+    expect_equal(res.t$log2FoldChange, res.m$log2FoldChange)
+    expect_equal(res.t$lfcSE, res.m$lfcSE)
+    expect_false(isTRUE(all.equal(res.t$log2FoldChange[1], res.f$log2FoldChange[1])))
+    # caller's object not modified
+    expect_identical(counts(dds), orig)
+  }
+  # no replacement: no message, useReplaced has no effect
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=100, m=4)
+  dds <- DESeq(dds, quiet=TRUE)
+  expect_false("replaceCounts" %in% assayNames(dds))
+  msgs <- capture_messages(lfcShrink(dds, coef=2, type="apeglm"))
+  expect_false(any(grepl("replaced outlier", msgs)))
+  expect_equal(lfcShrink(dds, coef=2, type="apeglm", useReplaced=TRUE, quiet=TRUE),
+               lfcShrink(dds, coef=2, type="apeglm", quiet=TRUE))
+})
+

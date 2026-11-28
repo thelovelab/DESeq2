@@ -1943,6 +1943,18 @@ argument to the *results* function.
 For outlier replacement, *DESeq* preserves the original counts in
 `counts(dds)` saving the replacement counts as a matrix named
 `replaceCounts` in `assays(dds)`.
+**Outlier replacement and `lfcShrink`:** for `type="apeglm"` and
+`type="normal"`, `lfcShrink` by default fits on the original counts in
+`counts(dds)`, while the parameter estimates and *p* values come from
+the fit on the replaced counts. If any counts were replaced, a message
+is printed (suppressed with `quiet=TRUE`). As of DESeq2 version 1.55.1,
+`lfcShrink(dds, ..., useReplaced=TRUE)` fits on
+`assays(dds)[["replaceCounts"]]` instead, so the shrunken LFCs are
+consistent with the rest of the outlier-replaced fit. The `dds` object
+passed in is not modified. `type="ashr"` works only from the
+results table and so is not affected. Outlier replacement can also be
+turned off entirely with `DESeq(dds, minReplicatesForReplace=Inf)`.
+
 Note that with continuous variables in the design, outlier detection
 and replacement is not automatically performed, as our 
 current methods involve a robust estimation of within-group variance

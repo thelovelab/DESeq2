@@ -14,13 +14,14 @@
 #' \code{priorInfo(res)}, including the \code{fitted_g} mixture for ashr.
 #'
 #' Note that if outlier counts were replaced by \code{DESeq}
-#' (see \code{minReplicatesForReplace}), the replaced counts are not
+#' (see \code{minReplicatesForReplace}), by default the replaced counts are not
 #' used by \code{lfcShrink} for \code{type="apeglm"} or \code{type="normal"}:
-#' fitting is performed on the original counts.
-#' If it is desired to fit on the replaced counts, these can be found in
-#' \code{assays(dds)[["replaceCounts"]]}, and can be assigned to the
-#' counts assay, e.g. \code{counts(dds) <- assays(dds)[["replaceCounts"]]},
-#' before running \code{lfcShrink}.
+#' fitting is performed on the original counts, while parameter estimates
+#' and p-values come from the fit on the replaced counts.
+#' A message is printed in this case (unless \code{quiet=TRUE}).
+#' To fit on the replaced counts, stored in
+#' \code{assays(dds)[["replaceCounts"]]}, set \code{useReplaced=TRUE}
+#' (added in DESeq2 version 1.55.1).
 #'
 #' \strong{For type="apeglm":}
 #' Specifying \code{apeglm} passes along DESeq2 MLE log2
@@ -94,6 +95,12 @@
 #' execution using \code{BiocParallel}, see same argument of \code{\link{DESeq}}
 #' parallelization only used with \code{normal} or \code{apeglm}
 #' @param BPPARAM see same argument of \code{\link{DESeq}}
+#' @param useReplaced logical, for \code{type="apeglm"} or \code{type="normal"},
+#' whether to fit on the outlier-replaced counts,
+#' \code{assays(dds)[["replaceCounts"]]}, if these exist.
+#' The \code{dds} object passed in is not modified.
+#' Default is \code{FALSE}, which fits on the original counts, \code{counts(dds)}.
+#' Has no effect if \code{DESeq} did not replace any counts
 #' @param quiet whether to print messages 
 #' @param ... arguments passed to \code{apeglm} and \code{ashr}
 #'
@@ -160,6 +167,7 @@ lfcShrink <- function(dds, coef, contrast, res,
                       saveCols=NULL,
                       apeAdapt=TRUE, apeMethod="nbinomCR",
                       parallel=FALSE, BPPARAM=bpparam(),
+                      useReplaced=FALSE,
                       quiet=FALSE, ...) {  
 
   stopifnot(is(dds, "DESeqDataSet"))
@@ -219,6 +227,17 @@ lfcShrink <- function(dds, coef, contrast, res,
   if (type %in% c("normal","apeglm")) {
     if (is.null(dispersions(dds))) {
       stop("type='normal' and 'apeglm' require dispersion estimates, first call estimateDispersions()")
+    }
+    stopifnot(is.logical(useReplaced) && length(useReplaced) == 1 && !is.na(useReplaced))
+    if ("replaceCounts" %in% assayNames(dds)) {
+      if (useReplaced) {
+        # modifies only the local copy of 'dds', used by both 'normal' and 'apeglm' fits
+        counts(dds) <- assays(dds)[["replaceCounts"]]
+      } else if (!quiet) {
+        message("note: DESeq() replaced outlier counts, but type='",type,"' fits on the original counts,
+while parameter estimates and p-values come from the replaced-count fit.
+Consider useReplaced=TRUE, or DESeq(..., minReplicatesForReplace=Inf). See ?lfcShrink")
+      }
     }
     stopifnot(all(rownames(dds) == rownames(res)))
     if (parallel) {

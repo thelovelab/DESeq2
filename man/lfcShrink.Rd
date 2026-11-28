@@ -19,6 +19,7 @@ lfcShrink(
   apeMethod = "nbinomCR",
   parallel = FALSE,
   BPPARAM = bpparam(),
+  useReplaced = FALSE,
   quiet = FALSE,
   ...
 )
@@ -82,6 +83,13 @@ parallelization only used with \code{normal} or \code{apeglm}}
 
 \item{BPPARAM}{see same argument of \code{\link{DESeq}}}
 
+\item{useReplaced}{logical, for \code{type="apeglm"} or \code{type="normal"},
+whether to fit on the outlier-replaced counts,
+\code{assays(dds)[["replaceCounts"]]}, if these exist.
+The \code{dds} object passed in is not modified.
+Default is \code{FALSE}, which fits on the original counts, \code{counts(dds)}.
+Has no effect if \code{DESeq} did not replace any counts}
+
 \item{quiet}{whether to print messages}
 
 \item{...}{arguments passed to \code{apeglm} and \code{ashr}}
@@ -112,13 +120,14 @@ For all shrinkage methods, details on the prior is included in
 \code{priorInfo(res)}, including the \code{fitted_g} mixture for ashr.
 
 Note that if outlier counts were replaced by \code{DESeq}
-(see \code{minReplicatesForReplace}), the replaced counts are not
+(see \code{minReplicatesForReplace}), by default the replaced counts are not
 used by \code{lfcShrink} for \code{type="apeglm"} or \code{type="normal"}:
-fitting is performed on the original counts.
-If it is desired to fit on the replaced counts, these can be found in
-\code{assays(dds)[["replaceCounts"]]}, and can be assigned to the
-counts assay, e.g. \code{counts(dds) <- assays(dds)[["replaceCounts"]]},
-before running \code{lfcShrink}.
+fitting is performed on the original counts, while parameter estimates
+and p-values come from the fit on the replaced counts.
+A message is printed in this case (unless \code{quiet=TRUE}).
+To fit on the replaced counts, stored in
+\code{assays(dds)[["replaceCounts"]]}, set \code{useReplaced=TRUE}
+(added in DESeq2 version 1.55.1).
 
 \strong{For type="apeglm":}
 Specifying \code{apeglm} passes along DESeq2 MLE log2
