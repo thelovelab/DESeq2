@@ -200,6 +200,12 @@
 #' to be fit.
 #' @param useT logical, passed to \code{\link{nbinomWaldTest}}, default is FALSE,
 #' where Wald statistics are assumed to follow a standard Normal
+#' @param warnOutliers numeric, if more than this number of rows have
+#' an outlier count (large Cook's distance), whether or not the outliers
+#' were replaced, \code{DESeq} will give a warning suggesting
+#' to look for problematic samples or to use a model more robust
+#' to outliers. Set to \code{Inf} to never give this warning
+#' (default is 20)
 #' @param minmu lower bound on the estimated count for fitting gene-wise dispersion
 #' and for use with \code{nbinomWaldTest} and \code{nbinomLRT}.
 #' If \code{fitType="glmGamPoi"}, then 1e-6 will be used
@@ -277,7 +283,8 @@ DESeq <- function(object, test=c("Wald","LRT"),
                   betaPrior,
                   full=design(object), reduced, quiet=FALSE,
                   minReplicatesForReplace=7, modelMatrixType,
-                  useT=FALSE, minmu=if (fitType=="glmGamPoi") 1e-6 else 0.5,
+                  useT=FALSE, warnOutliers=20,
+                  minmu=if (fitType=="glmGamPoi") 1e-6 else 0.5,
                   parallel=FALSE, BPPARAM=bpparam()) {
   # check arguments
   stopifnot(is(object, "DESeqDataSet"))
@@ -299,6 +306,7 @@ DESeq <- function(object, test=c("Wald","LRT"),
   # more check arguments
   stopifnot(is.logical(quiet))
   stopifnot(is.numeric(minReplicatesForReplace))
+  stopifnot(is.numeric(warnOutliers) & length(warnOutliers) == 1)
   stopifnot(is.logical(parallel))
   modelAsFormula <- !is.matrix(full) & is(design(object), "formula")
 
@@ -374,6 +382,28 @@ DESeq <- function(object, test=c("Wald","LRT"),
   }
  
   attr(object, "betaPrior") <- betaPrior
+
+  # message if many samples but few covariates (e.g. two group comparison)
+  if (!quiet) {
+    numCoefs <- if (modelAsFormula) {
+      ncol(stats::model.matrix(design(object), data=as.data.frame(colData(object))))
+    } else {
+      ncol(full)
+    }
+    if (ncol(object) > 50 & numCoefs <= 2) {
+      message("-- note: this dataset has ", ncol(object), " samples, but the design
+-- has only ", numCoefs, " coefficient(s). From the DESeq2 vignette:
+-- 'Experiments with many samples: in experiments with many samples
+-- (e.g. 50, 100, etc.) it is highly likely that there will be technical
+-- variation affecting the observed counts. Failing to model this
+-- additional technical variation will lead to spurious results. Many
+-- methods exist that can be used to model technical variation, which can
+-- be easily included in the DESeq2 design to control for technical
+-- variation while estimating effects of interest.'
+-- See the section 'Experiments with many samples' in the vignette:
+-- vignette(\"DESeq2\")")
+    }
+  }
   stopifnot(length(parallel) == 1 & is.logical(parallel))
   
   if (!is.null(sizeFactors(object)) || !is.null(normalizationFactors(object))) {
@@ -424,6 +454,17 @@ DESeq <- function(object, test=c("Wald","LRT"),
                                    minReplicatesForReplace=minReplicatesForReplace,
                                    modelMatrix=modelMatrix,
                                    modelMatrixType=modelMatrixType)
+  }
+
+  # warn if there are many rows with outliers (replaced or not)
+  nOutlierRows <- countOutlierRows(object)
+  if (nOutlierRows > warnOutliers) {
+    warning(paste0("the software is identifying the data as having many outliers.
+  This dataset has ", nOutlierRows, " rows with large Cook's distance
+  (more than DESeq argument 'warnOutliers' = ", warnOutliers, ", see vignette for definition).
+  You need to either identify issues with particular samples
+  (see the 'note on many outliers' in the vignette), or switch
+  to a different statistical model that is more robust to outliers."), call.=FALSE)
   }
 
   # stash the package version (again, also in construction)
@@ -2498,6 +2539,27 @@ checkLRT <- function(full, reduced) {
     stop(paste("the following variables in the reduced formula not in the full formula:",
                paste(all.vars(reduced)[reducedNotInFull],collapse=", ")))
   }
+}
+
+# count the number of rows with an outlier according to Cook's distance,
+# either replaced during refitting, or flagged via maxCooks (as in results())
+countOutlierRows <- function(object) {
+  dmm <- attr(object, "dispModelMatrix")
+  if (is.null(dmm)) return(0)
+  m <- nrow(dmm)
+  p <- ncol(dmm)
+  if (m <= p) return(0)
+  cooksCutoff <- qf(.99, p, m - p)
+  outlierRow <- rep(FALSE, nrow(object))
+  if (!is.null(mcols(object)$maxCooks)) {
+    outlierRow <- outlierRow | (!is.na(mcols(object)$maxCooks) &
+                                mcols(object)$maxCooks > cooksCutoff)
+  }
+  if (!is.null(mcols(object)$replace)) {
+    outlierRow <- outlierRow | (!is.na(mcols(object)$replace) &
+                                mcols(object)$replace)
+  }
+  sum(outlierRow)
 }
 
 # bulky code separated from DESeq()

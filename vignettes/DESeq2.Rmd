@@ -1112,6 +1112,10 @@ variation in large sample experiments, see the following
 also archived
 [here](https://htmlpreview.github.io/?https://github.com/frederikziebell/science_tweetorials/blob/master/DESeq2_many_samples.html)
 by Frederik Ziebell.
+*DESeq* will print a message pointing to this section if the
+dataset has more than 50 samples and the design has only two
+coefficients (e.g. a two group comparison, `~condition`). The message
+is not printed if `quiet=TRUE`.
 
 The data in the [pasilla](http://bioconductor.org/packages/pasilla) 
 package have a condition of interest 
@@ -1955,6 +1959,17 @@ passed in is not modified. `type="ashr"` works only from the
 results table and so is not affected. Outlier replacement can also be
 turned off entirely with `DESeq(dds, minReplicatesForReplace=Inf)`.
 
+Because the default mixes the provenance of the columns, `lfcShrink` also
+warns if any row with `padj` below `alpha` (0.1 by default) had counts
+replaced and has a shrunken LFC of *opposite sign* to the MLE. Shrinkage pulls
+LFC toward zero and does not flip signs on its own, so such a flip indicates
+that the retained *p* value, which came from the fit on the replaced counts,
+may be misleading for that row. This warning is not suppressed by
+`quiet=TRUE`. It can be addressed with `useReplaced=TRUE`, with
+`DESeq(dds, minReplicatesForReplace=Inf)` in the previous call, or, for
+`type="apeglm"`, with `svalue=TRUE`, which replaces the *p* values with
+s-values from the apeglm fit.
+
 Note that with continuous variables in the design, outlier detection
 and replacement is not automatically performed, as our 
 current methods involve a robust estimation of within-group variance
@@ -1962,7 +1977,13 @@ which does not extend easily to continuous covariates. However, users
 can examine the Cook's distances in `assays(dds)[["cooks"]]`, in
 order to perform manual visualization and filtering if necessary.
 
-**Note on many outliers:** if there are very many outliers (e.g. many
+**Note on many outliers:** if more than 20 rows have an outlier count,
+i.e. a Cook's distance above the cutoff described above (whether
+or not the outliers were replaced), *DESeq* will give a warning that
+the software is identifying the data as having many outliers. This
+threshold can be changed with the `warnOutliers` argument of *DESeq*
+(use `warnOutliers=Inf` to turn off the warning).
+If there are very many outliers (e.g. many
 hundreds or thousands) reported by `summary(res)`, one might consider
 further exploration to see if a single sample or a few samples should
 be removed due to low quality.  The automatic outlier

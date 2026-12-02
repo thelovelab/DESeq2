@@ -23,6 +23,19 @@
 #' \code{assays(dds)[["replaceCounts"]]}, set \code{useReplaced=TRUE}
 #' (added in DESeq2 version 1.55.1).
 #'
+#' As the retained p-values then come from different count data than the
+#' shrunken LFC, \code{lfcShrink} additionally warns if any row with
+#' \code{padj} less than \code{metadata(res)$alpha} (0.1 by default) had counts
+#' replaced and has a shrunken LFC of opposite sign to the MLE. Shrinkage pulls
+#' LFC toward zero and so does not flip signs on its own, and such a flip
+#' indicates that the p-value, which came from the fit on the replaced counts,
+#' may be misleading for that row. The warning is not suppressed by
+#' \code{quiet=TRUE}. It can be addressed by setting \code{useReplaced=TRUE} here,
+#' by re-running \code{DESeq} with \code{minReplicatesForReplace=Inf} to avoid
+#' outlier replacement entirely (dealing with the outliers manually instead),
+#' or, for \code{type="apeglm"}, by setting \code{svalue=TRUE} so that the
+#' p-values are replaced with s-values computed from the apeglm fit.
+#'
 #' \strong{For type="apeglm":}
 #' Specifying \code{apeglm} passes along DESeq2 MLE log2
 #' fold changes and standard errors to the \code{apeglm} function
@@ -224,6 +237,10 @@ lfcShrink <- function(dds, coef, contrast, res,
   if (all(is.na(res$lfcSE)))
     stop("lfcShrink requires standard errors, use default fitType")
   
+  # set below if the outlier-replaced-count p-values are carried through
+  # to the output, in which case we check for MLE/shrunken LFC sign discordance
+  checkSignFlip <- FALSE
+
   if (type %in% c("normal","apeglm")) {
     if (is.null(dispersions(dds))) {
       stop("type='normal' and 'apeglm' require dispersion estimates, first call estimateDispersions()")
@@ -233,10 +250,24 @@ lfcShrink <- function(dds, coef, contrast, res,
       if (useReplaced) {
         # modifies only the local copy of 'dds', used by both 'normal' and 'apeglm' fits
         counts(dds) <- assays(dds)[["replaceCounts"]]
-      } else if (!quiet) {
-        message("note: DESeq() replaced outlier counts, but type='",type,"' fits on the original counts,
+      } else {
+        if (!quiet) {
+          message("note: DESeq() replaced outlier counts, but type='",type,"' fits on the original counts,
 while parameter estimates and p-values come from the replaced-count fit.
 Consider useReplaced=TRUE, or DESeq(..., minReplicatesForReplace=Inf). See ?lfcShrink")
+        }
+        # stash what is needed for the sign discordance check at the end of the function.
+        # this only applies when the replaced-count p-values survive into the output:
+        # 'normal' with lfcThreshold > 0 recomputes p-values from the shrunken fit,
+        # and s-values replace p-values entirely
+        checkSignFlip <- lfcThreshold == 0 && !svalue &&
+          !is.null(mcols(dds)$replace) && !is.null(res$padj)
+        if (checkSignFlip) {
+          mleLFC <- res$log2FoldChange
+          padjIn <- res$padj
+          replacedRow <- !is.na(mcols(dds)$replace) & mcols(dds)$replace
+          alphaIn <- if (is.null(metadata(res)$alpha)) 0.1 else metadata(res)$alpha
+        }
       }
     }
     stopifnot(all(rownames(dds) == rownames(res)))
@@ -540,6 +571,14 @@ Reference: https://doi.org/10.1093/bioinformatics/bty895")
     priorInfo(res) <- c(priorInfo(res), list(fitted_g=fit$fitted_g))
   }
     
+  # warn if any significant rows had counts replaced and the shrunken LFC,
+  # computed from the original counts, disagrees in sign with the MLE
+  if (checkSignFlip) {
+    warnSignFlip(mleLFC=mleLFC, mapLFC=res$log2FoldChange, padj=padjIn,
+                 replacedRow=replacedRow, alpha=alphaIn, type=type,
+                 rowNames=rownames(res))
+  }
+
   res <- resultsFormatSwitch(object=dds, res=res, format=format, saveCols=saveCols)
 
   if (returnList) {
@@ -548,6 +587,44 @@ Reference: https://doi.org/10.1093/bioinformatics/bty895")
     return(res)
   }
 
+}
+
+# warn when rows with replaced outlier counts are significant, based on the
+# replaced-count fit, while the shrunken LFC, computed from the original counts,
+# has the opposite sign from the MLE. shrinkage pulls LFC toward zero and so does
+# not flip signs on its own: such a flip indicates that the p-value, which comes
+# from the fit on the replaced counts, may be misleading
+warnSignFlip <- function(mleLFC, mapLFC, padj, replacedRow, alpha, type, rowNames=NULL) {
+  flip <- !is.na(mleLFC) & !is.na(mapLFC) &
+    mleLFC != 0 & mapLFC != 0 &
+    sign(mleLFC) != sign(mapLFC) &
+    !is.na(padj) & padj < alpha &
+    replacedRow
+  nFlip <- sum(flip)
+  if (nFlip == 0) return(invisible(NULL))
+  if (is.null(rowNames)) {
+    rowNames <- as.character(seq_along(flip))
+  }
+  genes <- rowNames[which(flip)]
+  if (length(genes) > 5) {
+    genes <- c(genes[1:5], "...")
+  }
+  svalueAdvice <- if (type == "apeglm") {
+    "\n  * lfcShrink(..., svalue=TRUE) to replace the p-values with s-values from the apeglm fit"
+  } else {
+    ""
+  }
+  warning(paste0(
+    nFlip, " row(s) with padj < ", alpha, " had outlier counts replaced by DESeq()
+  and a shrunken LFC of opposite sign to the MLE: ", paste(genes, collapse=", "), "
+  For type='", type, "', lfcShrink() computes effect sizes from the original counts,
+  while the p-values are propagated from the previous fit on the outlier-replaced
+  counts, so these p-values may be misleading. Consider one of:
+  * lfcShrink(..., useReplaced=TRUE) to shrink using the replaced counts
+  * DESeq(..., minReplicatesForReplace=Inf) to avoid outlier replacement,
+    dealing with the outliers yourself", svalueAdvice, "
+  See ?lfcShrink"), call.=FALSE)
+  invisible(NULL)
 }
 
 # copied from apeglm package to avoid extra package installation for ashr shrinkage

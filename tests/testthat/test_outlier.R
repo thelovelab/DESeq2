@@ -83,3 +83,29 @@ test_that("outlier filtering doesn't flag small counts", {
   expect_true(!is.na(res$pvalue[1]))
   expect_true(all(is.na(res$pvalue[2:3])))
 })
+
+test_that("DESeq warns when many rows have outliers", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=100, m=12)
+  # add outliers to 30 rows
+  counts(dds)[1:30,1] <- 100000L
+  expect_warning(DESeq(dds, minReplicatesForReplace=Inf, quiet=TRUE), "many outliers")
+  expect_warning(DESeq(dds, quiet=TRUE), "many outliers")
+  expect_warning(DESeq(dds, warnOutliers=50, quiet=TRUE), NA)
+})
+
+test_that("DESeq messages when many samples and few covariates", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=100, m=60)
+  msgs <- capture_messages(DESeq(dds))
+  expect_true(any(grepl("Experiments with many samples", msgs)))
+  dds$batch <- factor(rep(1:3, each=20))
+  design(dds) <- ~batch + condition
+  msgs <- capture_messages(DESeq(dds))
+  expect_false(any(grepl("Experiments with many samples", msgs)))
+  dds12 <- dds[,c(1:6,31:36)]
+  design(dds12) <- ~condition
+  msgs <- capture_messages(DESeq(dds12))
+  expect_false(any(grepl("Experiments with many samples", msgs)))
+  expect_length(capture_messages(DESeq(dds, quiet=TRUE)), 0)
+})
