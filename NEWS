@@ -1,3 +1,21 @@
+CHANGES IN VERSION 1.55.2
+-------------------------
+
+  o DESeq() gains 'warnOutliers' (default 20): warn if more than
+    this many rows have an outlier count (large Cook's distance),
+    whether or not they were replaced, pointing to problematic
+    samples or more outlier-robust models. Set to Inf to disable.
+  o DESeq() now messages when a dataset has more than 50 samples
+    but a design with only 1-2 coefficients, pointing to the
+    vignette section on experiments with many samples
+    (GitHub issue #139).
+  o lfcShrink() with type="apeglm" or "normal" warns if any row
+    with padj < alpha had counts replaced by DESeq() and has a
+    shrunken LFC of opposite sign to the MLE, since the retained
+    p-value then comes from a fit on different counts. The warning
+    suggests useReplaced=TRUE, minReplicatesForReplace=Inf, or
+    svalue=TRUE (apeglm).
+
 CHANGES IN VERSION 1.55.1
 -------------------------
 
