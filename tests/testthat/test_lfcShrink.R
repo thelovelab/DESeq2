@@ -148,3 +148,47 @@ test_that("lfcShrink useReplaced fits on outlier-replaced counts", {
                lfcShrink(dds, coef=2, type="apeglm", quiet=TRUE))
 })
 
+test_that("lfcShrink warns on MLE/shrunken LFC sign discordance after replacement", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=100, m=14, betaSD=0)
+  # gene1: one huge outlier count in group B, while the remaining counts in B
+  # are lower than in A. the replaced-count fit therefore calls gene1
+  # significantly down, while the original counts give a positive shrunken LFC
+  cts <- counts(dds)
+  cts[1,] <- c(rep(100L, 7), 300000L, rep(20L, 6))
+  counts(dds) <- cts
+  dds0 <- dds
+  dds <- DESeq(dds, quiet=TRUE)
+  expect_true(mcols(dds)$replace[1])
+  res <- results(dds)
+  expect_true(res$padj[1] < 0.1)
+  expect_true(res$log2FoldChange[1] < 0)
+
+  for (type in c("apeglm","normal")) {
+    # the warning fires, and is not suppressed by quiet=TRUE
+    expect_warning(res.shr <- lfcShrink(dds, coef=2, type=type, quiet=TRUE),
+                   "opposite sign")
+    expect_true(res.shr$log2FoldChange[1] > 0)
+    # each of the three suggested remedies avoids the warning
+    expect_no_warning(lfcShrink(dds, coef=2, type=type, useReplaced=TRUE, quiet=TRUE))
+    expect_no_warning(lfcShrink(dds, coef=2, type=type, lfcThreshold=1, quiet=TRUE))
+  }
+  expect_no_warning(lfcShrink(dds, coef=2, type="apeglm", svalue=TRUE, quiet=TRUE))
+  # type='ashr' never refits and so is not checked
+  expect_no_warning(lfcShrink(dds, coef=2, type="ashr", quiet=TRUE))
+  # with no outlier replacement upstream there is nothing to check
+  dds.norep <- DESeq(dds0, minReplicatesForReplace=Inf, quiet=TRUE)
+  expect_false("replaceCounts" %in% assayNames(dds.norep))
+  expect_no_warning(lfcShrink(dds.norep, coef=2, type="apeglm", quiet=TRUE))
+
+  # replacement without a sign flip: no warning
+  set.seed(1)
+  dds2 <- makeExampleDESeqDataSet(n=100, m=14, betaSD=1)
+  counts(dds2)[1,] <- c(100000L, rep(10L, 13))
+  dds2 <- DESeq(dds2, quiet=TRUE)
+  expect_true("replaceCounts" %in% assayNames(dds2))
+  for (type in c("apeglm","normal")) {
+    expect_no_warning(lfcShrink(dds2, coef=2, type=type, quiet=TRUE))
+  }
+})
+

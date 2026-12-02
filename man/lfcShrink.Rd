@@ -129,6 +129,19 @@ To fit on the replaced counts, stored in
 \code{assays(dds)[["replaceCounts"]]}, set \code{useReplaced=TRUE}
 (added in DESeq2 version 1.55.1).
 
+As the retained p-values then come from different count data than the
+shrunken LFC, \code{lfcShrink} additionally warns if any row with
+\code{padj} less than \code{metadata(res)$alpha} (0.1 by default) had counts
+replaced and has a shrunken LFC of opposite sign to the MLE. Shrinkage pulls
+LFC toward zero and so does not flip signs on its own, and such a flip
+indicates that the p-value, which came from the fit on the replaced counts,
+may be misleading for that row. The warning is not suppressed by
+\code{quiet=TRUE}. It can be addressed by setting \code{useReplaced=TRUE} here,
+by re-running \code{DESeq} with \code{minReplicatesForReplace=Inf} to avoid
+outlier replacement entirely (dealing with the outliers manually instead),
+or, for \code{type="apeglm"}, by setting \code{svalue=TRUE} so that the
+p-values are replaced with s-values computed from the apeglm fit.
+
 \strong{For type="apeglm":}
 Specifying \code{apeglm} passes along DESeq2 MLE log2
 fold changes and standard errors to the \code{apeglm} function

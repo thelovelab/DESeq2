@@ -1959,6 +1959,17 @@ passed in is not modified. `type="ashr"` works only from the
 results table and so is not affected. Outlier replacement can also be
 turned off entirely with `DESeq(dds, minReplicatesForReplace=Inf)`.
 
+Because the default mixes the provenance of the columns, `lfcShrink` also
+warns if any row with `padj` below `alpha` (0.1 by default) had counts
+replaced and has a shrunken LFC of *opposite sign* to the MLE. Shrinkage pulls
+LFC toward zero and does not flip signs on its own, so such a flip indicates
+that the retained *p* value, which came from the fit on the replaced counts,
+may be misleading for that row. This warning is not suppressed by
+`quiet=TRUE`. It can be addressed with `useReplaced=TRUE`, with
+`DESeq(dds, minReplicatesForReplace=Inf)` in the previous call, or, for
+`type="apeglm"`, with `svalue=TRUE`, which replaces the *p* values with
+s-values from the apeglm fit.
+
 Note that with continuous variables in the design, outlier detection
 and replacement is not automatically performed, as our 
 current methods involve a robust estimation of within-group variance
