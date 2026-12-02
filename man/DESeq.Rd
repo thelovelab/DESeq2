@@ -16,6 +16,7 @@ DESeq(
   minReplicatesForReplace = 7,
   modelMatrixType,
   useT = FALSE,
+  warnOutliers = 20,
   minmu = if (fitType == "glmGamPoi") 1e-06 else 0.5,
   parallel = FALSE,
   BPPARAM = bpparam()
@@ -76,6 +77,13 @@ to be fit.}
 
 \item{useT}{logical, passed to \code{\link{nbinomWaldTest}}, default is FALSE,
 where Wald statistics are assumed to follow a standard Normal}
+
+\item{warnOutliers}{numeric, if more than this number of rows have
+an outlier count (large Cook's distance), whether or not the outliers
+were replaced, \code{DESeq} will give a warning suggesting
+to look for problematic samples or to use a model more robust
+to outliers. Set to \code{Inf} to never give this warning
+(default is 20)}
 
 \item{minmu}{lower bound on the estimated count for fitting gene-wise dispersion
 and for use with \code{nbinomWaldTest} and \code{nbinomLRT}.

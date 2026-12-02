@@ -1112,6 +1112,10 @@ variation in large sample experiments, see the following
 also archived
 [here](https://htmlpreview.github.io/?https://github.com/frederikziebell/science_tweetorials/blob/master/DESeq2_many_samples.html)
 by Frederik Ziebell.
+*DESeq* will print a message pointing to this section if the
+dataset has more than 50 samples and the design has only two
+coefficients (e.g. a two group comparison, `~condition`). The message
+is not printed if `quiet=TRUE`.
 
 The data in the [pasilla](http://bioconductor.org/packages/pasilla) 
 package have a condition of interest 
@@ -1962,7 +1966,13 @@ which does not extend easily to continuous covariates. However, users
 can examine the Cook's distances in `assays(dds)[["cooks"]]`, in
 order to perform manual visualization and filtering if necessary.
 
-**Note on many outliers:** if there are very many outliers (e.g. many
+**Note on many outliers:** if more than 20 rows have an outlier count,
+i.e. a Cook's distance above the cutoff described above (whether
+or not the outliers were replaced), *DESeq* will give a warning that
+the software is identifying the data as having many outliers. This
+threshold can be changed with the `warnOutliers` argument of *DESeq*
+(use `warnOutliers=Inf` to turn off the warning).
+If there are very many outliers (e.g. many
 hundreds or thousands) reported by `summary(res)`, one might consider
 further exploration to see if a single sample or a few samples should
 be removed due to low quality.  The automatic outlier
