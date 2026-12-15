@@ -131,3 +131,85 @@ test_that("detectOutliers returns outlier statistics", {
   expect_equal(detectOutliers(dds4)$nOutlierRows, 0)
   expect_error(detectOutliers(1:3))
 })
+
+test_that("makeExampleDESeqDataSet simulates outliers", {
+  # no outliers by default, and the random stream is unchanged
+  set.seed(1)
+  dds0 <- makeExampleDESeqDataSet(n=200, m=10)
+  set.seed(1)
+  dds1 <- makeExampleDESeqDataSet(n=200, m=10, outliers=NULL)
+  set.seed(1)
+  dds2 <- makeExampleDESeqDataSet(n=200, m=10, outliers=FALSE)
+  expect_identical(counts(dds0), counts(dds1))
+  expect_identical(counts(dds0), counts(dds2))
+  expect_false(any(c("originalCounts","trueOutlierLog2FC") %in% assayNames(dds0)))
+  expect_false("outlierRate" %in% names(colData(dds0)))
+  # reference using the same simulation steps as before
+  set.seed(1)
+  beta <- cbind(rnorm(200,4,2),rnorm(200,0,0))
+  disp <- 4/(2^beta[,1]) + .1
+  x <- model.matrix(~ factor(rep(c("A","B"),each=5)))
+  mu <- t(2^(x %*% t(beta)))
+  ref <- matrix(rnbinom(10*200, mu=mu, size=1/disp), ncol=10)
+  expect_equivalent(counts(dds0), ref)
+
+  # outliers
+  set.seed(2)
+  n <- 400; m <- 12
+  dds <- makeExampleDESeqDataSet(n=n, m=m, outliers=TRUE)
+  expect_true(all(c("originalCounts","trueOutlierLog2FC") %in% assayNames(dds)))
+  par <- DESeq2:::defaultOutlierParams()
+  tr <- assays(dds)[["trueOutlierLog2FC"]]
+  orig <- assays(dds)[["originalCounts"]]
+  expect_equal(dim(tr), dim(dds))
+  # fixed number of outlier genes, 1 to m outlier samples per gene
+  nPerGene <- rowSums(tr != 0)
+  expect_equal(sum(nPerGene > 0), round(par$geneFrac * n))
+  expect_true(all(nPerGene[nPerGene > 0] >= 1 & nPerGene[nPerGene > 0] <= m))
+  # same direction within a gene
+  sameSign <- apply(tr[nPerGene > 0,,drop=FALSE], 1, function(x) length(unique(sign(x[x != 0]))) == 1)
+  expect_true(all(sameSign))
+  # counts are only changed at outliers
+  expect_true(all((counts(dds) == orig)[tr == 0]))
+  expect_true(all(is.integer(counts(dds)), is.integer(orig)))
+  # per-sample rates
+  rate <- colData(dds)$outlierRate
+  expect_equal(length(rate), m)
+  expect_true(all(rate > 0))
+  expect_equal(sum(rate), par$geneFrac * par$meanSamplesGeometric)
+  # size of outliers
+  expect_true(abs(median(log(abs(tr[tr != 0]))) - log(par$sizeLog2)) < .3)
+
+  # overriding parameters
+  set.seed(3)
+  dds <- makeExampleDESeqDataSet(n=n, m=m, outliers=list(geneFrac=.1, sampleSD=0, meanSamplesGeometric=1))
+  tr <- assays(dds)[["trueOutlierLog2FC"]]
+  expect_equal(sum(rowSums(tr != 0) > 0), 40)
+  expect_true(all(rowSums(tr != 0) <= 1))
+  expect_equal(colData(dds)$outlierRate, rep(.1/m, m))
+  set.seed(3)
+  dds <- makeExampleDESeqDataSet(n=n, m=m, outliers=list(geneFrac=0))
+  expect_true(all(assays(dds)[["trueOutlierLog2FC"]] == 0))
+  expect_identical(counts(dds), assays(dds)[["originalCounts"]])
+
+  # errors
+  expect_error(makeExampleDESeqDataSet(outliers=list(foo=1)), "unknown")
+  expect_error(makeExampleDESeqDataSet(outliers=list(geneFrac=2)))
+  expect_error(makeExampleDESeqDataSet(outliers=list(meanSamplesGeometric=.5)))
+  expect_error(makeExampleDESeqDataSet(outliers="yes"))
+  expect_error(makeExampleDESeqDataSet(outliers=list(sizeLog2="a")), "single finite")
+
+  # detectOutliers finds strong outliers and few others
+  set.seed(4)
+  dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=8, interceptSD=1,
+                                 dispMeanRel=function(x) 0.05,
+                                 outliers=list(geneFrac=.1, sizeLog2=6, sampleSD=0))
+  dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+  tr <- assays(dds)[["trueOutlierLog2FC"]]
+  isOut <- rowSums(tr != 0) > 0
+  isUp <- rowSums(tr > 0) > 0
+  flagged <- mcols(dds)$maxCooks > detectOutliers(dds)$cooksCutoff
+  # Cook's distance is much more sensitive to large positive outliers
+  expect_true(mean(flagged[isUp], na.rm=TRUE) > .8)
+  expect_true(mean(flagged[!isOut], na.rm=TRUE) < .05)
+})

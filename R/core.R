@@ -475,19 +475,55 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' @param dispMeanRel a function specifying the relationship of the dispersions on
 #' \code{2^trueIntercept}
 #' @param sizeFactors multiplicative factors for each sample
+#' @param outliers \code{NULL} (the default) or \code{FALSE} for no outliers,
+#' \code{TRUE} to add count outliers using the default parameters below,
+#' or a named list overriding any of these parameters
+#' (the defaults resemble outliers seen in a large bulk RNA-seq cohort):
+#' \itemize{
+#' \item \code{geneFrac} (default 0.05): the fraction of genes with outliers.
+#' Exactly \code{round(geneFrac * n)} genes are chosen.
+#' \item \code{meanSamplesGeometric} (default 2): the number of outlier
+#' samples in a gene with outliers is 1 plus a Geometric random variable,
+#' with this mean (at most \code{m}).
+#' \item \code{sizeLog2} (default 4): the median absolute log2 fold change
+#' of the expected count for an outlier, relative to the expected count
+#' without the outlier.
+#' \item \code{sizeSD} (default 0.5): the standard deviation of the
+#' natural logarithm of the absolute log2 fold change of outliers,
+#' i.e. sizes are log-normally distributed around \code{sizeLog2}.
+#' \item \code{sampleSD} (default 2): the standard deviation of the log of
+#' the per-sample outlier propensity, which is drawn once for the dataset.
+#' Samples with a higher propensity have outliers in more genes.
+#' Use 0 for equal propensity across samples.
+#' }
+#' The direction of the outliers (up or down) is the same for all
+#' outlier samples within a gene.
 #'
 #' @return a \code{\link{DESeqDataSet}} with true dispersion,
 #' intercept and beta values in the metadata columns.  Note that the true
 #' betas are provided on the log2 scale.
+#' If \code{outliers} are requested, then
+#' \code{colData(dds)$outlierRate} gives the per-sample probability of having
+#' an outlier in a randomly chosen gene, the assay \code{"trueOutlierLog2FC"}
+#' gives the log2 fold change applied to the expected count of each outlier
+#' (zero if not an outlier), and the assay \code{"originalCounts"} gives the
+#' counts before the outliers were added (these are identical
+#' to \code{counts(dds)} except at the outliers).
 #'
 #' @examples
 #'
 #' dds <- makeExampleDESeqDataSet()
 #' dds
 #'
+#' dds <- makeExampleDESeqDataSet(outliers=TRUE)
+#' dds <- DESeq(dds, quiet=TRUE)
+#' detectOutliers(dds)
+#'
 #' @export
 makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interceptSD=2,
-                                    dispMeanRel=function(x) 4/x + .1,sizeFactors=rep(1,m)) {
+                                    dispMeanRel=function(x) 4/x + .1,sizeFactors=rep(1,m),
+                                    outliers=NULL) {
+  outlierParams <- checkOutlierParams(outliers)
   beta <- cbind(rnorm(n,interceptMean,interceptSD),rnorm(n,0,betaSD))
   dispersion <- dispMeanRel(2^(beta[,1]))
   colData <- DataFrame(condition=factor(rep(c("A","B"),times=c(ceiling(m/2),floor(m/2)))))
@@ -502,6 +538,14 @@ makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interce
   colnames(countData) <- paste("sample",1:m,sep="")
   rowRanges <- GRanges("1",IRanges(start=(1:n - 1) * 100 + 1,width=100))
   names(rowRanges) <- paste0("gene",1:n)
+
+  # optionally add count outliers
+  if (!is.null(outlierParams)) {
+    originalCounts <- countData
+    outlierSim <- addSimulatedOutliers(countData, mu, dispersion, outlierParams)
+    countData <- outlierSim$counts
+    colData$outlierRate <- outlierSim$outlierRate
+  }
 
   # set environment to global environment,
   # to avoid the formula carrying with it all the objects
@@ -524,7 +568,81 @@ makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interce
                                  "simulated beta values",
                                  "simulated dispersion values"))
   mcols(object) <- cbind(mcols(object),trueVals)
+  if (!is.null(outlierParams)) {
+    assays(object)[["originalCounts"]] <- `dimnames<-`(originalCounts, dimnames(object))
+    assays(object)[["trueOutlierLog2FC"]] <- `dimnames<-`(outlierSim$log2FC, dimnames(object))
+    mcols(colData(object)) <- DataFrame(type=c("input","input"),
+                                        description=c("simulated condition",
+                                                      "simulated probability of an outlier in a random gene"))
+  }
   return(object)
+}
+
+# the default parameters for outliers in makeExampleDESeqDataSet()
+defaultOutlierParams <- function() {
+  list(geneFrac=0.05, meanSamplesGeometric=2, sizeLog2=4, sizeSD=0.5, sampleSD=2)
+}
+
+# check the 'outliers' argument of makeExampleDESeqDataSet(),
+# returning NULL (no outliers) or a complete list of parameters
+checkOutlierParams <- function(outliers) {
+  if (is.null(outliers) || identical(outliers, FALSE)) return(NULL)
+  params <- defaultOutlierParams()
+  if (isTRUE(outliers)) return(params)
+  if (!is.list(outliers) || (length(outliers) > 0 && is.null(names(outliers)))) {
+    stop("'outliers' should be NULL, TRUE or FALSE, or a named list")
+  }
+  unknown <- setdiff(names(outliers), names(params))
+  if (length(unknown) > 0) {
+    stop("unknown elements of 'outliers': ", paste(unknown, collapse=", "),
+         ". Allowed: ", paste(names(params), collapse=", "))
+  }
+  params[names(outliers)] <- outliers
+  ok <- vapply(params, function(x) is.numeric(x) && length(x) == 1 && is.finite(x), logical(1))
+  if (!all(ok)) {
+    stop("elements of 'outliers' should be single finite numbers: ",
+         paste(names(params)[!ok], collapse=", "))
+  }
+  stopifnot(params$geneFrac >= 0 && params$geneFrac <= 1,
+            params$meanSamplesGeometric >= 1,
+            params$sizeLog2 > 0,
+            params$sizeSD >= 0,
+            params$sampleSD >= 0)
+  params
+}
+
+# add outliers to simulated counts: a fixed number of genes are chosen, and each
+# gets a Geometric number of outlier samples, drawn using per-sample rates which are
+# fixed for the dataset. the direction is shared within a gene, and the log2 fold change
+# for each outlier is log-normal. outlier counts are redrawn from the modified mean,
+# so all other counts are unchanged.
+addSimulatedOutliers <- function(counts, mu, dispersion, params) {
+  n <- nrow(counts)
+  m <- ncol(counts)
+  dispersion <- rep(dispersion, length.out=n)
+  # per-sample outlier propensity, scaled to be the probability of an outlier in a random gene
+  w <- exp(rnorm(m, 0, params$sampleSD))
+  outlierRate <- w / sum(w) * params$geneFrac * params$meanSamplesGeometric
+  log2FC <- matrix(0, nrow=n, ncol=m)
+  nOutlierGenes <- round(params$geneFrac * n)
+  if (nOutlierGenes > 0) {
+    outlierGenes <- sample.int(n, nOutlierGenes)
+    for (i in outlierGenes) {
+      k <- min(m, rgeom(1, prob=1/params$meanSamplesGeometric) + 1)
+      j <- sample.int(m, k, prob=outlierRate)
+      direction <- sample(c(-1,1), 1)
+      log2FC[i,j] <- direction * exp(rnorm(k, log(params$sizeLog2), params$sizeSD))
+    }
+    idx <- which(log2FC != 0)
+    newCounts <- counts
+    # cap the mean so that counts do not overflow integers
+    newMu <- pmin(mu[idx] * 2^log2FC[idx], 1e7)
+    newCounts[idx] <- rnbinom(length(idx), mu=newMu,
+                              size=1/dispersion[row(counts)[idx]])
+    counts <- newCounts
+  }
+  mode(counts) <- "integer"
+  list(counts=counts, log2FC=log2FC, outlierRate=outlierRate)
 }
 
 

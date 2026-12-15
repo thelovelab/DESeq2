@@ -1973,6 +1973,11 @@ par(mar=c(8,5,2,2))
 boxplot(log10(assays(dds)[["cooks"]]), range=0, las=2)
 ```
 
+The vignette *Detecting count outliers with DESeq2* uses simulated data
+with outliers to demonstrate *detectOutliers* and additional plots for
+exploring outliers: ECDFs of Cook's distance, plots of individual genes
+with a robust estimate of the expected count, and PCA of Pearson residuals.
+
 ## Dispersion plot and fitting alternatives
 
 Plotting the dispersion estimates is a useful diagnostic. The dispersion

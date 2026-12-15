@@ -11,7 +11,8 @@ makeExampleDESeqDataSet(
   interceptMean = 4,
   interceptSD = 2,
   dispMeanRel = function(x) 4/x + 0.1,
-  sizeFactors = rep(1, m)
+  sizeFactors = rep(1, m),
+  outliers = NULL
 )
 }
 \arguments{
@@ -29,11 +30,42 @@ makeExampleDESeqDataSet(
 \code{2^trueIntercept}}
 
 \item{sizeFactors}{multiplicative factors for each sample}
+
+\item{outliers}{\code{NULL} (the default) or \code{FALSE} for no outliers,
+\code{TRUE} to add count outliers using the default parameters below,
+or a named list overriding any of these parameters
+(the defaults resemble outliers seen in a large bulk RNA-seq cohort):
+\itemize{
+\item \code{geneFrac} (default 0.05): the fraction of genes with outliers.
+Exactly \code{round(geneFrac * n)} genes are chosen.
+\item \code{meanSamplesGeometric} (default 2): the number of outlier
+samples in a gene with outliers is 1 plus a Geometric random variable,
+with this mean (at most \code{m}).
+\item \code{sizeLog2} (default 4): the median absolute log2 fold change
+of the expected count for an outlier, relative to the expected count
+without the outlier.
+\item \code{sizeSD} (default 0.5): the standard deviation of the
+natural logarithm of the absolute log2 fold change of outliers,
+i.e. sizes are log-normally distributed around \code{sizeLog2}.
+\item \code{sampleSD} (default 2): the standard deviation of the log of
+the per-sample outlier propensity, which is drawn once for the dataset.
+Samples with a higher propensity have outliers in more genes.
+Use 0 for equal propensity across samples.
+}
+The direction of the outliers (up or down) is the same for all
+outlier samples within a gene.}
 }
 \value{
 a \code{\link{DESeqDataSet}} with true dispersion,
 intercept and beta values in the metadata columns.  Note that the true
 betas are provided on the log2 scale.
+If \code{outliers} are requested, then
+\code{colData(dds)$outlierRate} gives the per-sample probability of having
+an outlier in a randomly chosen gene, the assay \code{"trueOutlierLog2FC"}
+gives the log2 fold change applied to the expected count of each outlier
+(zero if not an outlier), and the assay \code{"originalCounts"} gives the
+counts before the outliers were added (these are identical
+to \code{counts(dds)} except at the outliers).
 }
 \description{
 Constructs a simulated dataset of Negative Binomial data from
@@ -44,5 +76,9 @@ the two conditions, but this can be adjusted with the \code{betaSD} argument.
 
 dds <- makeExampleDESeqDataSet()
 dds
+
+dds <- makeExampleDESeqDataSet(outliers=TRUE)
+dds <- DESeq(dds, quiet=TRUE)
+detectOutliers(dds)
 
 }
