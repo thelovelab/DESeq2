@@ -37,7 +37,7 @@ env:
   has_testthat: 'true'
   run_pkgdown: 'true'
   cache-version: 'cache-v1'
-  bioc_version: 'bioc-release'
+  bioc_version: '3.23'
   ## Valid options are:
   ##    "bioc-release"
   ##    "bioc-devel"
