@@ -6,3 +6,4 @@
 .Rbuildignore
 .Rhistory
 DESeq2.Rproj
+docs

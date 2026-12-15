@@ -1,0 +1,100 @@
+url: https://thelovelab.github.io/DESeq2/
+template:
+  bootstrap: 5
+
+reference:
+- title: Package overview
+  contents:
+  - DESeq2-package
+
+- title: Main analysis
+  desc: The core differential expression workflow.
+  contents:
+  - DESeq
+  - results
+  - lfcShrink
+  - summary,DESeqResults-method
+  - show,DESeqResults-method
+
+- title: Data objects
+  desc: Classes and constructors.
+  contents:
+  - DESeqDataSet
+  - DESeqResults
+  - DESeqTransform
+  - makeExampleDESeqDataSet
+  - collapseReplicates
+
+- title: Accessors
+  desc: Get and set slots of DESeq2 objects.
+  contents:
+  - counts,DESeqDataSet-method
+  - design,DESeqDataSet-method
+  - sizeFactors,DESeqDataSet-method
+  - normalizationFactors
+  - dispersions
+  - dispersionFunction
+  - priorInfo
+  - coef.DESeqDataSet
+
+- title: Transformations for visualization and clustering
+  contents:
+  - vst
+  - varianceStabilizingTransformation
+  - rlog
+  - normTransform
+  - fpm
+  - fpkm
+  - normalizeGeneLength
+
+- title: Plots
+  contents:
+  - plotCounts
+  - plotDispEsts
+  - plotMA
+  - plotPCA
+  - plotSparsity
+
+- title: Testing
+  desc: >
+    These functions are called internally by `DESeq()` as its last step.
+    They are user-facing, but users often don't need to call them manually.
+    After size factors and dispersions have been estimated,
+    `nbinomWaldTest()` (the default, `test="Wald"`) or `nbinomLRT()`
+    (`test="LRT"`) fits the negative binomial GLM and tests the
+    coefficients. They can also be run on their own on an object that
+    already has size factors and dispersions. The resulting tests are
+    summarized with `results()`.
+  contents:
+  - nbinomWaldTest
+  - nbinomLRT
+
+- title: Estimation
+  desc: >
+    The standard steps of `DESeq()` are, in order:
+    `estimateSizeFactors()`, `estimateDispersions()`, and
+    `nbinomWaldTest()` (or `nbinomLRT()`, see Testing above). These are
+    user-facing, but users often don't need to call them manually.
+    `estimateSizeFactors()` uses `estimateSizeFactorsForMatrix()` to compute
+    the size factors. `estimateDispersions()` is composed of three steps:
+    gene-wise estimates (`estimateDispersionsGeneEst()`), a fitted
+    dispersion trend (`estimateDispersionsFit()`), and shrinkage of the
+    gene-wise estimates towards the trend to give the final MAP estimates
+    (`estimateDispersionsMAP()`). The last two, and the prior variance used
+    for the shrinkage, are documented on the same help page as
+    `estimateDispersionsGeneEst()`. `estimateBetaPriorVar()` is used by
+    `nbinomWaldTest()` when a prior on the log2 fold changes is requested
+    (`betaPrior=TRUE`). `replaceOutliers()` is a separate step, applied
+    by `DESeq()` when there are enough replicates, to replace counts with
+    extreme Cook's distance before refitting.
+  contents:
+  - estimateSizeFactors,DESeqDataSet-method
+  - estimateSizeFactorsForMatrix
+  - estimateDispersions,DESeqDataSet-method
+  - estimateDispersionsGeneEst
+  - estimateBetaPriorVar
+  - replaceOutliers
+
+- title: Deconvolution
+  contents:
+  - unmix

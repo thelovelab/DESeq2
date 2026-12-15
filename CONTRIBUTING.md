@@ -1,25 +1,29 @@
 # Contributing to DESeq2
 
-Contributions to DESeq2 are welcome and appreciated. Please read the
-guidelines below before submitting a pull request.
+## Questions about usage
 
-## Before submitting a pull request
+If you have a question about usage of the software, do not post here.
+Instead post to the [Bioconductor support site](https://support.bioconductor.org).
 
-For anything beyond a minor fix (typo, documentation correction, small
-bug), please reach out before investing significant time in development.
-You can open a GitHub issue to describe the proposed change or discuss
-it with the maintainers first. This helps avoid duplicated effort and
-ensures that contributions align with the direction of the package.
+This GitHub repo is to facilitate browsing of the code.
 
-For questions about intended behavior or analysis choices, the
-[Bioconductor support site](https://support.bioconductor.org) is the
-appropriate venue.
+## Issues and pull requests
+
+Issues and pull requests can only be created by collaborators as of
+Fall 2026, due to the volume of AI-generated issues. Every change to
+DESeq2 needs careful review to make sure it doesn't break code or
+pipelines for existing users. Minor bug fixes and small improvements to
+documentation are welcome, but due to the influx of AI-generated content
+via GitHub, please use the Bioconductor support site to reach out to the
+maintainer about this.
 
 ## Pull request requirements
 
+For collaborators submitting a pull request:
+
 - **Unit tests must pass.** PRs that break existing unit tests will not
-  be considered. Run `R CMD check` or `BiocCheck` locally before
-  submitting to verify that all tests pass.
+  be considered. Run `R CMD check` locally before submitting to verify
+  that all tests pass.
 - Keep changes focused. A PR that addresses one well-defined issue is
   much easier to review than one that mixes unrelated changes.
 - Update documentation and the `NEWS` file as appropriate.
