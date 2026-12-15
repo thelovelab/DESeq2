@@ -129,20 +129,14 @@
 #' differential expression analysis. Analysis without replicates was deprecated
 #' in v1.20 and is no longer supported since v1.22.
 #' 
-#' The argument \code{minReplicatesForReplace} is used to decide which samples
-#' are eligible for automatic replacement in the case of extreme Cook's distance.
-#' By default, \code{DESeq} will replace outliers if the Cook's distance is
-#' large for a sample which has 7 or more replicates (including itself).
-#' Outlier replacement is turned off entirely for \code{fitType="glmGamPoi"}.
-#' This replacement is performed by the \code{\link{replaceOutliers}}
-#' function. This default behavior helps to prevent filtering genes
-#' based on Cook's distance when there are many degrees of freedom.
+#' Genes with extreme Cook's distance for a sample (in a group with 3 or more
+#' replicates) are flagged by \code{\link{results}}, which sets their p-values
+#' to \code{NA}. \code{DESeq} calls \code{\link{detectOutliers}} and gives a
+#' warning if many rows have such outliers.
+#' Outlier replacement is no longer performed by \code{DESeq}, see the
+#' \code{minReplicatesForReplace} argument.
 #' See \code{\link{results}} for more information about filtering using
-#' Cook's distance, and the 'Dealing with outliers' section of the vignette.
-#' Unlike the behavior of \code{\link{replaceOutliers}}, here original counts are
-#' kept in the matrix returned by \code{\link{counts}}, original Cook's
-#' distances are kept in \code{assays(dds)[["cooks"]]}, and the replacement
-#' counts used for fitting are kept in \code{assays(dds)[["replaceCounts"]]}.
+#' Cook's distance, and the 'Approach to count outliers' section of the vignette.
 #'
 #' Note that if a log2 fold change prior is used (betaPrior=TRUE)
 #' then expanded model matrices will be used in fitting. These are
@@ -184,12 +178,10 @@
 #' i.e., the full formula with the term(s) of interest removed.
 #' alternatively, it can be a model matrix constructed by the user
 #' @param quiet whether to print messages at each step
-#' @param minReplicatesForReplace the minimum number of replicates required
-#' in order to use \code{\link{replaceOutliers}} on a
-#' sample. If there are samples with so many replicates, the model will
-#' be refit after these replacing outliers, flagged by Cook's distance.
-#' Set to \code{Inf} in order to never replace outliers.
-#' It set to \code{Inf} for \code{fitType="glmGamPoi"}.
+#' @param minReplicatesForReplace outlier replacement is no longer
+#' performed by \code{DESeq}. This argument is retained for backward
+#' compatibility and must be \code{Inf} (the default); any finite value
+#' gives an error.
 #' @param modelMatrixType either "standard" or "expanded", which describe
 #' how the model matrix, X of the GLM formula is formed.
 #' "standard" is as created by \code{model.matrix} using the
@@ -201,8 +193,8 @@
 #' @param useT logical, passed to \code{\link{nbinomWaldTest}}, default is FALSE,
 #' where Wald statistics are assumed to follow a standard Normal
 #' @param warnOutliers numeric, if more than this number of rows have
-#' an outlier count (large Cook's distance), whether or not the outliers
-#' were replaced, \code{DESeq} will give a warning suggesting
+#' an outlier count (large Cook's distance, see \code{\link{detectOutliers}}),
+#' \code{DESeq} will give a warning suggesting
 #' to look for problematic samples or to use a model more robust
 #' to outliers. Set to \code{Inf} to never give this warning
 #' (default is 20)
@@ -282,7 +274,7 @@ DESeq <- function(object, test=c("Wald","LRT"),
                   sfType=c("ratio","poscounts","iterate"),
                   betaPrior,
                   full=design(object), reduced, quiet=FALSE,
-                  minReplicatesForReplace=7, modelMatrixType,
+                  minReplicatesForReplace=Inf, modelMatrixType,
                   useT=FALSE, warnOutliers=20,
                   minmu=if (fitType=="glmGamPoi") 1e-6 else 0.5,
                   parallel=FALSE, BPPARAM=bpparam()) {
@@ -295,9 +287,7 @@ DESeq <- function(object, test=c("Wald","LRT"),
   } else {
     "DESeq2"
   }
-  # turn off outlier replacement for glmGamPoi
   if (fitType == "glmGamPoi") {
-    minReplicatesForReplace <- Inf
     if (parallel) {
       stop("parallelization of DESeq() is not implemented for fitType='glmGamPoi'")
     }
@@ -305,7 +295,9 @@ DESeq <- function(object, test=c("Wald","LRT"),
   sfType <- match.arg(sfType, choices=c("ratio","poscounts","iterate"))
   # more check arguments
   stopifnot(is.logical(quiet))
-  stopifnot(is.numeric(minReplicatesForReplace))
+  if (!identical(as.numeric(minReplicatesForReplace), Inf)) {
+    stop("outlier replacement is no longer supported by DESeq(), 'minReplicatesForReplace' must be Inf")
+  }
   stopifnot(is.numeric(warnOutliers) & length(warnOutliers) == 1)
   stopifnot(is.logical(parallel))
   modelAsFormula <- !is.matrix(full) & is(design(object), "formula")
@@ -446,25 +438,21 @@ DESeq <- function(object, test=c("Wald","LRT"),
                             BPPARAM=BPPARAM)
   }
 
-  # if there are sufficient replicates, then pass through to refitting function
-  sufficientReps <- any(nOrMoreInCell(attr(object,"modelMatrix"),minReplicatesForReplace))
-  if (sufficientReps) {
-    object <- refitWithoutOutliers(object, test=test, betaPrior=betaPrior,
-                                   full=full, reduced=reduced, quiet=quiet,
-                                   minReplicatesForReplace=minReplicatesForReplace,
-                                   modelMatrix=modelMatrix,
-                                   modelMatrixType=modelMatrixType)
-  }
-
-  # warn if there are many rows with outliers (replaced or not)
-  nOutlierRows <- countOutlierRows(object)
-  if (nOutlierRows > warnOutliers) {
+  # warn if there are many rows with outliers
+  outliers <- detectOutliers(object)
+  if (outliers$nOutlierRows > warnOutliers) {
+    topMsg <- if (!is.na(outliers$topSample)) {
+      paste0("\n  Sample '", outliers$topSample, "' has the largest number of outlier rows (",
+             outliers$outlierPerSample[outliers$topSample], ").")
+    } else ""
     warning(paste0("the software is identifying the data as having many outliers.
-  This dataset has ", nOutlierRows, " rows with large Cook's distance
-  (more than DESeq argument 'warnOutliers' = ", warnOutliers, ", see vignette for definition).
+  This dataset has ", outliers$nOutlierRows, " rows (", round(100 * outliers$fracOutlierRows, 1),
+  "%) with large Cook's distance
+  (more than DESeq argument 'warnOutliers' = ", warnOutliers, ", see vignette for definition).", topMsg, "
   You need to either identify issues with particular samples
   (see the 'note on many outliers' in the vignette), or switch
-  to a different statistical model that is more robust to outliers."), call.=FALSE)
+  to a different statistical model that is more robust to outliers.
+  See ?detectOutliers for details."), call.=FALSE)
   }
 
   # stash the package version (again, also in construction)
@@ -2073,111 +2061,90 @@ nbinomLRT <- function(object, full=design(object), reduced,
 }
 
 
-#' Replace outliers with trimmed mean
+#' Detect count outliers
 #'
-#' Note that this function is called within \code{\link{DESeq}}, so is not
-#' necessary to call on top of a \code{DESeq} call. See the \code{minReplicatesForReplace}
-#' argument documented in \code{link{DESeq}}.
-#' 
-#' This function replaces outlier counts flagged by extreme Cook's distances,
-#' as calculated by \code{\link{DESeq}}, \code{\link{nbinomWaldTest}}
-#' or \code{\link{nbinomLRT}}, with values predicted by the trimmed mean
-#' over all samples (and adjusted by size factor or normalization factor).
-#' This function replaces the counts in the matrix returned by \code{counts(dds)}
-#' and the Cook's distances in \code{assays(dds)[["cooks"]]}. Original counts are
-#' preserved in \code{assays(dds)[["originalCounts"]]}.
-#' 
-#' The \code{\link{DESeq}} function calculates a diagnostic measure called
-#' Cook's distance for every gene and every sample. The \code{\link{results}}
-#' function then sets the p-values to \code{NA} for genes which contain
-#' an outlying count as defined by a Cook's distance above a threshold.
-#' With many degrees of freedom, i.e. many more samples than number of parameters to 
-#' be estimated-- it might be undesirable to remove entire genes from the analysis
-#' just because their data include a single count outlier.
-#' An alternate strategy is to replace the outlier counts
-#' with the trimmed mean over all samples, adjusted by the size factor or normalization
-#' factor for that sample. The following simple function performs this replacement
-#' for the user, for samples which have at least \code{minReplicates} number
-#' of replicates (including that sample).
-#' For more information on Cook's distance, please see the two
-#' sections of the vignette: 'Dealing with count outliers' and 'Count outlier detection'.
-#' 
+#' Summarizes count outliers identified by Cook's distance, as calculated
+#' by \code{\link{DESeq}}, \code{\link{nbinomWaldTest}} or
+#' \code{\link{nbinomLRT}}. This function is called by \code{DESeq}
+#' to give a warning when many rows contain outliers. Rows with an outlier
+#' are assigned a p-value of \code{NA} by \code{\link{results}}
+#' (see its \code{cooksCutoff} argument). Only samples belonging to a group
+#' with 3 or more replicates (including itself) are considered, as it is
+#' difficult to judge which sample might be an outlier with fewer replicates.
+#' Counts are not modified.
+#'
 #' @param object a DESeqDataSet object, which has already been processed by
 #' either DESeq, nbinomWaldTest or nbinomLRT, and therefore contains a matrix
-#' contained in \code{assays(dds)[["cooks"]]}. These are the Cook's distances which will
-#' be used to define outlier counts.
-#' @param trim the fraction (0 to 0.5) of observations to be trimmed from
-#' each end of the normalized counts for a gene before the mean is computed
-#' @param cooksCutoff the threshold for defining an outlier to be replaced.
+#' in \code{assays(dds)[["cooks"]]}
+#' @param cooksCutoff the threshold on Cook's distance for defining an outlier.
 #' Defaults to the .99 quantile of the F(p, m - p) distribution, where p is
 #' the number of parameters and m is the number of samples.
-#' @param minReplicates the minimum number of replicate samples necessary to consider
-#' a sample eligible for replacement (including itself). Outlier counts will not be replaced
-#' if the sample is in a cell which has less than minReplicates replicates.
-#' @param whichSamples optional, a numeric or logical index to specify
-#' which samples should have outliers replaced. if missing, this is determined using
-#' minReplicates.
 #'
-#' @seealso \code{\link{DESeq}}
+#' @return a list with elements:
+#' \itemize{
+#' \item \code{cooksCutoff}: the threshold used
+#' \item \code{nOutlierRows}: number of rows with an outlier
+#' \item \code{nTestedRows}: number of rows with non-zero counts
+#' \item \code{fracOutlierRows}: \code{nOutlierRows / nTestedRows}
+#' \item \code{samplesEligible}: logical, samples considered
+#' (in a group with 3 or more replicates)
+#' \item \code{outlierPerSample}: for each eligible sample, the number of
+#' rows in which it has Cook's distance above the cutoff
+#' \item \code{topSample}: name of the sample with the most outlier rows
+#' (\code{NA} if none)
+#' \item \code{topSampleFrac}: fraction of the outlier rows
+#' which involve \code{topSample}
+#' }
+#' If Cook's distances were not calculated, or there are no samples or degrees
+#' of freedom for which to calculate them, \code{nOutlierRows} is zero.
 #'
-#' @aliases replaceOutliersWithTrimmedMean
-#' 
-#' @return a DESeqDataSet with replaced counts in the slot returned by
-#' \code{\link{counts}} and the original counts preserved in
-#' \code{assays(dds)[["originalCounts"]]}
-#' 
+#' @seealso \code{\link{DESeq}}, \code{\link{results}}
+#'
+#' @examples
+#'
+#' dds <- makeExampleDESeqDataSet(n=200, m=12)
+#' counts(dds)[1:5,1] <- 100000L
+#' dds <- DESeq(dds)
+#' detectOutliers(dds)
+#'
 #' @export
-replaceOutliers <- function(object, trim=.2, cooksCutoff, minReplicates=7, whichSamples) {
-  if (is.null(attr(object,"modelMatrix")) | !("cooks" %in% assayNames(object))) {
-    stop("first run DESeq, nbinomWaldTest, or nbinomLRT to identify outliers")
-  }
-  if (minReplicates < 3) {
-    stop("at least 3 replicates are necessary in order to indentify a sample as a count outlier")
-  }
-  stopifnot(is.numeric(minReplicates) & length(minReplicates) == 1)
-  p <- ncol(attr(object,"modelMatrix"))
-  m <- ncol(object)
-  if (m <= p) {
-    assays(object, withDimnames=FALSE)[["originalCounts"]] <- counts(object)
-    return(object)
-  }
+detectOutliers <- function(object, cooksCutoff) {
+  stopifnot(is(object, "DESeqDataSet"))
+  tested <- if (!is.null(mcols(object)$allZero)) !mcols(object)$allZero else rep(TRUE, nrow(object))
+  nTested <- sum(tested)
+  empty <- list(cooksCutoff=NA_real_, nOutlierRows=0L, nTestedRows=nTested,
+                fracOutlierRows=0, samplesEligible=rep(FALSE, ncol(object)),
+                outlierPerSample=integer(0), topSample=NA_character_, topSampleFrac=NA_real_)
+  dmm <- attr(object, "dispModelMatrix")
+  if (is.null(dmm) || !("cooks" %in% assayNames(object))) return(empty)
+  m <- nrow(dmm)
+  p <- ncol(dmm)
+  if (m <= p) return(empty)
+  eligible <- nOrMoreInCell(dmm, n=3)
+  names(eligible) <- colnames(object)
+  empty$samplesEligible <- eligible
   if (missing(cooksCutoff)) {
     cooksCutoff <- qf(.99, p, m - p)
   }
-  idx <- which(assays(object)[["cooks"]] > cooksCutoff)
-  mcols(object)$replace <- apply(assays(object)[["cooks"]], 1, function(row) any(row > cooksCutoff))
-  mcols(mcols(object),use.names=TRUE)["replace",] <- DataFrame(type="intermediate",description="had counts replaced")
-  trimBaseMean <- apply(counts(object,normalized=TRUE),1,mean,trim=trim)
-  # build a matrix of counts based on the trimmed mean and the size factors
-  replacementCounts <- if (!is.null(normalizationFactors(object))) {
-    as.integer(matrix(rep(trimBaseMean,ncol(object)),ncol=ncol(object)) * 
-               normalizationFactors(object))
-  } else {
-    as.integer(outer(trimBaseMean, sizeFactors(object), "*"))
-  }
-  
-  # replace only those values which fall above the cutoff on Cook's distance
-  newCounts <- counts(object)
-  newCounts[idx] <- replacementCounts[idx]
-  
-  if (missing(whichSamples)) {
-    whichSamples <- nOrMoreInCell(attr(object,"modelMatrix"), n = minReplicates)
-  }
-  stopifnot(is.logical(whichSamples))
-  object$replaceable <- whichSamples
-  mcols(colData(object),use.names=TRUE)["replaceable",] <- DataFrame(type="intermediate",
-                         description="outliers can be replaced")
-  assays(object, withDimnames=FALSE)[["originalCounts"]] <- counts(object)
-  if (sum(whichSamples) == 0) {
-    return(object)
-  }
-  counts(object)[,whichSamples] <- newCounts[,whichSamples,drop=FALSE]
-  object
+  stopifnot(is.numeric(cooksCutoff) && length(cooksCutoff) == 1)
+  empty$cooksCutoff <- cooksCutoff
+  if (!any(eligible)) return(empty)
+  cooks <- assays(object)[["cooks"]][, eligible, drop=FALSE]
+  isOut <- !is.na(cooks) & cooks > cooksCutoff
+  outlierRow <- rowSums(isOut) > 0
+  nOut <- sum(outlierRow)
+  perSample <- colSums(isOut[outlierRow, , drop=FALSE])
+  perSample <- setNames(as.integer(perSample), colnames(cooks))
+  topSample <- if (nOut > 0) names(perSample)[which.max(perSample)] else NA_character_
+  list(cooksCutoff=cooksCutoff,
+       nOutlierRows=as.integer(nOut),
+       nTestedRows=nTested,
+       fracOutlierRows=if (nTested > 0) nOut / nTested else 0,
+       samplesEligible=eligible,
+       outlierPerSample=perSample,
+       topSample=topSample,
+       topSampleFrac=if (nOut > 0) max(perSample) / nOut else NA_real_)
 }
-
-#' @export
-#' @rdname replaceOutliers
-replaceOutliersWithTrimmedMean <- replaceOutliers
 
 
 ###########################################################
@@ -2539,109 +2506,6 @@ checkLRT <- function(full, reduced) {
     stop(paste("the following variables in the reduced formula not in the full formula:",
                paste(all.vars(reduced)[reducedNotInFull],collapse=", ")))
   }
-}
-
-# count the number of rows with an outlier according to Cook's distance,
-# either replaced during refitting, or flagged via maxCooks (as in results())
-countOutlierRows <- function(object) {
-  dmm <- attr(object, "dispModelMatrix")
-  if (is.null(dmm)) return(0)
-  m <- nrow(dmm)
-  p <- ncol(dmm)
-  if (m <= p) return(0)
-  cooksCutoff <- qf(.99, p, m - p)
-  outlierRow <- rep(FALSE, nrow(object))
-  if (!is.null(mcols(object)$maxCooks)) {
-    outlierRow <- outlierRow | (!is.na(mcols(object)$maxCooks) &
-                                mcols(object)$maxCooks > cooksCutoff)
-  }
-  if (!is.null(mcols(object)$replace)) {
-    outlierRow <- outlierRow | (!is.na(mcols(object)$replace) &
-                                mcols(object)$replace)
-  }
-  sum(outlierRow)
-}
-
-# bulky code separated from DESeq()
-refitWithoutOutliers <- function(object, test, betaPrior, full, reduced,
-                                 quiet, minReplicatesForReplace, modelMatrix, modelMatrixType) {
-  cooks <- assays(object)[["cooks"]]
-  object <- replaceOutliers(object, minReplicates=minReplicatesForReplace)
-
-  # refit without outliers, if there were any replacements
-  nrefit <- sum(mcols(object)$replace, na.rm=TRUE)
-  if ( nrefit > 0 ) {
-    object <- getBaseMeansAndVariances(object)
-    newAllZero <- which(mcols(object)$replace & mcols(object)$allZero)
-  }
-  # only refit if some of the replacements don't result in all zero counts
-  # otherwise, these cases are handled by results()
-  if ( nrefit > 0 && nrefit > length(newAllZero) ) {
-    if (!quiet) message(paste("-- replacing outliers and refitting for", nrefit,"genes
--- DESeq argument 'minReplicatesForReplace' =",minReplicatesForReplace,"
--- original counts are preserved in counts(dds)"))
-    
-    # refit on those rows which had replacement
-    refitReplace <- which(mcols(object)$replace & !mcols(object)$allZero)
-    objectSub <- object[refitReplace,]
-    intermediateOrResults <- which(mcols(mcols(objectSub))$type %in% c("intermediate","results"))
-    mcols(objectSub) <- mcols(objectSub)[,-intermediateOrResults,drop=FALSE]
-
-    # estimate gene-wise dispersion
-    if (!quiet) message("estimating dispersions")
-    objectSub <- estimateDispersionsGeneEst(objectSub, quiet=quiet, modelMatrix=modelMatrix)
-    
-    # need to redo fitted dispersion due to changes in base mean
-    mcols(objectSub)$dispFit <- dispersionFunction(objectSub)(mcols(objectSub)$baseMean)
-    mcols(mcols(objectSub),use.names=TRUE)["dispFit",] <- DataFrame(type="intermediate",
-                             description="fitted values of dispersion")
-    dispPriorVar <- attr( dispersionFunction(object), "dispPriorVar" )
-
-    # estimate dispersion MAP
-    objectSub <- estimateDispersionsMAP(objectSub, quiet=quiet,
-                                        dispPriorVar=dispPriorVar, modelMatrix=modelMatrix)
-
-    # fit GLM
-    if (!quiet) message("fitting model and testing")
-    if (test == "Wald") {
-      betaPriorVar <- attr(object, "betaPriorVar")
-      objectSub <- nbinomWaldTest(objectSub, betaPrior=betaPrior,
-                                  betaPriorVar=betaPriorVar, quiet=quiet,
-                                  modelMatrix=modelMatrix,
-                                  modelMatrixType=modelMatrixType)
-    } else if (test == "LRT") {
-      objectSub <- nbinomLRT(objectSub, full=full, reduced=reduced, quiet=quiet)
-    }
-    
-    idx <- match(names(mcols(objectSub)), names(mcols(object)))
-    mcols(object)[refitReplace, idx] <- mcols(objectSub)
-    mcols(object)[newAllZero, mcols(mcols(object))$type == "results"] <- NA
-    
-    # continue to flag if some conditions have less than minReplicatesForReplace
-    if (all(object$replaceable)) {
-      mcols(object)$maxCooks <- NA
-    } else {
-      replaceCooks <- assays(object)[["cooks"]]
-      replaceCooks[,object$replaceable] <- 0
-      mcols(object)$maxCooks <- recordMaxCooks(design(object), colData(object),
-                                               attr(object,"dispModelMatrix"), replaceCooks, nrow(object))
-    }
-  }
-  
-  if ( nrefit > 0 ) {
-    # save the counts used for fitting as replaceCounts
-    assays(object, withDimnames=FALSE)[["replaceCounts"]] <- counts(object)
-    assays(object, withDimnames=FALSE)[["replaceCooks"]] <- assays(object)[["cooks"]]
-
-    # preserve original counts and Cook's distances
-    counts(object) <- assays(object)[["originalCounts"]]
-    assays(object, withDimnames=FALSE)[["cooks"]] <- cooks
-    
-    # no longer need this assay slot
-    assays(object)[["originalCounts"]] <- NULL
-  }
-  
-  object
 }
 
 sanitizeRowRanges <- function(object) {

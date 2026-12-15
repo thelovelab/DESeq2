@@ -13,7 +13,7 @@ DESeq(
   full = design(object),
   reduced,
   quiet = FALSE,
-  minReplicatesForReplace = 7,
+  minReplicatesForReplace = Inf,
   modelMatrixType,
   useT = FALSE,
   warnOutliers = 20,
@@ -59,12 +59,10 @@ alternatively, it can be a model matrix constructed by the user}
 
 \item{quiet}{whether to print messages at each step}
 
-\item{minReplicatesForReplace}{the minimum number of replicates required
-in order to use \code{\link{replaceOutliers}} on a
-sample. If there are samples with so many replicates, the model will
-be refit after these replacing outliers, flagged by Cook's distance.
-Set to \code{Inf} in order to never replace outliers.
-It set to \code{Inf} for \code{fitType="glmGamPoi"}.}
+\item{minReplicatesForReplace}{outlier replacement is no longer
+performed by \code{DESeq}. This argument is retained for backward
+compatibility and must be \code{Inf} (the default); any finite value
+gives an error.}
 
 \item{modelMatrixType}{either "standard" or "expanded", which describe
 how the model matrix, X of the GLM formula is formed.
@@ -79,8 +77,8 @@ to be fit.}
 where Wald statistics are assumed to follow a standard Normal}
 
 \item{warnOutliers}{numeric, if more than this number of rows have
-an outlier count (large Cook's distance), whether or not the outliers
-were replaced, \code{DESeq} will give a warning suggesting
+an outlier count (large Cook's distance, see \code{\link{detectOutliers}}),
+\code{DESeq} will give a warning suggesting
 to look for problematic samples or to use a model more robust
 to outliers. Set to \code{Inf} to never give this warning
 (default is 20)}
@@ -161,20 +159,14 @@ of counts around the expected value for each group, which is critical for
 differential expression analysis. Analysis without replicates was deprecated
 in v1.20 and is no longer supported since v1.22.
 
-The argument \code{minReplicatesForReplace} is used to decide which samples
-are eligible for automatic replacement in the case of extreme Cook's distance.
-By default, \code{DESeq} will replace outliers if the Cook's distance is
-large for a sample which has 7 or more replicates (including itself).
-Outlier replacement is turned off entirely for \code{fitType="glmGamPoi"}.
-This replacement is performed by the \code{\link{replaceOutliers}}
-function. This default behavior helps to prevent filtering genes
-based on Cook's distance when there are many degrees of freedom.
+Genes with extreme Cook's distance for a sample (in a group with 3 or more
+replicates) are flagged by \code{\link{results}}, which sets their p-values
+to \code{NA}. \code{DESeq} calls \code{\link{detectOutliers}} and gives a
+warning if many rows have such outliers.
+Outlier replacement is no longer performed by \code{DESeq}, see the
+\code{minReplicatesForReplace} argument.
 See \code{\link{results}} for more information about filtering using
-Cook's distance, and the 'Dealing with outliers' section of the vignette.
-Unlike the behavior of \code{\link{replaceOutliers}}, here original counts are
-kept in the matrix returned by \code{\link{counts}}, original Cook's
-distances are kept in \code{assays(dds)[["cooks"]]}, and the replacement
-counts used for fitting are kept in \code{assays(dds)[["replaceCounts"]]}.
+Cook's distance, and the 'Approach to count outliers' section of the vignette.
 
 Note that if a log2 fold change prior is used (betaPrior=TRUE)
 then expanded model matrices will be used in fitting. These are

@@ -1,33 +1,21 @@
 context("outlier")
-test_that("outlier filtering and replacement works as expected", {
-  # test filtering and replacement
+test_that("outlier filtering works as expected", {
   set.seed(1)
   dds <- makeExampleDESeqDataSet(n=100, m=12, dispMeanRel = function(x) 4/x + .5)
   counts(dds)[1,] <- rep(0L, 12)
   counts(dds)[2,] <- c(100000L, rep(10L, 11))
   counts(dds)[3,] <- c(100000L, rep(0L, 11))
-  dds0 <- DESeq(dds, minReplicatesForReplace=Inf)
-  dds1 <- DESeq(dds, minReplicatesForReplace=6)
+  dds0 <- DESeq(dds)
   pval0 <- results(dds0)[1:3,"pvalue"]
-  pval <- results(dds1)[1:3,"pvalue"]
-  LFC0 <- results(dds0)[1:3,"log2FoldChange"]
-  LFC <- results(dds1)[1:3,"log2FoldChange"]
-
-  # filtered
+  # filtered, including with 6 replicates per group
   expect_true(all(is.na(pval0)))
-  # not filtered
-  expect_true(all(!is.na(pval[2:3])))
-  # counts still the same
-  expect_true(all(counts(dds1)==counts(dds)))
-  # first is NA
-  expect_true(is.na(LFC[1]))
-  # replaced, reduced LFC
-  expect_true(abs(LFC[2]) < abs(LFC0[2]))
-  # replaced, LFC now zero
-  expect_true(LFC[3] == 0)
-  idx <- which(!mcols(dds1)$replace)
-  # the pvalue for those not replaced is equal
-  expect_equal(results(dds1)$pvalue[idx], results(dds0)$pvalue[idx])
+  # counts untouched, no replacement
+  expect_true(all(counts(dds0)==counts(dds)))
+  expect_false("replaceCounts" %in% assayNames(dds0))
+  # outlier replacement is no longer supported
+  expect_error(DESeq(dds, minReplicatesForReplace=6), "no longer supported")
+  expect_error(DESeq(dds, minReplicatesForReplace=7), "no longer supported")
+  expect_silent(DESeq(dds, minReplicatesForReplace=Inf, quiet=TRUE))
 
   # check that outlier filtering catches throughout range of mu
   beta0 <- seq(from=1,to=16,length.out=100)
@@ -39,7 +27,7 @@ test_that("outlier filtering and replacement works as expected", {
       dds <- makeExampleDESeqDataSet(n=100, m=m, interceptMean=beta0, interceptSD=0,
                                      dispMeanRel=function(x) disp0)
       counts(dds)[idx,1] <- as.integer(1000 * 2^beta0[idx])
-      dds <- DESeq(dds, minReplicatesForReplace=Inf, quiet=TRUE, fitType="mean")
+      dds <- DESeq(dds, quiet=TRUE, fitType="mean")
       res <- results(dds)
       cutoff <- qf(.99, 2, m-2)
       outlierCooks <- assays(dds)[["cooks"]][idx,1] > cutoff
@@ -57,13 +45,7 @@ test_that("outlier filtering and replacement works as expected", {
 
   dds <- makeExampleDESeqDataSet(n=100)
   counts(dds)[1,1] <- 1000000L
-  dds <- DESeq(dds, test="LRT", reduced=~1, minReplicatesForReplace=6)
-
-  # test replace function
-  dds <- makeExampleDESeqDataSet(n=100,m=4)
-  expect_error(replaceOutliers(dds))
-  dds <- DESeq(dds)
-  expect_error(replaceOutliers(dds, minReplicates=2))
+  dds <- DESeq(dds, test="LRT", reduced=~1)
 
   # check model matrix standard bug
   set.seed(1)
@@ -89,7 +71,6 @@ test_that("DESeq warns when many rows have outliers", {
   dds <- makeExampleDESeqDataSet(n=100, m=12)
   # add outliers to 30 rows
   counts(dds)[1:30,1] <- 100000L
-  expect_warning(DESeq(dds, minReplicatesForReplace=Inf, quiet=TRUE), "many outliers")
   expect_warning(DESeq(dds, quiet=TRUE), "many outliers")
   expect_warning(DESeq(dds, warnOutliers=50, quiet=TRUE), NA)
 })
@@ -108,4 +89,45 @@ test_that("DESeq messages when many samples and few covariates", {
   msgs <- capture_messages(DESeq(dds12))
   expect_false(any(grepl("Experiments with many samples", msgs)))
   expect_length(capture_messages(DESeq(dds, quiet=TRUE)), 0)
+})
+
+test_that("detectOutliers returns outlier statistics", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=100, m=12)
+  counts(dds)[1:10,3] <- 100000L
+  counts(dds)[11,] <- 0L
+  dds <- DESeq(dds, quiet=TRUE)
+  out <- detectOutliers(dds)
+  expect_true(is.list(out))
+  expect_equal(out$cooksCutoff, qf(.99, 2, 10))
+  expect_equal(out$nOutlierRows, sum(mcols(dds)$maxCooks > out$cooksCutoff, na.rm=TRUE))
+  expect_true(out$nOutlierRows >= 10)
+  expect_equal(out$nTestedRows, 99L)
+  expect_equal(out$fracOutlierRows, out$nOutlierRows / 99)
+  expect_true(all(out$samplesEligible))
+  expect_equal(out$topSample, colnames(dds)[3])
+  expect_equal(unname(out$outlierPerSample[3]), out$nOutlierRows)
+  expect_equal(out$topSampleFrac, 1)
+  # custom cutoff
+  expect_true(detectOutliers(dds, cooksCutoff=Inf)$nOutlierRows == 0)
+
+  # samples in groups with less than 3 replicates are not considered
+  dds2 <- makeExampleDESeqDataSet(n=100, m=4)
+  counts(dds2)[1:10,1] <- 100000L
+  dds2 <- DESeq(dds2, quiet=TRUE)
+  expect_equal(detectOutliers(dds2)$nOutlierRows, 0)
+  expect_false(any(detectOutliers(dds2)$samplesEligible))
+
+  # groups with 3 to 6 replicates are flagged, as are 7 or more
+  for (m in c(6, 14, 20)) {
+    dds3 <- makeExampleDESeqDataSet(n=100, m=m)
+    counts(dds3)[1,1] <- 100000L
+    dds3 <- DESeq(dds3, quiet=TRUE)
+    expect_true(is.na(results(dds3)$pvalue[1]))
+  }
+
+  # not yet fit, or all samples in small groups
+  dds4 <- makeExampleDESeqDataSet(n=100, m=12)
+  expect_equal(detectOutliers(dds4)$nOutlierRows, 0)
+  expect_error(detectOutliers(1:3))
 })

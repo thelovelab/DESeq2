@@ -357,7 +357,7 @@ setMethod("plotPCA", signature(object="DESeqTransform"), plotPCA.DESeqTransform)
 #' @param xlab as in 'plot'
 #' @param returnData should the function only return the data.frame of counts and
 #' covariates for custom plotting (default is FALSE)
-#' @param replaced use the outlier-replaced counts if they exist
+#' @param replaced retained for backward compatibility, see \code{\link{counts}}
 #' @param pc pseudocount for log transform
 #' @param ... arguments passed to plot
 #' 

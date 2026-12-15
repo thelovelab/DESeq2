@@ -84,16 +84,16 @@ reference:
     for the shrinkage, are documented on the same help page as
     `estimateDispersionsGeneEst()`. `estimateBetaPriorVar()` is used by
     `nbinomWaldTest()` when a prior on the log2 fold changes is requested
-    (`betaPrior=TRUE`). `replaceOutliers()` is a separate step, applied
-    by `DESeq()` when there are enough replicates, to replace counts with
-    extreme Cook's distance before refitting.
+    (`betaPrior=TRUE`). `detectOutliers()` summarizes count outliers
+    identified by Cook's distance, and is used by `DESeq()` to warn when
+    many rows have outliers.
   contents:
   - estimateSizeFactors,DESeqDataSet-method
   - estimateSizeFactorsForMatrix
   - estimateDispersions,DESeqDataSet-method
   - estimateDispersionsGeneEst
   - estimateBetaPriorVar
-  - replaceOutliers
+  - detectOutliers
 
 - title: Deconvolution
   contents:
