@@ -1,0 +1,311 @@
+# DESeq2 ![DESeq2 package sticker by Roberto Bonelli](https://github.com/Bioconductor/BiocStickers/blob/devel/DESeq2/DESeq2.png?raw=true)
+
+DESeq2 estimates variance-mean dependence in count data from
+high-throughput sequencing assays and tests for differential expression
+based on a model using the negative binomial distribution.
+
+## Installation
+
+``` r
+
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("DESeq2")
+```
+
+To install the development version from GitHub:
+
+``` r
+
+BiocManager::install("thelovelab/DESeq2")
+```
+
+Note that the GitHub version is under development and may depend on
+development versions of other Bioconductor packages. If you install from
+GitHub, you are responsible for making sure that your Bioconductor
+version, R version, and the versions of related packages (e.g.
+`SummarizedExperiment`, `S4Vectors`, `GenomicRanges`) are compatible.
+See the [Bioconductor installation
+guide](https://bioconductor.org/install/) for details.
+
+## Related work
+
+### Implementations and infrastructure
+
+- **Python:** [pydeseq2](https://github.com/scverse/PyDESeq2) is a
+  Python implementation of the DESeq2 method for bulk RNA-seq
+  differential expression analysis
+  ([paper](https://doi.org/10.1093/bioinformatics/btad547)).
+- **Faster model fitting:**
+  [glmGamPoi](https://bioconductor.org/packages/glmGamPoi) provides a
+  faster negative binomial GLM engine by Constantin Ahlmann-Eltze
+  ([paper](https://doi.org/10.1093/bioinformatics/btaa1009)), which can
+  be used from DESeq2 with
+  `DESeq(dds, fitType="glmGamPoi", test="LRT", reduced=...)`. It is
+  useful for experiments with complex designs and many samples.
+- **Data import and export:** DESeq2 stores data in a `DESeqDataSet`,
+  which is built on the
+  [SummarizedExperiment](https://bioconductor.org/packages/SummarizedExperiment)
+  (SE) class (it extends `RangedSummarizedExperiment`). SE is a type of
+  annotated data matrix format, like
+  [AnnData](https://anndata.readthedocs.io): in the case of SE, count
+  matrices plus annotations for the rows (genes) and columns (samples).
+  A `DESeqDataSet` can be created from a count matrix, from an SE, or by
+  importing quantification data with
+  [tximport](https://bioconductor.org/packages/tximport) and
+  [tximeta](https://bioconductor.org/packages/tximeta) (e.g. from
+  salmon), for use with
+  [`DESeqDataSetFromTximport()`](https://thelovelab.github.io/DESeq2/reference/DESeqDataSet.md)
+  and
+  [`DESeqDataSet()`](https://thelovelab.github.io/DESeq2/reference/DESeqDataSet.md).
+  tximeta also adds transcript and gene metadata automatically.
+  [savingBiocObjects](https://www.bioconductor.org/packages/release/workflows/html/savingBiocObjects.html)
+  is a workflow with guidance on strategies for saving and sharing
+  Bioconductor objects.
+
+### Modeling and estimation
+
+- **Effect size shrinkage:**
+  [apeglm](https://bioconductor.org/packages/apeglm) and
+  [ashr](https://cran.r-project.org/package=ashr) provide shrinkage
+  estimators for log2 fold changes, used through
+  `lfcShrink(dds, type="apeglm")` or `type="ashr"`.
+- **Effect size thresholding:** DESeq2 can test whether log2 fold
+  changes exceed a threshold, rather than testing against zero, with
+  `results(dds, lfcThreshold=1, altHypothesis="greaterAbs")`. The
+  `altHypothesis="greaterAbsUPSHOT"` option (developed with Nikolaos
+  Ignatiadis) tests the same hypothesis with more power, and is valid
+  when the distribution of log2 fold changes is unimodal about zero
+  within the threshold interval.
+  [`lfcShrink()`](https://thelovelab.github.io/DESeq2/reference/lfcShrink.md)
+  with `type="apeglm"` or `type="ashr"` also accepts `lfcThreshold`.
+- **P-value filtering:** [IHW](https://bioconductor.org/packages/IHW)
+  (independent hypothesis weighting) can be used in place of the default
+  independent filtering with `results(dds, filterFun=ihw)`.
+
+### Alternatives
+
+- **Packages with similar aims:**
+  [edgeR](https://bioconductor.org/packages/edgeR),
+  [limma](https://bioconductor.org/packages/limma) (in particular
+  limma-voom:
+  [workflow](https://bioconductor.org/packages/release/workflows/vignettes/RNAseq123/inst/doc/limmaWorkflow.html),
+  [paper](https://doi.org/10.1186/gb-2014-15-2-r29)),
+  [DSS](https://bioconductor.org/packages/DSS), and
+  [EBSeq](https://bioconductor.org/packages/EBSeq).
+- **Quantification uncertainty:** for transcript-level analysis, methods
+  that make use of the inferential uncertainty from quantification
+  tools. The [edgeR](https://bioconductor.org/packages/edgeR) pipeline
+  divides out quantification uncertainty estimated from bootstrap or
+  Gibbs samples ([paper](https://doi.org/10.1093/nar/gkad1167)), and
+  `swish()` in [fishpond](https://bioconductor.org/packages/fishpond) is
+  a nonparametric method that uses inferential replicates
+  ([paper](https://doi.org/10.1093/nar/gkz622)).
+
+## Questions and contributing
+
+If you have a question about usage of the software, please post to the
+[Bioconductor support site](https://support.bioconductor.org). See
+[CONTRIBUTING.md](https://thelovelab.github.io/DESeq2/CONTRIBUTING.md)
+for how to contribute.
+
+# Package index
+
+## Package overview
+
+- [`DESeq2`](https://thelovelab.github.io/DESeq2/reference/DESeq2-package.md)
+  [`DESeq2-package`](https://thelovelab.github.io/DESeq2/reference/DESeq2-package.md)
+  : DESeq2 package for differential analysis of count data
+
+## Main analysis
+
+The core differential expression workflow.
+
+- [`DESeq()`](https://thelovelab.github.io/DESeq2/reference/DESeq.md) :
+  Differential expression analysis based on the Negative Binomial
+  (a.k.a. Gamma-Poisson) distribution
+- [`results()`](https://thelovelab.github.io/DESeq2/reference/results.md)
+  [`resultsNames()`](https://thelovelab.github.io/DESeq2/reference/results.md)
+  [`removeResults()`](https://thelovelab.github.io/DESeq2/reference/results.md)
+  : Extract results from a DESeq analysis
+- [`lfcShrink()`](https://thelovelab.github.io/DESeq2/reference/lfcShrink.md)
+  : Shrink log2 fold changes
+- [`summary(`*`<DESeqResults>`*`)`](https://thelovelab.github.io/DESeq2/reference/summary.md)
+  : Summarize DESeq results
+- [`show(`*`<DESeqResults>`*`)`](https://thelovelab.github.io/DESeq2/reference/show.md)
+  : Show method for DESeqResults objects
+
+## Data objects
+
+Classes and constructors.
+
+- [`DESeqDataSet()`](https://thelovelab.github.io/DESeq2/reference/DESeqDataSet.md)
+  [`DESeqDataSetFromMatrix()`](https://thelovelab.github.io/DESeq2/reference/DESeqDataSet.md)
+  [`DESeqDataSetFromHTSeqCount()`](https://thelovelab.github.io/DESeq2/reference/DESeqDataSet.md)
+  [`DESeqDataSetFromTximport()`](https://thelovelab.github.io/DESeq2/reference/DESeqDataSet.md)
+  : DESeqDataSet object and constructors
+- [`DESeqResults()`](https://thelovelab.github.io/DESeq2/reference/DESeqResults.md)
+  : DESeqResults object and constructor
+- [`DESeqTransform()`](https://thelovelab.github.io/DESeq2/reference/DESeqTransform.md)
+  : DESeqTransform object and constructor
+- [`makeExampleDESeqDataSet()`](https://thelovelab.github.io/DESeq2/reference/makeExampleDESeqDataSet.md)
+  : Make a simulated DESeqDataSet
+- [`collapseReplicates()`](https://thelovelab.github.io/DESeq2/reference/collapseReplicates.md)
+  : Collapse technical replicates in a RangedSummarizedExperiment or
+  DESeqDataSet
+
+## Accessors
+
+Get and set slots of DESeq2 objects.
+
+- [`counts(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/counts.md)
+  [`` `counts<-`( ``*`<DESeqDataSet>`*`,`*`<matrix>`*`)`](https://thelovelab.github.io/DESeq2/reference/counts.md)
+  : Accessors for the 'counts' slot of a DESeqDataSet object.
+- [`design(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/design.md)
+  [`` `design<-`( ``*`<DESeqDataSet>`*`,`*`<formula>`*`)`](https://thelovelab.github.io/DESeq2/reference/design.md)
+  [`` `design<-`( ``*`<DESeqDataSet>`*`,`*`<matrix>`*`)`](https://thelovelab.github.io/DESeq2/reference/design.md)
+  : Accessors for the 'design' slot of a DESeqDataSet object.
+- [`sizeFactors(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/sizeFactors.md)
+  [`` `sizeFactors<-`( ``*`<DESeqDataSet>`*`,`*`<numeric>`*`)`](https://thelovelab.github.io/DESeq2/reference/sizeFactors.md)
+  : Accessor functions for the 'sizeFactors' information in a
+  DESeqDataSet object.
+- [`normalizationFactors()`](https://thelovelab.github.io/DESeq2/reference/normalizationFactors.md)
+  [`` `normalizationFactors<-`() ``](https://thelovelab.github.io/DESeq2/reference/normalizationFactors.md)
+  : Accessor functions for the normalization factors in a DESeqDataSet
+  object.
+- [`dispersions()`](https://thelovelab.github.io/DESeq2/reference/dispersions.md)
+  [`` `dispersions<-`() ``](https://thelovelab.github.io/DESeq2/reference/dispersions.md)
+  : Accessor functions for the dispersion estimates in a DESeqDataSet
+  object.
+- [`dispersionFunction()`](https://thelovelab.github.io/DESeq2/reference/dispersionFunction.md)
+  [`` `dispersionFunction<-`() ``](https://thelovelab.github.io/DESeq2/reference/dispersionFunction.md)
+  : Accessors for the 'dispersionFunction' slot of a DESeqDataSet
+  object.
+- [`priorInfo()`](https://thelovelab.github.io/DESeq2/reference/priorInfo.md)
+  [`` `priorInfo<-`() ``](https://thelovelab.github.io/DESeq2/reference/priorInfo.md)
+  : Accessors for the 'priorInfo' slot of a DESeqResults object.
+- [`coef(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/coef.md)
+  : Extract a matrix of model coefficients/standard errors
+
+## Transformations for visualization and clustering
+
+- [`vst()`](https://thelovelab.github.io/DESeq2/reference/vst.md) :
+  Quickly estimate dispersion trend and apply a variance stabilizing
+  transformation
+- [`varianceStabilizingTransformation()`](https://thelovelab.github.io/DESeq2/reference/varianceStabilizingTransformation.md)
+  [`getVarianceStabilizedData()`](https://thelovelab.github.io/DESeq2/reference/varianceStabilizingTransformation.md)
+  : Apply a variance stabilizing transformation (VST) to the count data
+- [`rlog()`](https://thelovelab.github.io/DESeq2/reference/rlog.md)
+  [`rlogTransformation()`](https://thelovelab.github.io/DESeq2/reference/rlog.md)
+  : Apply a 'regularized log' transformation
+- [`normTransform()`](https://thelovelab.github.io/DESeq2/reference/normTransform.md)
+  : Normalized counts transformation
+- [`fpm()`](https://thelovelab.github.io/DESeq2/reference/fpm.md) : FPM:
+  fragments per million mapped fragments
+- [`fpkm()`](https://thelovelab.github.io/DESeq2/reference/fpkm.md) :
+  FPKM: fragments per kilobase per million mapped fragments
+- [`normalizeGeneLength()`](https://thelovelab.github.io/DESeq2/reference/normalizeGeneLength.md)
+  : Normalize for gene length
+
+## Plots
+
+- [`plotCounts()`](https://thelovelab.github.io/DESeq2/reference/plotCounts.md)
+  : Plot of normalized counts for a single gene
+- [`plotDispEsts(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/plotDispEsts.md)
+  : Plot dispersion estimates
+- [`plotMA(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/plotMA.md)
+  [`plotMA(`*`<DESeqResults>`*`)`](https://thelovelab.github.io/DESeq2/reference/plotMA.md)
+  : MA-plot from base means and log fold changes
+- [`plotPCA(`*`<DESeqTransform>`*`)`](https://thelovelab.github.io/DESeq2/reference/plotPCA.md)
+  : Sample PCA plot for transformed data
+- [`plotSparsity()`](https://thelovelab.github.io/DESeq2/reference/plotSparsity.md)
+  : Sparsity plot
+
+## Testing
+
+These functions are called internally by
+[`DESeq()`](https://thelovelab.github.io/DESeq2/reference/DESeq.md) as
+its last step. They are user-facing, but users often don’t need to call
+them manually. After size factors and dispersions have been estimated,
+[`nbinomWaldTest()`](https://thelovelab.github.io/DESeq2/reference/nbinomWaldTest.md)
+(the default, `test="Wald"`) or
+[`nbinomLRT()`](https://thelovelab.github.io/DESeq2/reference/nbinomLRT.md)
+(`test="LRT"`) fits the negative binomial GLM and tests the
+coefficients. They can also be run on their own on an object that
+already has size factors and dispersions. The resulting tests are
+summarized with
+[`results()`](https://thelovelab.github.io/DESeq2/reference/results.md).
+
+- [`nbinomWaldTest()`](https://thelovelab.github.io/DESeq2/reference/nbinomWaldTest.md)
+  : Wald test for the GLM coefficients
+- [`nbinomLRT()`](https://thelovelab.github.io/DESeq2/reference/nbinomLRT.md)
+  : Likelihood ratio test (chi-squared test) for GLMs
+
+## Estimation
+
+The standard steps of
+[`DESeq()`](https://thelovelab.github.io/DESeq2/reference/DESeq.md) are,
+in order: `estimateSizeFactors()`, `estimateDispersions()`, and
+[`nbinomWaldTest()`](https://thelovelab.github.io/DESeq2/reference/nbinomWaldTest.md)
+(or
+[`nbinomLRT()`](https://thelovelab.github.io/DESeq2/reference/nbinomLRT.md),
+see Testing above). These are user-facing, but users often don’t need to
+call them manually. `estimateSizeFactors()` uses
+[`estimateSizeFactorsForMatrix()`](https://thelovelab.github.io/DESeq2/reference/estimateSizeFactorsForMatrix.md)
+to compute the size factors. `estimateDispersions()` is composed of
+three steps: gene-wise estimates
+([`estimateDispersionsGeneEst()`](https://thelovelab.github.io/DESeq2/reference/estimateDispersionsGeneEst.md)),
+a fitted dispersion trend
+([`estimateDispersionsFit()`](https://thelovelab.github.io/DESeq2/reference/estimateDispersionsGeneEst.md)),
+and shrinkage of the gene-wise estimates towards the trend to give the
+final MAP estimates
+([`estimateDispersionsMAP()`](https://thelovelab.github.io/DESeq2/reference/estimateDispersionsGeneEst.md)).
+The last two, and the prior variance used for the shrinkage, are
+documented on the same help page as
+[`estimateDispersionsGeneEst()`](https://thelovelab.github.io/DESeq2/reference/estimateDispersionsGeneEst.md).
+[`estimateBetaPriorVar()`](https://thelovelab.github.io/DESeq2/reference/estimateBetaPriorVar.md)
+is used by
+[`nbinomWaldTest()`](https://thelovelab.github.io/DESeq2/reference/nbinomWaldTest.md)
+when a prior on the log2 fold changes is requested (`betaPrior=TRUE`).
+[`replaceOutliers()`](https://thelovelab.github.io/DESeq2/reference/replaceOutliers.md)
+is a separate step, applied by
+[`DESeq()`](https://thelovelab.github.io/DESeq2/reference/DESeq.md) when
+there are enough replicates, to replace counts with extreme Cook’s
+distance before refitting.
+
+- [`estimateSizeFactors(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/estimateSizeFactors.md)
+  :
+
+  Estimate the size factors for a `DESeqDataSet`
+
+- [`estimateSizeFactorsForMatrix()`](https://thelovelab.github.io/DESeq2/reference/estimateSizeFactorsForMatrix.md)
+  : Low-level function to estimate size factors with robust regression.
+
+- [`estimateDispersions(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/estimateDispersions.md)
+  : Estimate the dispersions for a DESeqDataSet
+
+- [`estimateDispersionsGeneEst()`](https://thelovelab.github.io/DESeq2/reference/estimateDispersionsGeneEst.md)
+  [`estimateDispersionsFit()`](https://thelovelab.github.io/DESeq2/reference/estimateDispersionsGeneEst.md)
+  [`estimateDispersionsMAP()`](https://thelovelab.github.io/DESeq2/reference/estimateDispersionsGeneEst.md)
+  [`estimateDispersionsPriorVar()`](https://thelovelab.github.io/DESeq2/reference/estimateDispersionsGeneEst.md)
+  : Low-level functions to fit dispersion estimates
+
+- [`estimateBetaPriorVar()`](https://thelovelab.github.io/DESeq2/reference/estimateBetaPriorVar.md)
+  [`estimateMLEForBetaPriorVar()`](https://thelovelab.github.io/DESeq2/reference/estimateBetaPriorVar.md)
+  : Steps for estimating the beta prior variance
+
+- [`replaceOutliers()`](https://thelovelab.github.io/DESeq2/reference/replaceOutliers.md)
+  [`replaceOutliersWithTrimmedMean()`](https://thelovelab.github.io/DESeq2/reference/replaceOutliers.md)
+  : Replace outliers with trimmed mean
+
+## Deconvolution
+
+- [`unmix()`](https://thelovelab.github.io/DESeq2/reference/unmix.md) :
+  Unmix samples using loss in a variance stabilized space
+
+# Articles
+
+### All vignettes
+
+- [Analyzing RNA-seq data with
+  DESeq2](https://thelovelab.github.io/DESeq2/articles/DESeq2.md):

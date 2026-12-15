@@ -1,0 +1,6 @@
+/* home page: pkgdown reserves a minimum header height for the logo, which
+   leaves a gap between the title and the rule. Remove it so the rule sits
+   right under the title; the right-aligned sticker overhangs the rule. */
+.template-home .page-header {
+  min-height: 0;
+}
