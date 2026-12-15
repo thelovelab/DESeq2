@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,7 @@
       <ul class="navbar-nav me-auto">
 <li class="active nav-item"><a class="nav-link" href="../articles/DESeq2.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -81,7 +82,7 @@ Love, Simon Anders, and Wolfgang Huber</h4>
       RNA-seq workflow</a> on the Bioconductor website covers similar
       material to this vignette but at a slower pace, including the
       generation of count matrices from FASTQ files. DESeq2 package
-      version: 1.55.4</p>
+      version: 1.55.5</p>
     </div>
     
 <div class="section level2">
@@ -1115,8 +1116,8 @@ followed by the <em>write.csv</em> function.</p>
 <span><span class="co">##                     padj</span></span>
 <span><span class="co">##                &lt;numeric&gt;</span></span>
 <span><span class="co">## FBgn0039155 9.25981e-165</span></span>
-<span><span class="co">## FBgn0025111 2.09053e-113</span></span>
-<span><span class="co">## FBgn0029167 7.27920e-113</span></span>
+<span><span class="co">## FBgn0025111 2.09052e-113</span></span>
+<span><span class="co">## FBgn0029167 7.27919e-113</span></span>
 <span><span class="co">## FBgn0003360 3.85649e-108</span></span>
 <span><span class="co">## FBgn0035085  1.00775e-75</span></span>
 <span><span class="co">## ...                  ...</span></span>
@@ -2510,7 +2511,7 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## [1] "DESeq2"</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $version</span></span>
-<span><span class="co">## [1] '1.55.4'</span></span>
+<span><span class="co">## [1] '1.55.5'</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $betaPriorVar</span></span>
 <span><span class="co">##        Intercept conditiontreated </span></span>
@@ -2528,9 +2529,9 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## </span></span>
 <span><span class="co">## $fitted_g</span></span>
 <span><span class="co">## $pi</span></span>
-<span><span class="co">##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392368</span></span>
-<span><span class="co">##  [7] 0.000000000 0.452702458 0.057818377 0.000000000 0.176425358 0.000000000</span></span>
-<span><span class="co">## [13] 0.120967167 0.027145784 0.005428256 0.018807845 0.012312387 0.000000000</span></span>
+<span><span class="co">##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392438</span></span>
+<span><span class="co">##  [7] 0.000000000 0.452702234 0.057818570 0.000000000 0.176425296 0.000000000</span></span>
+<span><span class="co">## [13] 0.120967243 0.027145673 0.005428354 0.018807789 0.012312402 0.000000000</span></span>
 <span><span class="co">## [19] 0.000000000 0.000000000 0.000000000 0.000000000</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $mean</span></span>
@@ -2553,8 +2554,8 @@ is stored as an attribute of the dispersion function:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/dispersionFunction.html">dispersionFunction</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## function (q) </span></span>
 <span><span class="co">## coefs[1] + coefs[2]/q</span></span>
-<span><span class="co">## &lt;bytecode: 0x60b1af660aa0&gt;</span></span>
-<span><span class="co">## &lt;environment: 0x60b1af6610f8&gt;</span></span>
+<span><span class="co">## &lt;bytecode: 0x5aef90ed6360&gt;</span></span>
+<span><span class="co">## &lt;environment: 0x5aef90ed69b8&gt;</span></span>
 <span><span class="co">## attr(,"coefficients")</span></span>
 <span><span class="co">## asymptDisp  extraPois </span></span>
 <span><span class="co">## 0.01377513 2.88413303 </span></span>
@@ -2572,7 +2573,7 @@ is stored as an attribute of the dispersion function:</p>
 was run, is stored here:</p>
 <div class="sourceCode" id="cb153"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Annotated-class.html" class="external-link">metadata</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[[</span><span class="st">"version"</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] '1.55.4'</span></span></code></pre>
+<pre><code><span><span class="co">## [1] '1.55.5'</span></span></code></pre>
 </div>
 <div class="section level3">
 <h3 id="sample-gene-dependent-normalization-factors">Sample-/gene-dependent normalization factors<a class="anchor" aria-label="anchor" href="#sample-gene-dependent-normalization-factors"></a>
@@ -3539,7 +3540,7 @@ your standard package manager, e.g. <code>sudo apt-get install</code> or
 <span><span class="co">##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            </span></span>
 <span><span class="co">##  [3] vsn_3.80.0                  ggplot2_4.0.5              </span></span>
 <span><span class="co">##  [5] airway_1.32.0               tximeta_1.30.1             </span></span>
-<span><span class="co">##  [7] DESeq2_1.55.4               SummarizedExperiment_1.42.0</span></span>
+<span><span class="co">##  [7] DESeq2_1.55.5               SummarizedExperiment_1.42.0</span></span>
 <span><span class="co">##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      </span></span>
 <span><span class="co">## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       </span></span>
 <span><span class="co">## [13] Seqinfo_1.2.0               IRanges_2.46.0             </span></span>
