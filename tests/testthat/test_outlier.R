@@ -166,9 +166,13 @@ test_that("makeExampleDESeqDataSet simulates outliers", {
   nPerGene <- rowSums(tr != 0)
   expect_equal(sum(nPerGene > 0), round(par$geneFrac * n))
   expect_true(all(nPerGene[nPerGene > 0] >= 1 & nPerGene[nPerGene > 0] <= m))
-  # same direction within a gene
-  sameSign <- apply(tr[nPerGene > 0,,drop=FALSE], 1, function(x) length(unique(sign(x[x != 0]))) == 1)
-  expect_true(all(sameSign))
+  # outlier type is fixed per sample
+  expect_true(is.factor(dds$outlierType))
+  expect_equal(levels(dds$outlierType), c("positive","negative"))
+  expectedSign <- ifelse(dds$outlierType == "positive", 1, -1)
+  for (j in seq_len(m)) {
+    expect_true(all(sign(tr[tr[,j] != 0, j]) == expectedSign[j]))
+  }
   # counts are only changed at outliers
   expect_true(all((counts(dds) == orig)[tr == 0]))
   expect_true(all(is.integer(counts(dds)), is.integer(orig)))
@@ -187,6 +191,14 @@ test_that("makeExampleDESeqDataSet simulates outliers", {
   expect_equal(sum(rowSums(tr != 0) > 0), 40)
   expect_true(all(rowSums(tr != 0) <= 1))
   expect_equal(colData(dds)$outlierRate, rep(.1/m, m))
+  # positive or negative outliers only
+  set.seed(3)
+  dds <- makeExampleDESeqDataSet(n=n, m=m, outliers=list(positiveFrac=1))
+  expect_true(all(dds$outlierType == "positive"))
+  expect_true(all(assays(dds)[["trueOutlierLog2FC"]] >= 0))
+  dds <- makeExampleDESeqDataSet(n=n, m=m, outliers=list(positiveFrac=0))
+  expect_true(all(dds$outlierType == "negative"))
+  expect_true(all(assays(dds)[["trueOutlierLog2FC"]] <= 0))
   set.seed(3)
   dds <- makeExampleDESeqDataSet(n=n, m=m, outliers=list(geneFrac=0))
   expect_true(all(assays(dds)[["trueOutlierLog2FC"]] == 0))
@@ -196,6 +208,7 @@ test_that("makeExampleDESeqDataSet simulates outliers", {
   expect_error(makeExampleDESeqDataSet(outliers=list(foo=1)), "unknown")
   expect_error(makeExampleDESeqDataSet(outliers=list(geneFrac=2)))
   expect_error(makeExampleDESeqDataSet(outliers=list(meanSamplesGeometric=.5)))
+  expect_error(makeExampleDESeqDataSet(outliers=list(positiveFrac=1.5)))
   expect_error(makeExampleDESeqDataSet(outliers="yes"))
   expect_error(makeExampleDESeqDataSet(outliers=list(sizeLog2="a")), "single finite")
 
@@ -203,15 +216,23 @@ test_that("makeExampleDESeqDataSet simulates outliers", {
   set.seed(4)
   dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=8, interceptSD=1,
                                  dispMeanRel=function(x) 0.05,
-                                 outliers=list(geneFrac=.1, sizeLog2=6, sampleSD=0))
+                                 outliers=list(geneFrac=.1, sizeLog2=6, sampleSD=0, positiveFrac=1))
   dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
   tr <- assays(dds)[["trueOutlierLog2FC"]]
   isOut <- rowSums(tr != 0) > 0
-  isUp <- rowSums(tr > 0) > 0
   flagged <- mcols(dds)$maxCooks > detectOutliers(dds)$cooksCutoff
-  # Cook's distance is much more sensitive to large positive outliers
-  expect_true(mean(flagged[isUp], na.rm=TRUE) > .8)
+  expect_true(mean(flagged[isOut], na.rm=TRUE) > .8)
   expect_true(mean(flagged[!isOut], na.rm=TRUE) < .05)
+
+  # Cook's distance is much less sensitive to negative outliers (drop-outs)
+  set.seed(4)
+  dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=8, interceptSD=1,
+                                 dispMeanRel=function(x) 0.05,
+                                 outliers=list(geneFrac=.1, sizeLog2=6, sampleSD=0, positiveFrac=0))
+  dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+  isOut <- rowSums(assays(dds)[["trueOutlierLog2FC"]] != 0) > 0
+  flagged <- mcols(dds)$maxCooks > detectOutliers(dds)$cooksCutoff
+  expect_true(mean(flagged[isOut], na.rm=TRUE) < .2)
 })
 
 test_that("makeExampleDESeqDataSet simulates a fraction of DE genes", {
@@ -231,4 +252,41 @@ test_that("makeExampleDESeqDataSet simulates a fraction of DE genes", {
   expect_true(all(mcols(dds)$trueBeta == 0))
   expect_error(makeExampleDESeqDataSet(deFrac=1.5))
   expect_error(makeExampleDESeqDataSet(deFrac=-1))
+})
+
+test_that("plotOutlierGene works", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=100, m=20, interceptMean=8, interceptSD=1,
+                                 dispMeanRel=function(x) 0.05, betaSD=1, deFrac=.2)
+  counts(dds)[1,3] <- 200000L
+  counts(dds)[2,c(2,5)] <- 0L
+  dds <- DESeq(dds, quiet=TRUE)
+  # returns data
+  d <- plotOutlierGene(dds, 1, returnData=TRUE)
+  expect_equal(nrow(d), 20)
+  expect_true(all(c("sample","group","normalizedCount","y","center","scale","deviation","outlier") %in% names(d)))
+  expect_equal(d$sample[d$outlier], "sample3")
+  expect_true(d$deviation[d$sample == "sample3"] > 5)
+  # robust center is not pulled by the outlier: close to the median of the group
+  expect_equal(d$center[d$sample == "sample3"], median(d$y[d$group == "A"]), tolerance=.2)
+  # gene by name, and drop-outs
+  d2 <- plotOutlierGene(dds, "gene2", returnData=TRUE)
+  expect_true(all(d2$deviation[d2$sample %in% c("sample2","sample5")] < -3))
+  expect_true(all(d2$outlier[d2$sample %in% c("sample2","sample5")]))
+  # plot
+  expect_s3_class(plotOutlierGene(dds, 1), "ggplot")
+  expect_s3_class(plotOutlierGene(dds, "gene2", k=2), "ggplot")
+  # more than one grouping variable
+  dds$batch <- factor(rep(1:2, 10))
+  d3 <- plotOutlierGene(dds, 1, intgroup=c("condition","batch"), returnData=TRUE)
+  expect_equal(nlevels(d3$group), 4)
+  # without dispersions or Cook's distance
+  dds0 <- estimateSizeFactors(makeExampleDESeqDataSet(n=10, m=10))
+  expect_s3_class(plotOutlierGene(dds0, 1), "ggplot")
+  # errors
+  expect_error(plotOutlierGene(dds, "nope"), "not found")
+  expect_error(plotOutlierGene(dds, 1000))
+  expect_error(plotOutlierGene(dds, 1:2))
+  expect_error(plotOutlierGene(dds, 1, intgroup="foo"), "intgroup")
+  expect_error(plotOutlierGene(dds, 1, k=-1))
 })

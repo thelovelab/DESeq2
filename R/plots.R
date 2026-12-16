@@ -454,3 +454,141 @@ plotSparsity <- function(x, normalized=TRUE, ...) {
 ##   x <- col2rgb(col)/255
 ##   rgb(x[1],x[2],x[3],alpha)
 ## }
+
+#' Plot counts for a gene with a robust estimate of the expected value
+#'
+#' Plots the normalized counts of one gene for every sample, together with a
+#' robust estimate of the expected value within each group of samples, in
+#' order to see which counts deviate from the others and by how much.
+#' This is useful to inspect genes with a large Cook's distance, see
+#' \code{\link{detectOutliers}}. The fitted values of the model are not used
+#' for this purpose as an outlier pulls the fit towards itself.
+#' Instead, the center of each group is a Huber M-estimator of location,
+#' computed on the log2 of the normalized counts plus one.
+#' The scale is the larger of the median absolute deviation (MAD) of the
+#' group, and the scale expected for a negative binomial count, which on the log2
+#' scale is approximately \eqn{\sqrt{1/\mu + \alpha} / \log(2)}{sqrt(1/mu + alpha)/log(2)},
+#' where \eqn{\mu}{mu} is the median of the normalized counts of the group
+#' and \eqn{\alpha}{alpha} is the dispersion trend (see
+#' \code{\link{dispersionFunction}}) evaluated at that median. The trend
+#' is used instead of the dispersion estimate of the gene, which is inflated by
+#' outliers, and it is evaluated at the median instead of the mean (the
+#' \code{baseMean}) which can be strongly affected by outliers as well.
+#' If dispersions have not been estimated, only the first term is used.
+#' A count is flagged as an outlier if it is more than \code{k} scale units
+#' from the center of its group. The plot shows the center, a band of
+#' \code{k} scale units around it, and labels the deviation of each outlier in
+#' log2 units.
+#'
+#' @param object a \code{DESeqDataSet}, with size factors (or normalization
+#' factors); \code{DESeq} should have been run in order to use the dispersion trend
+#' and to report Cook's distance
+#' @param gene a gene name or a numeric index
+#' @param intgroup a character vector of names in \code{colData(object)}
+#' used to define the groups of samples, over which the center is estimated.
+#' If more than one, the interaction of the variables is used.
+#' @param k the number of scale units from the center to flag a count
+#' as an outlier, and to draw the band
+#' @param returnData logical, whether to return a data frame instead of
+#' a plot
+#'
+#' @return a \code{ggplot} object, or if \code{returnData=TRUE}, a data frame
+#' with one row per sample, in the order of the plot, with the columns \code{sample},
+#' \code{group}, \code{normalizedCount}, \code{y} (log2 of the normalized count
+#' plus one), \code{center}, \code{scale}, \code{deviation} (\code{y - center}),
+#' and \code{outlier} (logical).
+#'
+#' @seealso \code{\link{detectOutliers}}, \code{\link{plotCounts}}
+#'
+#' @examples
+#'
+#' set.seed(1)
+#' dds <- makeExampleDESeqDataSet(n=200, m=20, interceptMean=7, outliers=list(geneFrac=.2))
+#' dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+#' truth <- assays(dds)[["trueOutlierLog2FC"]]
+#' gene <- rownames(dds)[which(rowSums(truth != 0) > 0)[1]]
+#' plotOutlierGene(dds, gene)
+#' head(plotOutlierGene(dds, gene, returnData=TRUE))
+#'
+#' @export
+plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=FALSE) {
+  stopifnot(is(object, "DESeqDataSet"))
+  stopifnot(length(gene) == 1)
+  stopifnot(is.numeric(k) && length(k) == 1 && k > 0)
+  if (is.numeric(gene)) {
+    stopifnot(gene >= 1 && gene <= nrow(object))
+    geneIdx <- as.integer(gene)
+  } else {
+    geneIdx <- match(gene, rownames(object))
+    if (is.na(geneIdx)) stop("gene not found in rownames(object)")
+  }
+  geneName <- rownames(object)[geneIdx]
+  if (is.null(geneName)) geneName <- as.character(geneIdx)
+  if (!all(intgroup %in% names(colData(object)))) {
+    stop("all variables in 'intgroup' must be columns of colData(object)")
+  }
+  group <- if (length(intgroup) == 1) {
+    factor(colData(object)[[intgroup]])
+  } else {
+    factor(apply(as.data.frame(colData(object))[, intgroup, drop=FALSE], 1, paste, collapse=" : "))
+  }
+  nc <- counts(object, normalized=TRUE)[geneIdx,]
+  y <- log2(nc + 1)
+  # the dispersion trend is not inflated by outliers in this gene, and it is
+  # evaluated at the median, which is robust to outliers (unlike the baseMean)
+  dispFun <- function(mu) {
+    tryCatch(dispersionFunction(object)(mu), error=function(e) 0)
+  }
+  center <- scale <- numeric(length(y))
+  for (lvl in levels(group)) {
+    i <- which(group == lvl)
+    mu <- max(median(nc[i]), 1e-8)
+    alpha <- dispFun(mu)
+    if (length(alpha) != 1 || is.na(alpha)) alpha <- 0
+    floor <- sqrt(1/mu + alpha) / log(2)
+    scale[i] <- max(mad(y[i]), floor)
+    center[i] <- huberLocation(y[i], scale[i][1])
+  }
+  df <- data.frame(sample=colnames(object), group=group, normalizedCount=nc, y=y,
+                   center=center, scale=scale, deviation=y - center,
+                   outlier=abs(y - center) > k * scale,
+                   row.names=NULL, stringsAsFactors=FALSE)
+  df <- df[order(df$group),,drop=FALSE]
+  rownames(df) <- NULL
+  if (returnData) return(df)
+
+  df$sample <- factor(df$sample, levels=df$sample)
+  df$x <- seq_len(nrow(df))
+  bands <- do.call(rbind, lapply(split(df, df$group, drop=TRUE), function(d) {
+    data.frame(group=d$group[1], xmin=min(d$x) - .5, xmax=max(d$x) + .5,
+               center=d$center[1], lo=d$center[1] - k * d$scale[1],
+               hi=d$center[1] + k * d$scale[1])
+  }))
+  cooksCutoff <- if ("cooks" %in% assayNames(object)) detectOutliers(object)$cooksCutoff else NA
+  maxCooks <- mcols(object)$maxCooks
+  highCooks <- !is.null(maxCooks) && !is.na(cooksCutoff) &&
+    !is.na(maxCooks[geneIdx]) && maxCooks[geneIdx] > cooksCutoff
+  ggplot2::ggplot(df, ggplot2::aes(x=.data[["x"]], y=.data[["y"]])) +
+    ggplot2::geom_rect(data=bands,
+                       ggplot2::aes(xmin=.data[["xmin"]], xmax=.data[["xmax"]],
+                                    ymin=.data[["lo"]], ymax=.data[["hi"]]),
+                       fill="grey85", inherit.aes=FALSE) +
+    ggplot2::geom_segment(data=bands,
+                          ggplot2::aes(x=.data[["xmin"]], xend=.data[["xmax"]],
+                                       y=.data[["center"]], yend=.data[["center"]]),
+                          inherit.aes=FALSE) +
+    ggplot2::geom_point(ggplot2::aes(color=.data[["outlier"]], shape=.data[["group"]]), size=2) +
+    ggplot2::geom_text(data=df[df$outlier,,drop=FALSE],
+                       ggplot2::aes(label=sprintf("%+.1f", .data[["deviation"]])),
+                       vjust=-1, size=3) +
+    ggplot2::scale_color_manual(values=c("FALSE"="black", "TRUE"="firebrick"),
+                                breaks=c("FALSE","TRUE")) +
+    ggplot2::scale_x_continuous(breaks=df$x, labels=levels(df$sample)) +
+    ggplot2::scale_y_continuous(expand=ggplot2::expansion(mult=c(.12, .12))) +
+    ggplot2::theme(axis.text.x=ggplot2::element_text(angle=90, vjust=.5, hjust=1)) +
+    ggplot2::labs(x="", y="log2(normalized count + 1)", color="outlier",
+                  shape=paste(intgroup, collapse=" : "),
+                  title=paste0(geneName, if (highCooks) " (Cook's distance above cutoff)" else ""),
+                  subtitle=paste0("line: robust center per group, band: +/- ", k,
+                                  " robust SDs, labels: deviation in log2 units"))
+}

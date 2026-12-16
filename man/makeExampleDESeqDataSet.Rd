@@ -45,7 +45,9 @@ samples in a gene with outliers is 1 plus a Geometric random variable,
 with this mean (at most \code{m}).
 \item \code{sizeLog2} (default 4): the median absolute log2 fold change
 of the expected count for an outlier, relative to the expected count
-without the outlier.
+without the outlier. Whether the change is an increase (positive
+outlier) or a decrease (negative outlier, i.e. a drop-out) depends on the
+sample, see \code{positiveFrac}.
 \item \code{sizeSD} (default 0.5): the standard deviation of the
 natural logarithm of the absolute log2 fold change of outliers,
 i.e. sizes are log-normally distributed around \code{sizeLog2}.
@@ -53,9 +55,11 @@ i.e. sizes are log-normally distributed around \code{sizeLog2}.
 the per-sample outlier propensity, which is drawn once for the dataset.
 Samples with a higher propensity have outliers in more genes.
 Use 0 for equal propensity across samples.
-}
-The direction of the outliers (up or down) is the same for all
-outlier samples within a gene.}
+\item \code{positiveFrac} (default 0.5): the probability that a sample
+has positive outliers (large counts) instead of negative outliers
+(drop-outs, counts that are too small). The type of outlier is drawn
+once for each sample, and is the same for all outliers in that sample.
+}}
 
 \item{deFrac}{the fraction of genes with a non-zero beta (default 1, i.e.
 all genes have beta ~ N(0,betaSD)). If less than 1, exactly
@@ -68,7 +72,8 @@ intercept and beta values in the metadata columns.  Note that the true
 betas are provided on the log2 scale.
 If \code{outliers} are requested, then
 \code{colData(dds)$outlierRate} gives the per-sample probability of having
-an outlier in a randomly chosen gene, the assay \code{"trueOutlierLog2FC"}
+an outlier in a randomly chosen gene, \code{colData(dds)$outlierType}
+gives the type of outlier for each sample ("positive" or "negative"), the assay \code{"trueOutlierLog2FC"}
 gives the log2 fold change applied to the expected count of each outlier
 (zero if not an outlier), and the assay \code{"originalCounts"} gives the
 counts before the outliers were added (these are identical

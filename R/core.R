@@ -492,7 +492,9 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' with this mean (at most \code{m}).
 #' \item \code{sizeLog2} (default 4): the median absolute log2 fold change
 #' of the expected count for an outlier, relative to the expected count
-#' without the outlier.
+#' without the outlier. Whether the change is an increase (positive
+#' outlier) or a decrease (negative outlier, i.e. a drop-out) depends on the
+#' sample, see \code{positiveFrac}.
 #' \item \code{sizeSD} (default 0.5): the standard deviation of the
 #' natural logarithm of the absolute log2 fold change of outliers,
 #' i.e. sizes are log-normally distributed around \code{sizeLog2}.
@@ -500,16 +502,19 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' the per-sample outlier propensity, which is drawn once for the dataset.
 #' Samples with a higher propensity have outliers in more genes.
 #' Use 0 for equal propensity across samples.
+#' \item \code{positiveFrac} (default 0.5): the probability that a sample
+#' has positive outliers (large counts) instead of negative outliers
+#' (drop-outs, counts that are too small). The type of outlier is drawn
+#' once for each sample, and is the same for all outliers in that sample.
 #' }
-#' The direction of the outliers (up or down) is the same for all
-#' outlier samples within a gene.
 #'
 #' @return a \code{\link{DESeqDataSet}} with true dispersion,
 #' intercept and beta values in the metadata columns.  Note that the true
 #' betas are provided on the log2 scale.
 #' If \code{outliers} are requested, then
 #' \code{colData(dds)$outlierRate} gives the per-sample probability of having
-#' an outlier in a randomly chosen gene, the assay \code{"trueOutlierLog2FC"}
+#' an outlier in a randomly chosen gene, \code{colData(dds)$outlierType}
+#' gives the type of outlier for each sample ("positive" or "negative"), the assay \code{"trueOutlierLog2FC"}
 #' gives the log2 fold change applied to the expected count of each outlier
 #' (zero if not an outlier), and the assay \code{"originalCounts"} gives the
 #' counts before the outliers were added (these are identical
@@ -555,6 +560,7 @@ makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interce
     outlierSim <- addSimulatedOutliers(countData, mu, dispersion, outlierParams)
     countData <- outlierSim$counts
     colData$outlierRate <- outlierSim$outlierRate
+    colData$outlierType <- outlierSim$outlierType
   }
 
   # set environment to global environment,
@@ -581,16 +587,18 @@ makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interce
   if (!is.null(outlierParams)) {
     assays(object)[["originalCounts"]] <- `dimnames<-`(originalCounts, dimnames(object))
     assays(object)[["trueOutlierLog2FC"]] <- `dimnames<-`(outlierSim$log2FC, dimnames(object))
-    mcols(colData(object)) <- DataFrame(type=c("input","input"),
+    mcols(colData(object)) <- DataFrame(type=rep("input",3),
                                         description=c("simulated condition",
-                                                      "simulated probability of an outlier in a random gene"))
+                                                      "simulated probability of an outlier in a random gene",
+                                                      "simulated type of outlier, positive or negative"))
   }
   return(object)
 }
 
 # the default parameters for outliers in makeExampleDESeqDataSet()
 defaultOutlierParams <- function() {
-  list(geneFrac=0.05, meanSamplesGeometric=2, sizeLog2=4, sizeSD=0.5, sampleSD=2)
+  list(geneFrac=0.05, meanSamplesGeometric=2, sizeLog2=4, sizeSD=0.5, sampleSD=2,
+       positiveFrac=0.5)
 }
 
 # check the 'outliers' argument of makeExampleDESeqDataSet(),
@@ -617,14 +625,15 @@ checkOutlierParams <- function(outliers) {
             params$meanSamplesGeometric >= 1,
             params$sizeLog2 > 0,
             params$sizeSD >= 0,
-            params$sampleSD >= 0)
+            params$sampleSD >= 0,
+            params$positiveFrac >= 0 && params$positiveFrac <= 1)
   params
 }
 
 # add outliers to simulated counts: a fixed number of genes are chosen, and each
 # gets a Geometric number of outlier samples, drawn using per-sample rates which are
-# fixed for the dataset. the direction is shared within a gene, and the log2 fold change
-# for each outlier is log-normal. outlier counts are redrawn from the modified mean,
+# fixed for the dataset. each sample has a fixed type of outlier, positive or negative,
+# and the log2 fold change for each outlier is log-normal. outlier counts are redrawn from the modified mean,
 # so all other counts are unchanged.
 addSimulatedOutliers <- function(counts, mu, dispersion, params) {
   n <- nrow(counts)
@@ -633,6 +642,9 @@ addSimulatedOutliers <- function(counts, mu, dispersion, params) {
   # per-sample outlier propensity, scaled to be the probability of an outlier in a random gene
   w <- exp(rnorm(m, 0, params$sampleSD))
   outlierRate <- w / sum(w) * params$geneFrac * params$meanSamplesGeometric
+  # per-sample type of outlier: positive (large counts) or negative (drop-out)
+  positive <- rbinom(m, 1, params$positiveFrac) == 1
+  direction <- ifelse(positive, 1, -1)
   log2FC <- matrix(0, nrow=n, ncol=m)
   nOutlierGenes <- round(params$geneFrac * n)
   if (nOutlierGenes > 0) {
@@ -640,8 +652,7 @@ addSimulatedOutliers <- function(counts, mu, dispersion, params) {
     for (i in outlierGenes) {
       k <- min(m, rgeom(1, prob=1/params$meanSamplesGeometric) + 1)
       j <- sample.int(m, k, prob=outlierRate)
-      direction <- sample(c(-1,1), 1)
-      log2FC[i,j] <- direction * exp(rnorm(k, log(params$sizeLog2), params$sizeSD))
+      log2FC[i,j] <- direction[j] * exp(rnorm(k, log(params$sizeLog2), params$sizeSD))
     }
     idx <- which(log2FC != 0)
     newCounts <- counts
@@ -652,7 +663,9 @@ addSimulatedOutliers <- function(counts, mu, dispersion, params) {
     counts <- newCounts
   }
   mode(counts) <- "integer"
-  list(counts=counts, log2FC=log2FC, outlierRate=outlierRate)
+  list(counts=counts, log2FC=log2FC, outlierRate=outlierRate,
+       outlierType=factor(ifelse(positive, "positive", "negative"),
+                          levels=c("positive","negative")))
 }
 
 

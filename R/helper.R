@@ -433,3 +433,16 @@ normTransform <- function(object, f=log2, pc=1) {
     metadata = metadata(object))
   DESeqTransform(se)
 }
+
+# Huber M-estimator of location, by iteratively reweighted means,
+# with the scale fixed. used by plotOutlierGene()
+huberLocation <- function(y, scale, k=1.345, maxit=100) {
+  center <- median(y)
+  for (i in seq_len(maxit)) {
+    w <- pmin(1, k / pmax(abs(y - center) / scale, 1e-8))
+    newCenter <- sum(w * y) / sum(w)
+    if (abs(newCenter - center) < 1e-8) break
+    center <- newCenter
+  }
+  center
+}
