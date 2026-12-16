@@ -2821,13 +2821,26 @@ momentsDispEstimate <- function(object) {
   (bv - xim*bm)/bm^2
 }
 
-# the cell of each sample: samples with identical rows of the model matrix
-# (compared after formatting to 15 significant digits). a factor, with levels
-# in order of first appearance. the single place where cells are defined.
-modelMatrixGroups <- function(x) {
-  x <- as.matrix(x)
-  key <- do.call(paste, c(lapply(seq_len(ncol(x)), function(j) x[,j]), sep="_"))
-  factor(key, levels=unique(key))
+# the cell of each sample: samples with the same row of the model matrix
+# (equal after rounding to `digits` decimal places, so that rows which
+# differ by floating point error are in the same cell). returns a factor
+# with levels 1, 2, ... in order of first appearance. this is the single
+# place where cells are defined: used for the linear mu shortcut, the
+# robust dispersion and Cook's distance (nOrMoreInCell), and the robust
+# regression of addRobustResiduals.
+# rows are sorted lexicographically, and a new cell starts wherever a row
+# differs from the previous one: numeric, no pasting of strings
+modelMatrixGroups <- function(x, digits=8) {
+  x <- round(as.matrix(x), digits)
+  m <- nrow(x)
+  if (m <= 1 || ncol(x) == 0) return(factor(rep(1L, m)))
+  o <- do.call(order, unname(lapply(seq_len(ncol(x)), function(j) x[,j])))
+  xs <- x[o,,drop=FALSE]
+  newCell <- c(TRUE, rowSums(xs[-1,,drop=FALSE] != xs[-m,,drop=FALSE]) > 0)
+  id <- integer(m)
+  id[o] <- cumsum(newCell)
+  id <- match(id, unique(id))
+  factor(id, levels=seq_len(max(id)))
 }
 
 linearModelMu <- function(y, x) {

@@ -425,3 +425,16 @@ test_that("cells of the model matrix are defined consistently", {
   X <- model.matrix(~ factor(rep(c("A","B"), c(2, 3))))
   expect_equal(nOrMoreInCell(X, 3), c(FALSE, FALSE, TRUE, TRUE, TRUE))
 })
+
+test_that("modelMatrixGroups is numeric, tolerant to floating point error, and ordered by appearance", {
+  X <- cbind(1, c(.3, .1 + .2, .7, .3 + 1e-12, .7), c(0, 0, 1, 0, 1))
+  g <- modelMatrixGroups(X)
+  expect_equal(as.integer(g), c(1, 1, 2, 1, 2))
+  expect_equal(levels(g), c("1", "2"))
+  # all distinct, and a single sample
+  expect_equal(nlevels(modelMatrixGroups(cbind(1, rnorm(6)))), 6)
+  expect_equal(as.integer(modelMatrixGroups(matrix(1, 1, 1))), 1)
+  # identical to the previous definition on factor designs
+  f <- factor(c("b","a","b","c","a","b"))
+  expect_equal(as.integer(modelMatrixGroups(model.matrix(~ f))), c(1, 2, 1, 3, 2, 1))
+})
