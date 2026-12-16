@@ -213,3 +213,22 @@ test_that("makeExampleDESeqDataSet simulates outliers", {
   expect_true(mean(flagged[isUp], na.rm=TRUE) > .8)
   expect_true(mean(flagged[!isOut], na.rm=TRUE) < .05)
 })
+
+test_that("makeExampleDESeqDataSet simulates a fraction of DE genes", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=1000, m=20, betaSD=1, deFrac=0.05)
+  expect_equal(sum(mcols(dds)$trueBeta != 0), 50)
+  # default: all genes have a beta
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=1000, m=20, betaSD=1)
+  expect_true(all(mcols(dds)$trueBeta != 0))
+  # same stream as before when deFrac is 1
+  set.seed(1)
+  dds2 <- makeExampleDESeqDataSet(n=1000, m=20, betaSD=1, deFrac=1)
+  expect_identical(counts(dds), counts(dds2))
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=100, m=10, betaSD=1, deFrac=0)
+  expect_true(all(mcols(dds)$trueBeta == 0))
+  expect_error(makeExampleDESeqDataSet(deFrac=1.5))
+  expect_error(makeExampleDESeqDataSet(deFrac=-1))
+})

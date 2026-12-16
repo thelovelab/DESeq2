@@ -2,6 +2,12 @@ url: https://thelovelab.github.io/DESeq2/
 template:
   bootstrap: 5
 
+articles:
+- title: Vignettes
+  contents:
+  - DESeq2
+  - technical-artifacts
+
 reference:
 - title: Package overview
   contents:

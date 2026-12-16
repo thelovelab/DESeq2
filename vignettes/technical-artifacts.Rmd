@@ -1,10 +1,11 @@
 ---
-title: "Detecting count outliers with DESeq2"
+title: "Diagnostics for unmeasured confounding and count outliers"
 author: "Michael I. Love"
 date: "`r format(Sys.Date(), '%m/%d/%Y')`"
 abstract: >
-  Isolated, very large (or very small) counts can affect inference on
-  individual genes, and a sample with many such counts can indicate a
+  Technical artifacts can affect the results of a differential
+  expression analysis: isolated, very large counts can affect inference
+  on individual genes, and a sample with many such counts can indicate a
   problem with that sample. DESeq2 flags these count outliers using
   Cook's distance, and the function *detectOutliers* summarizes them.
   Here we simulate RNA-seq data with realistic count outliers, run
@@ -19,7 +20,7 @@ output:
     fig_width: 6
     fig_height: 4
 vignette: >
-  %\VignetteIndexEntry{Detecting count outliers with DESeq2}
+  %\VignetteIndexEntry{Diagnostics for unmeasured confounding and count outliers}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
   %\usepackage[utf8]{inputenc}
@@ -34,9 +35,22 @@ knitr::opts_chunk$set(tidy = FALSE,
 
 # Introduction
 
-RNA-seq data sometimes contain isolated counts that are far from what
-is expected given the other samples in the same group. DESeq2
-calculates, for every gene and every sample, *Cook's distance*, a
+Count data can be affected by technical artifacts, such as individual
+counts that are far from what is expected given the other samples in the
+same group (count outliers), or unmeasured sources of variation shared by
+many genes. In this vignette we describe diagnostics for these problems,
+beginning with count outliers.
+
+```{r libraries}
+library(DESeq2)
+library(ggplot2)
+```
+
+# Count outliers
+
+## Cook's distance and detectOutliers
+
+DESeq2 calculates, for every gene and every sample, *Cook's distance*, a
 measure of how much a single sample influences the fitted coefficients
 for a gene. The *results* function sets the *p* value of a gene to `NA`
 if a sample in a group with 3 or more replicates has a Cook's distance
@@ -46,30 +60,32 @@ DESeq2 does not replace or modify count outliers.
 
 The function *detectOutliers* summarizes the outliers in a
 *DESeqDataSet* after running *DESeq*. It is also called by *DESeq* to
-decide if a warning should be given when many rows have outliers. In
-this vignette we simulate data with outliers, run *detectOutliers*, and
-make a few plots which help to understand where the outliers come from,
-and if they are concentrated in a few samples.
+decide if a warning should be given when many rows have outliers. Here
+we simulate data with outliers, run *detectOutliers*, and make a few
+plots which help to understand where the outliers come from, and if they
+are concentrated in a few samples.
 
-```{r libraries}
-library(DESeq2)
-library(ggplot2)
-```
-
-# Simulating data with outliers
+## Simulating data with outliers
 
 The function *makeExampleDESeqDataSet* can add count outliers with the
 argument `outliers`. The default parameters were chosen to
 resemble outliers seen in a large bulk RNA-seq dataset. They can be
 changed by providing a list, e.g. `outliers=list(geneFrac=0.1)`.
+Here we use 50 samples in two conditions, with 5% of genes differentially
+expressed with moderately small log2 fold changes (`deFrac=0.05`, with
+the non-zero log2 fold changes drawn from a Normal distribution with
+standard deviation 0.75). To mimic a dataset with several low quality
+samples, we increase the fraction of genes with outliers to 15% and use a
+smaller spread of per-sample outlier rates than the default (`sampleSD`),
+so that more samples have many outliers.
 
 | parameter | default | meaning |
 |:--|:--|:----------------------|
-| `geneFrac` | 0.05 | fraction of genes which have outliers |
+| `geneFrac` | 0.05 (0.15 here) | fraction of genes which have outliers |
 | `meanSamplesGeometric` | 2 | number of outlier samples for a gene with outliers is 1 plus a Geometric variable with this mean |
 | `sizeLog2` | 4 | median absolute log2 fold change of the expected count at an outlier (4 is a 16-fold change) |
 | `sizeSD` | 0.5 | standard deviation of the log of the absolute log2 fold change (outlier sizes are log-normal) |
-| `sampleSD` | 2 | standard deviation of the log of the per-sample outlier propensity (0 is equal for all samples) |
+| `sampleSD` | 2 (1.5 here) | standard deviation of the log of the per-sample outlier propensity (0 is equal for all samples) |
 
 The outlier samples for a gene are drawn using per-sample outlier rates,
 which are drawn once for the dataset and stored in
@@ -78,12 +94,16 @@ genes, while others have few. The direction of the outliers (up or down) is
 the same for all outlier samples within a gene.
 
 ```{r simulate}
-set.seed(1)
-dds <- makeExampleDESeqDataSet(n=2000, m=40, interceptMean=7, interceptSD=1.5,
-                               betaSD=0.5, outliers=TRUE)
-dds$condition
-round(colData(dds)$outlierRate, 4)[1:10]
+set.seed(42)
+dds <- makeExampleDESeqDataSet(n=2000, m=50, interceptMean=7, interceptSD=1.5,
+                               betaSD=0.75, deFrac=0.05,
+                               outliers=list(geneFrac=0.15, sampleSD=1.5))
+table(dds$condition)
+round(sort(colData(dds)$outlierRate, decreasing=TRUE), 4)[1:10]
 ```
+
+The seed was chosen so that this simulated dataset has several clearly
+bad samples, as we will see below.
 
 The simulation stores the truth in the object: the assay `originalCounts`
 contains the counts before outliers were added, and the assay
@@ -95,12 +115,16 @@ truth <- assays(dds)[["trueOutlierLog2FC"]]
 sum(rowSums(truth != 0) > 0)  # number of genes with outliers
 sum(truth != 0)               # number of outlier counts
 table(rowSums(truth != 0))    # outlier samples per gene
+# the differentially expressed genes
+de <- mcols(dds)$trueBeta != 0
+sum(de)
+summary(abs(mcols(dds)$trueBeta[de]))
 ```
 
 Note that most genes with outliers have a single outlier sample, while a
 few genes have outliers in a handful of samples.
 
-# Running DESeq and detectOutliers
+## Running DESeq and detectOutliers
 
 We run *DESeq*. As the number of rows with outliers is above the default
 of `warnOutliers=20`, we receive a warning, which is based on the output
@@ -161,19 +185,25 @@ df <- data.frame(direction=ifelse(truth[idx] > 0, "up", "down"),
 round(with(df, tapply(detected, list(size, direction), mean)), 2)
 ```
 
-# Outliers per sample
+## Outliers per sample
 
 The element `outlierPerSample` shows if outliers are concentrated in a
 few samples. This is a good first check: a sample with many more
 outliers than the others may be of low quality, and might be removed or
-investigated further.
+investigated further. Here we call a sample "bad" if its number of
+outlier rows is more than 3 median absolute deviations above the median
+across samples.
 
-```{r per-sample}
-df <- data.frame(sample=names(out$outlierPerSample),
-                 nOutlierRows=out$outlierPerSample,
-                 trueRate=colData(dds)$outlierRate)
+```{r per-sample, fig.height=7}
+nOut <- out$outlierPerSample
+bad <- names(nOut)[nOut > median(nOut) + 3 * mad(nOut)]
+summary(nOut)
+bad
+df <- data.frame(sample=names(nOut), nOutlierRows=nOut,
+                 trueRate=colData(dds)$outlierRate,
+                 bad=names(nOut) %in% bad)
 df$sample <- factor(df$sample, levels=df$sample[order(df$nOutlierRows)])
-ggplot(df, aes(sample, nOutlierRows, fill=sample == out$topSample)) +
+ggplot(df, aes(sample, nOutlierRows, fill=bad)) +
   geom_col(show.legend=FALSE) +
   scale_fill_manual(values=c("grey60", "firebrick")) +
   coord_flip() +
@@ -190,7 +220,7 @@ ggplot(df, aes(trueRate, nOutlierRows)) + geom_point() +
   ylab("rows with Cook's distance above cutoff")
 ```
 
-# ECDF plots of Cook's distance
+## ECDF plots of Cook's distance
 
 Another view is to plot the empirical cumulative distribution function
 (ECDF) of Cook's distance across genes, with one line per sample. When
@@ -230,11 +260,13 @@ ggplot(cooksLong, aes(cooks, group=sample)) +
   xlab("Cook's distance") + ylab("ECDF")
 ```
 
+The samples labeled here largely overlap with the bad samples defined in the
+previous section, although the two criteria are not identical.
 The dashed line is the Cook's distance cutoff. The fraction of genes to
 the right of the line is the fraction of genes in which that sample has
 an outlier.
 
-# Looking at individual genes with a robust expected value
+## Looking at individual genes with a robust expected value
 
 To look at one gene, we plot the normalized counts for each sample, and
 compare them to what we would expect if there were no outliers. The
@@ -319,10 +351,10 @@ outside the band by chance, as negative binomial counts are variable;
 it has a much smaller deviation, and is not what makes Cook's distance large.
 
 ```{r gene1, fig.width=7, fig.height=4.5}
-nOut <- rowSums(truth != 0)
+nOutPerGene <- rowSums(truth != 0)
 nUp <- rowSums(truth > 0)
 flagged <- which(detected)
-single <- intersect(flagged, which(nOut == 1 & nUp == 1))
+single <- intersect(flagged, which(nOutPerGene == 1 & nUp == 1))
 gene1 <- rownames(dds)[single[which.max(rowMax(truth[single,]))]]
 plotOutlierGene(dds, gene1)
 ```
@@ -332,14 +364,14 @@ in the same direction, the robust center can still be estimated if they are a
 minority of the samples in the group.
 
 ```{r gene2, fig.width=7, fig.height=4.5}
-gene2 <- rownames(dds)[intersect(flagged, which(nOut >= 3))[1]]
+gene2 <- rownames(dds)[intersect(flagged, which(nOutPerGene >= 3))[1]]
 plotOutlierGene(dds, gene2)
 ```
 
 The same function can be used on any gene in a *DESeqDataSet*, for example
 one of the rows with `maxCooks` above the cutoff.
 
-# PCA of Pearson residuals
+## PCA of Pearson residuals
 
 Finally, we can look for samples that are consistently different from
 what is expected, across many genes. We calculate Pearson residuals for
@@ -369,7 +401,7 @@ pcdf <- data.frame(pc$x[,1:2], condition=dds$condition,
                    sample=colnames(dds))
 ggplot(pcdf, aes(PC1, PC2, color=nOutlierRows, shape=condition)) +
   geom_point(size=3) +
-  geom_text(data=pcdf[head(order(-pcdf$nOutlierRows), 2),],
+  geom_text(data=pcdf[pcdf$sample %in% bad,],
             aes(label=sample), vjust=-1, size=3, color="black", show.legend=FALSE) +
   scale_color_viridis_c(direction=-1) +
   scale_x_continuous(expand=expansion(mult=.08)) +
@@ -378,12 +410,13 @@ ggplot(pcdf, aes(PC1, PC2, color=nOutlierRows, shape=condition)) +
   ylab(paste0("PC2: ", pve[2], "% variance"))
 ```
 
-The two samples with the most outliers (labeled) are the most extreme in the
-leading principal components. In real data, other patterns in this plot, e.g. a group of
+Most of the bad samples defined above (labeled) are separated from the
+bulk of the samples in the leading principal components, while a sample
+with a moderate number of outliers can stay within the main cloud. In real data, other patterns in this plot, e.g. a group of
 samples that separate along a PC without having many outlier rows, can point to
 unmodeled structure such as batch.
 
-# What to do about outliers
+## What to do about outliers
 
 If outliers are limited to a few genes, the default behavior of *results*
 is sufficient: the *p* values for those genes are set to `NA`, which

@@ -12,7 +12,8 @@ makeExampleDESeqDataSet(
   interceptSD = 2,
   dispMeanRel = function(x) 4/x + 0.1,
   sizeFactors = rep(1, m),
-  outliers = NULL
+  outliers = NULL,
+  deFrac = 1
 )
 }
 \arguments{
@@ -20,7 +21,8 @@ makeExampleDESeqDataSet(
 
 \item{m}{number of columns}
 
-\item{betaSD}{the standard deviation for non-intercept betas, i.e. beta ~ N(0,betaSD)}
+\item{betaSD}{the standard deviation for non-intercept betas, i.e. beta ~ N(0,betaSD)
+(for the fraction of genes set by \code{deFrac})}
 
 \item{interceptMean}{the mean of the intercept betas (log2 scale)}
 
@@ -54,6 +56,11 @@ Use 0 for equal propensity across samples.
 }
 The direction of the outliers (up or down) is the same for all
 outlier samples within a gene.}
+
+\item{deFrac}{the fraction of genes with a non-zero beta (default 1, i.e.
+all genes have beta ~ N(0,betaSD)). If less than 1, exactly
+\code{round(deFrac * n)} genes are chosen to have non-zero betas, and
+the remaining genes have a beta of zero.}
 }
 \value{
 a \code{\link{DESeqDataSet}} with true dispersion,

@@ -470,11 +470,16 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' @param n number of rows
 #' @param m number of columns
 #' @param betaSD the standard deviation for non-intercept betas, i.e. beta ~ N(0,betaSD)
+#' (for the fraction of genes set by \code{deFrac})
 #' @param interceptMean the mean of the intercept betas (log2 scale)
 #' @param interceptSD the standard deviation of the intercept betas (log2 scale)
 #' @param dispMeanRel a function specifying the relationship of the dispersions on
 #' \code{2^trueIntercept}
 #' @param sizeFactors multiplicative factors for each sample
+#' @param deFrac the fraction of genes with a non-zero beta (default 1, i.e.
+#' all genes have beta ~ N(0,betaSD)). If less than 1, exactly
+#' \code{round(deFrac * n)} genes are chosen to have non-zero betas, and
+#' the remaining genes have a beta of zero.
 #' @param outliers \code{NULL} (the default) or \code{FALSE} for no outliers,
 #' \code{TRUE} to add count outliers using the default parameters below,
 #' or a named list overriding any of these parameters
@@ -522,9 +527,14 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' @export
 makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interceptSD=2,
                                     dispMeanRel=function(x) 4/x + .1,sizeFactors=rep(1,m),
-                                    outliers=NULL) {
+                                    outliers=NULL, deFrac=1) {
   outlierParams <- checkOutlierParams(outliers)
+  stopifnot(is.numeric(deFrac) && length(deFrac) == 1 && deFrac >= 0 && deFrac <= 1)
   beta <- cbind(rnorm(n,interceptMean,interceptSD),rnorm(n,0,betaSD))
+  if (deFrac < 1) {
+    # only a fraction of the genes have a non-zero beta
+    beta[sample.int(n, n - round(deFrac * n)),2] <- 0
+  }
   dispersion <- dispMeanRel(2^(beta[,1]))
   colData <- DataFrame(condition=factor(rep(c("A","B"),times=c(ceiling(m/2),floor(m/2)))))
   x <- if (m > 1) {
