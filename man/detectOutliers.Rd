@@ -4,7 +4,7 @@
 \alias{detectOutliers}
 \title{Detect count outliers}
 \usage{
-detectOutliers(object, cooksCutoff)
+detectOutliers(object, cooksCutoff, robustCutoff = 3)
 }
 \arguments{
 \item{object}{a DESeqDataSet object, which has already been processed by
@@ -14,6 +14,11 @@ in \code{assays(dds)[["cooks"]]}}
 \item{cooksCutoff}{the threshold on Cook's distance for defining an outlier.
 Defaults to the .99 quantile of the F(p, m - p) distribution, where p is
 the number of parameters and m is the number of samples.}
+
+\item{robustCutoff}{the threshold on the robust Pearson residuals
+(see \code{\link{addRobustResiduals}}) used for the per-sample summary
+of positive and negative outliers. Only used if the assay
+\code{"robustPearson"} is present.}
 }
 \value{
 a list with elements:
@@ -26,6 +31,16 @@ a list with elements:
 (in a group with 3 or more replicates)
 \item \code{outlierPerSample}: for each eligible sample, the number of
 rows in which it has Cook's distance above the cutoff
+}
+If \code{\link{addRobustResiduals}} has been run, the list also contains
+\itemize{
+\item \code{robustCutoff}: the threshold used on the robust Pearson residuals
+\item \code{robustPositivePerSample}, \code{robustNegativePerSample}: for each
+sample, the number of rows with a robust Pearson residual above
+\code{robustCutoff} (count too large) or below \code{-robustCutoff}
+(count too small)
+\item \code{robustFractionPositive}, \code{robustFractionNegative}: the
+same, as a fraction of the rows with a residual (not \code{NA}) in that sample
 }
 If Cook's distances were not calculated, or there are no samples or degrees
 of freedom for which to calculate them, \code{nOutlierRows} is zero.
@@ -50,5 +65,5 @@ detectOutliers(dds)
 
 }
 \seealso{
-\code{\link{DESeq}}, \code{\link{results}}
+\code{\link{DESeq}}, \code{\link{results}}, \code{\link{addRobustResiduals}}
 }

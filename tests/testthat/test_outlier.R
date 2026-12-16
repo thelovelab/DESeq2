@@ -340,3 +340,48 @@ test_that("makeExampleDESeqDataSet simulates a batch variable", {
   expect_error(makeExampleDESeqDataSet(batchEffect=list(effectSD=-1)))
   expect_error(makeExampleDESeqDataSet(batchEffect="yes"))
 })
+
+test_that("addRobustResiduals finds positive and negative outliers", {
+  set.seed(36)
+  dds <- makeExampleDESeqDataSet(n=1000, m=30, interceptMean=7, interceptSD=1.5,
+                                 outliers=list(geneFrac=.2, sampleSD=1.5))
+  dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+  expect_false("robustPearson" %in% names(detectOutliers(dds)))
+  ddsR <- addRobustResiduals(dds)
+  expect_true(all(c("log2Counts","log2FittedMestimator","robustPearson") %in% assayNames(ddsR)))
+  expect_equal(dim(assays(ddsR)[["robustPearson"]]), dim(dds))
+  r <- assays(ddsR)[["robustPearson"]]
+  truth <- assays(ddsR)[["trueOutlierLog2FC"]]
+  expect_lt(mean(abs(r[truth == 0]) > 3, na.rm=TRUE), .02)
+  for (d in c(-1, 1)) {
+    i <- which(sign(truth) == d & !is.na(r))
+    expect_gt(mean(sign(r[i]) == d & abs(r[i]) > 3), .7)
+  }
+  out <- detectOutliers(ddsR)
+  expect_equal(out$robustCutoff, 3)
+  expect_equal(length(out$robustNegativePerSample), ncol(dds))
+  expect_equal(out$robustPositivePerSample, setNames(as.integer(colSums(!is.na(r) & r > 3)), colnames(dds)))
+  # the Cook's part is unchanged
+  expect_equal(out$outlierPerSample, detectOutliers(dds)$outlierPerSample)
+  # min count filter and all zero rows
+  fit <- assays(ddsR)[["log2FittedMestimator"]]
+  expect_true(all(is.na(r[!is.na(fit) & 2^fit - 1 < 5])))
+  expect_error(addRobustResiduals(makeExampleDESeqDataSet(n=10, m=6)), "design matrix")
+})
+
+test_that("addRobustResiduals gives NA for samples in groups with fewer than 3", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=200, m=7, interceptMean=8)
+  dds$condition <- factor(c(rep("A",5), "B", "B")); dds$batch <- NULL
+  dds <- DESeq(dds, quiet=TRUE)
+  r <- assays(addRobustResiduals(dds))[["robustPearson"]]
+  expect_true(all(is.na(r[,6:7])))
+  expect_false(all(is.na(r[,1:5])))
+})
+
+test_that("huberLocationMatrix matches huberLocation", {
+  set.seed(2)
+  Y <- matrix(rnorm(60, 5), 10, 6); Y[1:3, 1] <- Y[1:3, 1] + 8
+  sc <- runif(10, .3, 1)
+  expect_equal(huberLocationMatrix(Y, sc), sapply(1:10, function(i) huberLocation(Y[i,], sc[i])))
+})

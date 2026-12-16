@@ -446,3 +446,23 @@ huberLocation <- function(y, scale, k=1.345, maxit=100) {
   }
   center
 }
+
+# Huber M-estimator of location for each row of a matrix, with the scale
+# fixed per row. same algorithm as huberLocation(), vectorized over rows
+huberLocationMatrix <- function(Y, scale, k=1.345, maxit=100) {
+  Y <- as.matrix(Y)
+  scale <- rep_len(scale, nrow(Y))
+  center <- MatrixGenerics::rowMedians(Y)
+  active <- rep(TRUE, nrow(Y))
+  for (i in seq_len(maxit)) {
+    ii <- which(active)
+    if (length(ii) == 0) break
+    Yi <- Y[ii,,drop=FALSE]
+    w <- matrix(pmin(1, k / pmax(abs(Yi - center[ii]) / scale[ii], 1e-8)), nrow=length(ii))
+    newCenter <- rowSums(w * Yi) / rowSums(w)
+    done <- abs(newCenter - center[ii]) < 1e-8
+    center[ii] <- newCenter
+    active[ii[done]] <- FALSE
+  }
+  center
+}

@@ -2289,6 +2289,101 @@ nbinomLRT <- function(object, full=design(object), reduced,
 }
 
 
+#' Robust Pearson residuals for detecting count outliers
+#'
+#' Adds assays with robust Pearson residuals of the log counts, which are
+#' used by \code{\link{detectOutliers}} to summarize, for each sample, how
+#' often it has counts that are much too large or much too small. Cook's
+#' distance is much less sensitive to counts that are too small, and the
+#' fitted values of the GLM are pulled towards outliers. Here, the expected
+#' value is instead a Huber M-estimator of location of
+#' \eqn{\log_2(\textrm{normalized count} + 1)}{log2(normalized count + 1)}, computed
+#' within each group of samples that share the same row of the design matrix
+#' (see \code{\link{plotOutlierGene}} for a plot of the same quantities for one gene).
+#' The residual is divided by an approximate standard deviation of the
+#' log2 count, \eqn{\sqrt{1/\mu + \alpha_0}/\log(2)}{sqrt(1/mu + alpha0)/log(2)}, where
+#' \eqn{\mu}{mu} is the median normalized count of the group and
+#' \eqn{\alpha_0}{alpha0} is the asymptotic dispersion of the fitted
+#' dispersion trend (the coefficient \code{asymptDisp} of the parametric fit;
+#' for other fit types the trend evaluated at the 95th percentile of the
+#' \code{baseMean}).
+#' The gene-wise dispersion is not used as it is inflated by outliers.
+#' Residuals are \code{NA} for samples in a group with fewer than 3 samples
+#' (as for Cook's distance), for rows with all zero counts, and where the fitted
+#' normalized count is below \code{minCount}, as the log of small counts is
+#' discrete and the asymptotic dispersion underestimates the variance at low counts.
+#'
+#' @param object a DESeqDataSet object which has already been processed by
+#' either DESeq, nbinomWaldTest or nbinomLRT (size factors or normalization
+#' factors, the dispersion trend and the design matrix are needed)
+#' @param minCount the minimum fitted normalized count (back-transformed from
+#' the log2 scale) for a residual to be reported
+#' @param k the tuning constant of the Huber M-estimator
+#'
+#' @return the object with additional assays: \code{log2Counts}
+#' (log2 of normalized counts plus one), \code{log2FittedMestimator} (the
+#' M-estimator fit on that scale), and \code{robustPearson} (the difference of
+#' the two divided by the scale described above)
+#'
+#' @seealso \code{\link{detectOutliers}}, \code{\link{plotOutlierGene}}
+#'
+#' @examples
+#'
+#' set.seed(1)
+#' dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7,
+#'                                outliers=list(geneFrac=.2))
+#' dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+#' dds <- addRobustResiduals(dds)
+#' out <- detectOutliers(dds)
+#' out$robustPositivePerSample
+#' out$robustNegativePerSample
+#'
+#' @export
+addRobustResiduals <- function(object, minCount=5, k=1.345) {
+  stopifnot(is(object, "DESeqDataSet"))
+  stopifnot(is.numeric(minCount) && length(minCount) == 1 && minCount >= 0)
+  dmm <- attr(object, "dispModelMatrix")
+  if (is.null(dmm)) {
+    stop("design matrix not found: DESeq, nbinomWaldTest or nbinomLRT should be run first")
+  }
+  disp <- dispersionFunction(object)
+  if (!is.function(disp)) {
+    stop("dispersion trend not found: DESeq should be run first")
+  }
+  alpha0 <- attr(disp, "coefficients")["asymptDisp"]
+  if (length(alpha0) != 1 || is.na(alpha0)) {
+    # no asymptotic dispersion: evaluate the trend at a high, observed mean
+    bm <- mcols(object)$baseMean
+    bm <- bm[!is.na(bm) & bm > 0]
+    alpha0 <- unname(disp(quantile(bm, .95)))
+  }
+  alpha0 <- unname(alpha0)
+  stopifnot(length(alpha0) == 1, is.finite(alpha0))
+  nc <- counts(object, normalized=TRUE)
+  y <- log2(nc + 1)
+  fitted <- matrix(NA_real_, nrow(y), ncol(y), dimnames=dimnames(y))
+  resid <- fitted
+  group <- apply(dmm, 1, paste0, collapse="_")
+  eligible <- nOrMoreInCell(dmm, n=3)
+  for (g in unique(group[eligible])) {
+    i <- which(group == g)
+    mu <- pmax(MatrixGenerics::rowMedians(nc[,i,drop=FALSE]), 1e-8)
+    scale <- sqrt(1/mu + alpha0) / log(2)
+    center <- huberLocationMatrix(y[,i,drop=FALSE], scale, k=k)
+    fitted[,i] <- center
+    resid[,i] <- (y[,i,drop=FALSE] - center) / scale
+    resid[2^center - 1 < minCount, i] <- NA
+  }
+  allZero <- if (!is.null(mcols(object)$allZero)) mcols(object)$allZero else rowSums(counts(object)) == 0
+  fitted[allZero,] <- NA
+  resid[allZero,] <- NA
+  assays(object, withDimnames=FALSE)[["log2Counts"]] <- y
+  assays(object, withDimnames=FALSE)[["log2FittedMestimator"]] <- fitted
+  assays(object, withDimnames=FALSE)[["robustPearson"]] <- resid
+  object
+}
+
+
 #' Detect count outliers
 #'
 #' Summarizes count outliers identified by Cook's distance, as calculated
@@ -2307,6 +2402,10 @@ nbinomLRT <- function(object, full=design(object), reduced,
 #' @param cooksCutoff the threshold on Cook's distance for defining an outlier.
 #' Defaults to the .99 quantile of the F(p, m - p) distribution, where p is
 #' the number of parameters and m is the number of samples.
+#' @param robustCutoff the threshold on the robust Pearson residuals
+#' (see \code{\link{addRobustResiduals}}) used for the per-sample summary
+#' of positive and negative outliers. Only used if the assay
+#' \code{"robustPearson"} is present.
 #'
 #' @return a list with elements:
 #' \itemize{
@@ -2319,10 +2418,20 @@ nbinomLRT <- function(object, full=design(object), reduced,
 #' \item \code{outlierPerSample}: for each eligible sample, the number of
 #' rows in which it has Cook's distance above the cutoff
 #' }
+#' If \code{\link{addRobustResiduals}} has been run, the list also contains
+#' \itemize{
+#' \item \code{robustCutoff}: the threshold used on the robust Pearson residuals
+#' \item \code{robustPositivePerSample}, \code{robustNegativePerSample}: for each
+#' sample, the number of rows with a robust Pearson residual above
+#' \code{robustCutoff} (count too large) or below \code{-robustCutoff}
+#' (count too small)
+#' \item \code{robustFractionPositive}, \code{robustFractionNegative}: the
+#' same, as a fraction of the rows with a residual (not \code{NA}) in that sample
+#' }
 #' If Cook's distances were not calculated, or there are no samples or degrees
 #' of freedom for which to calculate them, \code{nOutlierRows} is zero.
 #'
-#' @seealso \code{\link{DESeq}}, \code{\link{results}}
+#' @seealso \code{\link{DESeq}}, \code{\link{results}}, \code{\link{addRobustResiduals}}
 #'
 #' @examples
 #'
@@ -2332,8 +2441,30 @@ nbinomLRT <- function(object, full=design(object), reduced,
 #' detectOutliers(dds)
 #'
 #' @export
-detectOutliers <- function(object, cooksCutoff) {
+detectOutliers <- function(object, cooksCutoff, robustCutoff=3) {
   stopifnot(is(object, "DESeqDataSet"))
+  stopifnot(is.numeric(robustCutoff) && length(robustCutoff) == 1 && robustCutoff > 0)
+  out <- if (missing(cooksCutoff)) {
+    detectOutliersCooks(object)
+  } else {
+    detectOutliersCooks(object, cooksCutoff)
+  }
+  if ("robustPearson" %in% assayNames(object)) {
+    r <- assays(object)[["robustPearson"]]
+    isPos <- !is.na(r) & r > robustCutoff
+    isNeg <- !is.na(r) & r < -robustCutoff
+    nTestedR <- colSums(!is.na(r))
+    out$robustCutoff <- robustCutoff
+    out$robustPositivePerSample <- setNames(as.integer(colSums(isPos)), colnames(object))
+    out$robustNegativePerSample <- setNames(as.integer(colSums(isNeg)), colnames(object))
+    out$robustFractionPositive <- setNames(ifelse(nTestedR > 0, colSums(isPos) / nTestedR, NA_real_), colnames(object))
+    out$robustFractionNegative <- setNames(ifelse(nTestedR > 0, colSums(isNeg) / nTestedR, NA_real_), colnames(object))
+  }
+  out
+}
+
+# Cook's distance part of detectOutliers
+detectOutliersCooks <- function(object, cooksCutoff) {
   tested <- if (!is.null(mcols(object)$allZero)) !mcols(object)$allZero else rep(TRUE, nrow(object))
   nTested <- sum(tested)
   empty <- list(cooksCutoff=NA_real_, nOutlierRows=0L, nTestedRows=nTested,

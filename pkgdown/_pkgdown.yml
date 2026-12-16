@@ -93,7 +93,9 @@ reference:
     `nbinomWaldTest()` when a prior on the log2 fold changes is requested
     (`betaPrior=TRUE`). `detectOutliers()` summarizes count outliers
     identified by Cook's distance, and is used by `DESeq()` to warn when
-    many rows have outliers.
+    many rows have outliers. `addRobustResiduals()` adds robust Pearson
+    residuals on the log scale, which `detectOutliers()` then summarizes per
+    sample for counts that are too large or too small.
   contents:
   - estimateSizeFactors,DESeqDataSet-method
   - estimateSizeFactorsForMatrix
@@ -101,6 +103,7 @@ reference:
   - estimateDispersionsGeneEst
   - estimateBetaPriorVar
   - detectOutliers
+  - addRobustResiduals
 
 - title: Deconvolution
   contents:

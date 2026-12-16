@@ -563,6 +563,55 @@ A point that falls outside the band without being labeled in the simulation's
 truth can also occur by chance, as negative binomial counts are variable, but the
 deviation of such a count is much smaller than that of the outliers.
 
+## Robust Pearson residuals for all genes
+
+The plots of single genes above can be computed for all genes with
+*addRobustResiduals*, which adds three assays: `log2Counts`
+(the log2 of normalized counts plus one), `log2FittedMestimator` (the Huber
+M-estimator of the center within each group of samples sharing the same
+design row, as in *plotOutlierGene*), and `robustPearson`, the difference
+of the two divided by an approximate standard deviation
+$\sqrt{1/\mu + \alpha_0}/\log(2)$. Here $\alpha_0$ is the asymptotic
+dispersion of the dispersion trend, and $\mu$ the median normalized count
+of the group. Residuals are `NA` for samples in groups with fewer than 3
+replicates, and where the fitted normalized count is below `minCount=5`,
+where the log of the counts is discrete and noisy.
+
+```{r robust}
+dds <- addRobustResiduals(dds)
+assayNames(dds)
+r <- assays(dds)[["robustPearson"]]
+# false positive rate, and detection rate by direction of the outlier
+mean(abs(r[truth == 0]) > 3, na.rm=TRUE)
+sapply(c(down=-1, up=1), function(d) {
+  i <- which(sign(truth) == d & !is.na(r))
+  mean(sign(r[i]) == d & abs(r[i]) > 3)
+})
+```
+
+Unlike Cook's distance, the robust residuals detect counts that are too
+small about as well as counts that are too large. When the assays are present,
+*detectOutliers* also returns, for each sample, the number of rows with a
+robust residual above `robustCutoff` (default 3) or below its negative:
+
+```{r robust-per-sample, fig.height=7}
+out <- detectOutliers(dds)
+str(out[c("robustCutoff", "robustPositivePerSample", "robustNegativePerSample")])
+df <- data.frame(sample=colnames(dds),
+                 trueRate=dds$outlierRate,
+                 type=dds$outlierType,
+                 positive=out$robustFractionPositive,
+                 negative=out$robustFractionNegative)
+df$fraction <- ifelse(df$type == "positive", df$positive, df$negative)
+ggplot(df, aes(trueRate, fraction, color=type)) + geom_point() +
+  xlab("simulated per-sample outlier rate") +
+  ylab("fraction of rows with |robust residual| > 3\n(in the direction of the sample's outliers)")
+```
+
+The per-sample fraction tracks the simulated outlier rate for both
+types of outlier, including the samples with drop-outs that were not
+visible in the Cook's distance summary.
+
 ## PCA of Pearson residuals
 
 Finally, we can look for samples that are consistently different from
