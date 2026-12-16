@@ -455,6 +455,96 @@ plotSparsity <- function(x, normalized=TRUE, ...) {
 ##   rgb(x[1],x[2],x[3],alpha)
 ## }
 
+#' Plot the ECDF of Cook's distance for each sample
+#'
+#' Plots the empirical cumulative distribution function (ECDF) of Cook's
+#' distance across genes, with one line per sample, zoomed in on the upper tail.
+#' When all samples are similar, the lines are close together. A sample with
+#' more count outliers has a heavier upper tail, so its line is shifted to the
+#' right at the top of the plot. The fraction of genes to the right of the
+#' dashed line, the Cook's distance cutoff (see \code{\link{detectOutliers}}),
+#' is the fraction of genes in which that sample has an outlier.
+#' The \code{nLabel} samples with the heaviest tails are drawn in color and
+#' labeled, where the heaviness of the tail of a sample is the \code{prob}
+#' quantile of its Cook's distances across genes.
+#'
+#' @param object a \code{DESeqDataSet} which has been processed by
+#' \code{DESeq}, \code{nbinomWaldTest} or \code{nbinomLRT}, and therefore
+#' contains the assay \code{"cooks"}
+#' @param cooksCutoff the Cook's distance cutoff to draw, by default
+#' as used by \code{\link{detectOutliers}}
+#' @param prob the quantile of Cook's distance per sample used to rank samples
+#' @param nLabel the number of samples to color and label, those with the
+#' largest \code{prob} quantile of Cook's distance (default 5, use 0 for none)
+#' @param ylim the range of the ECDF to show
+#' @param returnData logical, whether to return a data frame instead of a plot
+#'
+#' @return a \code{ggplot} object, or if \code{returnData=TRUE}, a data frame
+#' with one row per sample and the columns \code{sample}, \code{quantile}
+#' (the \code{prob} quantile of Cook's distance), \code{robustZ} (its distance
+#' from the median across samples, in units of the median absolute deviation),
+#' and \code{label} (logical, whether the sample is one of the \code{nLabel}
+#' labeled)
+#'
+#' @seealso \code{\link{detectOutliers}}, \code{\link{plotOutlierGene}}
+#'
+#' @examples
+#'
+#' set.seed(1)
+#' dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7, outliers=list(geneFrac=.2))
+#' dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+#' plotCooksECDF(dds, nLabel=3)
+#' head(plotCooksECDF(dds, returnData=TRUE))
+#'
+#' @export
+plotCooksECDF <- function(object, cooksCutoff, prob=.99, nLabel=5, ylim=c(.95, 1), returnData=FALSE) {
+  stopifnot(is(object, "DESeqDataSet"))
+  if (!("cooks" %in% assayNames(object))) {
+    stop("Cook's distances not found: DESeq, nbinomWaldTest or nbinomLRT should be run first")
+  }
+  stopifnot(is.numeric(prob) && length(prob) == 1 && prob > 0 && prob < 1)
+  stopifnot(is.numeric(nLabel) && length(nLabel) == 1 && nLabel >= 0)
+  stopifnot(is.numeric(ylim) && length(ylim) == 2 && ylim[1] < ylim[2])
+  cooks <- assays(object)[["cooks"]]
+  if (missing(cooksCutoff)) cooksCutoff <- detectOutliers(object)$cooksCutoff
+  q <- apply(cooks, 2, quantile, probs=prob, na.rm=TRUE)
+  z <- (q - median(q)) / mad(q)
+  label <- rank(-q, ties.method="first") <= nLabel
+  info <- data.frame(sample=colnames(object), quantile=unname(q), robustZ=unname(z),
+                     label=unname(label), stringsAsFactors=FALSE)
+  if (returnData) return(info)
+
+  long <- data.frame(sample=rep(colnames(cooks), each=nrow(cooks)), cooks=as.vector(cooks),
+                     stringsAsFactors=FALSE)
+  long <- long[!is.na(long$cooks),]
+  long$cooks <- pmax(long$cooks, 1e-3)
+  long$label <- long$sample %in% info$sample[info$label]
+  # label the samples at the right end of their line
+  lab <- info$sample[info$label]
+  ends <- data.frame(sample=lab,
+                     x=apply(cooks[,lab,drop=FALSE], 2, max, na.rm=TRUE),
+                     stringsAsFactors=FALSE)
+  ends <- ends[order(ends$x),,drop=FALSE]
+  ends$y <- ylim[2] - diff(ylim) * (.04 + .08 * (seq_len(nrow(ends)) - 1))
+  xmax <- if (nrow(ends) > 0) max(ends$x) else max(long$cooks)
+  p <- ggplot2::ggplot(long, ggplot2::aes(x=.data[["cooks"]], group=.data[["sample"]])) +
+    ggplot2::stat_ecdf(data=long[!long$label,,drop=FALSE], color="grey70")
+  if (nrow(ends) > 0) {
+    p <- p +
+      ggplot2::stat_ecdf(data=long[long$label,,drop=FALSE],
+                         ggplot2::aes(color=.data[["sample"]]), show.legend=FALSE) +
+      ggplot2::geom_text(data=ends,
+                         ggplot2::aes(x=.data[["x"]] * 1.2, y=.data[["y"]],
+                                      label=.data[["sample"]], color=.data[["sample"]]),
+                         hjust=0, size=3, show.legend=FALSE, inherit.aes=FALSE)
+  }
+  p +
+    ggplot2::geom_vline(xintercept=cooksCutoff, linetype=2) +
+    ggplot2::scale_x_log10() +
+    ggplot2::coord_cartesian(xlim=c(1e-2, 5 * xmax), ylim=ylim) +
+    ggplot2::labs(x="Cook's distance", y="ECDF")
+}
+
 #' Plot counts for a gene with a robust estimate of the expected value
 #'
 #' Plots the normalized counts of one gene for every sample, together with a
@@ -477,8 +567,9 @@ plotSparsity <- function(x, normalized=TRUE, ...) {
 #' If dispersions have not been estimated, \eqn{\alpha_0}{alpha0} is taken to be zero.
 #' A count is flagged as an outlier if it is more than \code{k} scale units
 #' from the center of its group. The plot shows the center, a band of
-#' \code{k} scale units around it, and labels the deviation of each outlier in
-#' log2 units.
+#' \code{k} scale units around it, and labels each outlier with its sample
+#' and its deviation in log2 units. Samples are not named on the x-axis, as they
+#' are ordered by group.
 #'
 #' @param object a \code{DESeqDataSet}, with size factors (or normalization
 #' factors); \code{DESeq} should have been run in order to use the dispersion trend
@@ -569,16 +660,15 @@ plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=
                           inherit.aes=FALSE) +
     ggplot2::geom_point(ggplot2::aes(color=.data[["outlier"]], shape=.data[["group"]]), size=2) +
     ggplot2::geom_text(data=df[df$outlier,,drop=FALSE],
-                       ggplot2::aes(label=sprintf("%+.1f", .data[["deviation"]])),
+                       ggplot2::aes(label=sprintf("%s (%+.1f)", .data[["sample"]], .data[["deviation"]])),
                        vjust=-1, size=3) +
     ggplot2::scale_color_manual(values=c("FALSE"="black", "TRUE"="firebrick"),
                                 breaks=c("FALSE","TRUE")) +
-    ggplot2::scale_x_continuous(breaks=df$x, labels=levels(df$sample)) +
+    ggplot2::scale_x_continuous(breaks=NULL) +
     ggplot2::scale_y_continuous(expand=ggplot2::expansion(mult=c(.12, .12))) +
-    ggplot2::theme(axis.text.x=ggplot2::element_text(angle=90, vjust=.5, hjust=1)) +
-    ggplot2::labs(x="", y="log2(normalized count + 1)", color="outlier",
+    ggplot2::labs(x="samples", y="log2(normalized count + 1)", color="outlier",
                   shape=paste(intgroup, collapse=" : "),
                   title=paste0(geneName, if (highCooks) " (Cook's distance above cutoff)" else ""),
-                  subtitle=paste0("line: robust center per group, band: +/- ", k,
-                                  " robust SDs, labels: deviation in log2 units"))
+                  subtitle=paste0("line: robust center, band: +/- ", k,
+                                  " robust SDs, labels: sample (log2 deviation)"))
 }

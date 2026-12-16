@@ -115,12 +115,13 @@ diagnostic, as many different problems can produce a similar shape.
 ```{r pvalue-hist-naive, fig.width=5, fig.height=3.5}
 pvalueHist <- function(res, title) {
   df <- data.frame(pvalue=res$pvalue,
-                   truth=factor(ifelse(trueDE, "differentially expressed", "not differentially expressed"),
-                                levels=c("not differentially expressed", "differentially expressed")))
+                   truth=factor(ifelse(trueDE, "yes", "no"), levels=c("no", "yes")))
   ggplot(df[!is.na(df$pvalue),], aes(pvalue, fill=truth)) +
     geom_histogram(breaks=seq(0, 1, by=.05), color="white") +
-    scale_fill_manual(values=c("grey60", "dodgerblue3"), name=NULL) +
-    xlab("p value") + ggtitle(title) + theme(legend.position="bottom")
+    scale_fill_manual(values=c("grey60", "dodgerblue3"), name="true status: DE") +
+    xlab("p value") +
+    ggtitle(title, subtitle="Using simulation status: colored by true DE") +
+    theme(legend.position="bottom")
 }
 pvalueHist(res, "~condition")
 ```
@@ -166,8 +167,9 @@ sequencing lane, ...). Here we can color the samples by the batch variable:
 pcdf <- data.frame(PC1=pc$x[,1], PC2=pc$x[,2], batch=dds$batch,
                    condition=dds$condition)
 ggplot(pcdf, aes(PC1, PC2, color=batch, shape=condition)) +
-  geom_point(size=3) + scale_color_viridis_c() +
-  ggtitle("PCA after removing condition means")
+  geom_point(size=3) + scale_color_viridis_c(option="mako", end=.8) +
+  ggtitle("PCA after removing condition means",
+          subtitle="Using simulation status: colored by true batch")
 ```
 
 Finally, the counts of a single gene: here is a gene with a large batch
@@ -181,7 +183,8 @@ gdf <- data.frame(count=counts(dds, normalized=TRUE)[gene,],
                   batch=dds$batch, condition=dds$condition)
 ggplot(gdf, aes(batch, count, color=condition)) + geom_point() +
   scale_y_log10() + ylab("normalized count") +
-  ggtitle(paste0(rownames(dds)[gene], ": not differentially expressed"))
+  ggtitle(paste0(rownames(dds)[gene], ": not differentially expressed"),
+          subtitle="Using simulation status: true DE status and true batch")
 ```
 
 ## Estimating the unwanted variation with RUVSeq
@@ -210,7 +213,8 @@ given to *RUVg* (the sign of a factor is arbitrary):
 ```{r ruv-batch, fig.width=5, fig.height=4}
 cor(dds$W_1, dds$batch)
 ggplot(data.frame(batch=dds$batch, W_1=dds$W_1, condition=dds$condition),
-       aes(batch, W_1, color=condition)) + geom_point()
+       aes(batch, W_1, color=condition)) + geom_point() +
+  ggtitle("Estimated factor vs true batch", subtitle="Using simulation status: true batch")
 ```
 
 We add the factor to the design, with the condition of interest last so
@@ -229,7 +233,7 @@ resTruth <- results(DESeq(ddsTruth, quiet=TRUE))
 
 rbind(summarizeResults(res, "~condition"),
       summarizeResults(resRUV, "~W_1 + condition"),
-      summarizeResults(resTruth, "~batch + condition, true batch"))
+      summarizeResults(resTruth, "~batch + condition"))
 pvalueHist(resRUV, "~W_1 + condition")
 ```
 
@@ -411,7 +415,7 @@ outliers than the others may be of low quality, and might be removed or
 investigated further. Here we call a sample "bad" if it has an outlier in at
 least 0.5% of the rows.
 
-```{r per-sample, fig.height=7}
+```{r per-sample, fig.width=6, fig.height=4.5}
 nOut <- out$outlierPerSample
 bad <- names(nOut)[nOut >= 0.005 * out$nTestedRows]
 summary(nOut)
@@ -420,12 +424,20 @@ df <- data.frame(sample=names(nOut), nOutlierRows=nOut,
                  trueRate=colData(dds)$outlierRate,
                  type=dds$outlierType,
                  bad=names(nOut) %in% bad)
-df$sample <- factor(df$sample, levels=df$sample[order(df$nOutlierRows)])
+df$sample <- factor(df$sample, levels=df$sample[order(df$nOutlierRows, decreasing=TRUE)])
+# label the top 5 samples at the right, in a column
+top <- df[match(head(levels(df$sample), 5), df$sample),]
+top$x <- seq_len(nrow(top))
+top$ylab <- max(df$nOutlierRows) * (.97 - .09 * (top$x - 1))
 ggplot(df, aes(sample, nOutlierRows, fill=bad)) +
   geom_col(show.legend=FALSE) +
+  geom_segment(data=top, aes(x=x, xend=8, y=nOutlierRows, yend=ylab),
+               color="grey40", linewidth=.3) +
+  geom_text(data=top, aes(x=8.3, y=ylab, label=paste0(sample, " (", nOutlierRows, ")")),
+            hjust=0, size=3.5) +
   scale_fill_manual(values=c("grey60", "firebrick")) +
-  coord_flip() +
-  ylab("rows with Cook's distance above cutoff") + xlab("")
+  theme(axis.text.x=element_blank(), axis.ticks.x=element_blank()) +
+  xlab("samples") + ylab("rows with Cook's distance above cutoff")
 ```
 
 As the simulation includes the per-sample outlier rate and type, we can
@@ -439,6 +451,7 @@ negative outliers using other plots.
 
 ```{r per-sample-truth}
 ggplot(df, aes(trueRate, nOutlierRows, color=type)) + geom_point() +
+  ggtitle("Using simulation status: per-sample outlier rate and type") +
   xlab("simulated per-sample outlier rate") +
   ylab("rows with Cook's distance above cutoff")
 ```
@@ -446,48 +459,71 @@ ggplot(df, aes(trueRate, nOutlierRows, color=type)) + geom_point() +
 ## ECDF plots of Cook's distance
 
 Another view is to plot the empirical cumulative distribution function
-(ECDF) of Cook's distance across genes, with one line per sample. When
+(ECDF) of Cook's distance across genes, with one line per sample, using
+the function *plotCooksECDF*. When
 all samples are similar, the lines are close together. A sample with
 more outliers has a heavier upper tail, so its line is shifted to the
 right at the top of the plot. Here we zoom in on the upper tail, and
-label the samples which deviate from the rest. We define deviating
-samples using a robust measure: the 99th percentile of Cook's distance for
-each sample, and its distance from the median across samples in units of
-the median absolute deviation.
+label the 5 samples (`nLabel`) with the largest 99th percentile of Cook's
+distance across genes.
 
-```{r ecdf, fig.width=7, fig.height=5}
-cooksLong <- data.frame(
-  sample=rep(colnames(cooks), each=nrow(cooks)),
-  cooks=as.vector(cooks))
-cooksLong <- cooksLong[!is.na(cooksLong$cooks),]
-cooksLong$cooks <- pmax(cooksLong$cooks, 1e-3)
-q99 <- apply(cooks, 2, quantile, probs=.99, na.rm=TRUE)
-robustZ <- (q99 - median(q99)) / mad(q99)
-deviating <- names(q99)[robustZ > 3]
-deviating
-cooksLong$deviating <- cooksLong$sample %in% deviating
-# label the deviating samples at the right end of their line
-ends <- data.frame(sample=deviating,
-                   x=apply(cooks[,deviating,drop=FALSE], 2, max, na.rm=TRUE))
-ends <- ends[order(ends$x),]
-ends$y <- .998 - .004 * (seq_len(nrow(ends)) - 1)
-ggplot(cooksLong, aes(cooks, group=sample)) +
-  stat_ecdf(data=cooksLong[!cooksLong$deviating,], color="grey70") +
-  stat_ecdf(data=cooksLong[cooksLong$deviating,], aes(color=sample),
-            show.legend=FALSE) +
-  geom_text(data=ends, aes(x * 1.2, y, label=sample, color=sample),
-            hjust=0, size=3, show.legend=FALSE, inherit.aes=FALSE) +
-  geom_vline(xintercept=out$cooksCutoff, linetype=2) +
-  scale_x_log10() +
-  coord_cartesian(xlim=c(1e-2, 5 * max(ends$x)), ylim=c(.95, 1)) +
-  xlab("Cook's distance") + ylab("ECDF")
+```{r ecdf, fig.width=6, fig.height=4.5}
+plotCooksECDF(dds)
 ```
 
-The samples labeled here largely overlap with the bad samples defined in the
-previous section, although the two criteria are not identical.
+The labeled samples largely overlap with the bad samples defined in the
+previous section, although the two criteria are not identical. The measure
+used for ranking the samples, and the distance of each sample from the median
+in units of the median absolute deviation, can be obtained with
+`returnData=TRUE`:
+
+```{r ecdf-data}
+head(plotCooksECDF(dds, returnData=TRUE)[order(-plotCooksECDF(dds, returnData=TRUE)$quantile),], 6)
+```
+
 The dashed line is the Cook's distance cutoff. The fraction of genes to
 the right of the line is the fraction of genes in which that sample has
 an outlier.
+
+Note the shape of the grey lines: they rise steeply and then bend sharply
+at a Cook's distance of about 0.5 (the "elbow"), where the lines
+continue as staircases to the right. The steep part comes from the
+large majority of counts which are not outliers, which have a small
+Cook's distance. The staircases to the right of the elbow come from the
+outlier counts: each step is a gene in which that sample has a larger Cook's
+distance. The grey samples which bend earlier have few outliers, too few to be
+among the 5 labeled samples. Because we know the simulated outliers, we
+can check this. The plot below shows the same ECDFs on the left, and on the
+right the ECDFs using only the counts which were not simulated as outliers. The
+lines are colored by the simulated type of outliers in each sample, with the
+simulated outlier rate setting the transparency.
+
+```{r ecdf-truth, fig.width=8, fig.height=4}
+truthLong <- data.frame(
+  sample=rep(colnames(cooks), each=nrow(cooks)),
+  cooks=pmax(as.vector(cooks), 1e-3),
+  isOutlier=as.vector(truth != 0))
+truthLong <- truthLong[!is.na(truthLong$cooks),]
+truthLong$type <- dds$outlierType[match(truthLong$sample, colnames(dds))]
+truthLong$rate <- dds$outlierRate[match(truthLong$sample, colnames(dds))]
+truthLong <- rbind(
+  cbind(truthLong, panel="all counts"),
+  cbind(truthLong[!truthLong$isOutlier,], panel="without the simulated outlier counts"))
+ggplot(truthLong, aes(cooks, group=sample, color=type, alpha=rate)) +
+  stat_ecdf() +
+  geom_vline(xintercept=out$cooksCutoff, linetype=2) +
+  scale_x_log10() + scale_alpha_continuous(range=c(.25, 1)) +
+  coord_cartesian(xlim=c(1e-2, 1e3), ylim=c(.95, 1)) +
+  facet_wrap(~ panel) +
+  ggtitle("Using simulation status: type and rate of outliers in each sample") +
+  xlab("Cook's distance") + ylab("ECDF") + labs(alpha="simulated\noutlier rate")
+```
+
+Without the simulated outlier counts, the tails are mostly gone and the
+elbow remains: it marks the end of the distribution of Cook's distance for
+counts that are not outliers (in the first panel the lines for samples with
+negative outliers largely sit with the bulk, as Cook's distance has little power for
+counts that are too small).
 
 ## Looking at individual genes with a robust expected value
 
@@ -513,7 +549,7 @@ unlike Cook's distance. See `?plotOutlierGene`.
 We show four genes from the simulation, using the truth to choose them: genes
 without a condition effect and genes which are differentially expressed
 (DE), each with a single outlier or with outliers in several (3 to 5) samples.
-For each type we choose the gene with the largest outlier. The caption gives the simulated log2 fold change between conditions.
+For each type we choose the gene with the largest outlier. Note that the choice of genes uses the simulation status, while the plots themselves only use the counts and so can be made for any gene in real data.
 
 ```{r pick-genes}
 nOutPerGene <- rowSums(truth != 0)
@@ -525,18 +561,12 @@ genes <- c(null_one=pick(which(trueBeta == 0 & nOutPerGene == 1)),
            de_one=pick(which(trueBeta != 0 & nOutPerGene == 1)),
            de_several=pick(which(trueBeta != 0 & nOutPerGene %in% 3:5)))
 genes
-plotGene <- function(gene) {
-  plotOutlierGene(dds, gene) +
-    labs(caption=paste0("simulated log2 fold change B vs A: ",
-                        round(trueBeta[match(gene, rownames(dds))], 2),
-                        "; outliers in ", nOutPerGene[match(gene, rownames(dds))], " sample(s)"))
-}
 ```
 
 **A gene without a condition effect, with a single outlier:**
 
 ```{r gene-null-one, fig.width=7, fig.height=4.5}
-plotGene(genes["null_one"])
+plotOutlierGene(dds, genes["null_one"])
 ```
 
 **A gene without a condition effect, with outliers in several samples.**
@@ -544,19 +574,19 @@ The robust center is still estimated well, as long as the outliers are a minorit
 of the samples in a group:
 
 ```{r gene-null-several, fig.width=7, fig.height=4.5}
-plotGene(genes["null_several"])
+plotOutlierGene(dds, genes["null_several"])
 ```
 
 **A DE gene, with a single outlier.** Here the centers of the two groups differ:
 
 ```{r gene-de-one, fig.width=7, fig.height=4.5}
-plotGene(genes["de_one"])
+plotOutlierGene(dds, genes["de_one"])
 ```
 
 **A DE gene, with outliers in several samples:**
 
 ```{r gene-de-several, fig.width=7, fig.height=4.5}
-plotGene(genes["de_several"])
+plotOutlierGene(dds, genes["de_several"])
 ```
 
 A point that falls outside the band without being labeled in the simulation's
@@ -597,7 +627,7 @@ small about as well as counts that are too large. When the assays are present,
 *detectOutliers* also returns, for each sample, the number of rows with a
 robust residual above `robustCutoff` (default 3) or below its negative:
 
-```{r robust-per-sample, fig.height=7}
+```{r robust-per-sample, fig.width=5.5, fig.height=4.5}
 out <- detectOutliers(dds)
 str(out[c("robustCutoff", "robustPositivePerSample", "robustNegativePerSample")])
 df <- data.frame(sample=colnames(dds),
@@ -607,6 +637,7 @@ df <- data.frame(sample=colnames(dds),
                  negative=out$robustFractionNegative)
 df$fraction <- ifelse(df$type == "positive", df$positive, df$negative)
 ggplot(df, aes(trueRate, fraction, color=type)) + geom_point() +
+  ggtitle("Using simulation status: per-sample outlier rate and type") +
   xlab("simulated per-sample outlier rate") +
   ylab("fraction of rows with |robust residual| > 3\n(in the direction of the sample's outliers)")
 ```
@@ -614,6 +645,62 @@ ggplot(df, aes(trueRate, fraction, color=type)) + geom_point() +
 The per-sample fraction tracks the simulated outlier rate for both
 types of outlier, including the samples with drop-outs that were not
 visible in the Cook's distance summary.
+
+## Outliers when the design has numeric covariates
+
+The factors estimated by RUVSeq above are numeric covariates, and so
+every sample has a different row of the design matrix. In this case no
+sample belongs to a group of 3 or more replicates, and *results* does not
+set *p* values to `NA` for outliers (Cook's distance is still calculated,
+see above). *DESeq* gives a message if many rows have a large Cook's
+distance, which points to *addRobustResiduals*, as the
+robust residuals do not depend on groups of replicates. To demonstrate, we
+estimate a factor of unwanted variation for the simulated dataset with
+outliers, in the same way as above, and add it to the design. (Messages are
+turned off in this vignette, so we capture the messages from *DESeq* to
+show the note.)
+
+```{r ruv-outliers}
+res <- results(dds)
+pv <- res$pvalue
+controls <- !is.na(pv) & rank(pv, na.last="keep") > .2 * sum(!is.na(pv))
+ruvOut <- RUVg(counts(dds), cIdx=controls, k=1)
+ddsW <- dds
+ddsW$W_1 <- ruvOut$W[,1]
+design(ddsW) <- ~W_1 + condition
+msgs <- character()
+ddsW <- withCallingHandlers(DESeq(ddsW), message=function(m) {
+  msgs <<- c(msgs, conditionMessage(m))
+  invokeRestart("muffleMessage")
+})
+cat(msgs[grep("large Cook's distance", msgs)])
+outW <- detectOutliers(ddsW)
+c(eligibleSamples=sum(outW$samplesEligible),
+  nOutlierRows=outW$nOutlierRows,
+  nLargeCooksRows=outW$nLargeCooksRows)
+```
+
+No sample is eligible, so `nOutlierRows` is zero, while `nLargeCooksRows` counts
+the rows with a large Cook's distance in any sample. We can run
+*addRobustResiduals* on this object, which now fits the robust regression
+with the numeric covariate in the design, and compare the per-sample
+fractions of positive and negative residuals to those obtained before
+with `~condition`.
+
+```{r ruv-robust, fig.width=5.5, fig.height=4.5}
+ddsW <- addRobustResiduals(ddsW)
+outW <- detectOutliers(ddsW)
+dfW <- data.frame(sample=colnames(ddsW), type=ddsW$outlierType,
+                  trueRate=ddsW$outlierRate,
+                  without=ifelse(df$type == "positive", df$positive, df$negative),
+                  withW=ifelse(ddsW$outlierType == "positive",
+                               outW$robustFractionPositive,
+                               outW$robustFractionNegative))
+ggplot(dfW, aes(without, withW, color=type)) + geom_abline() + geom_point() +
+  ggtitle("Using simulation status: type of outliers in each sample") +
+  xlab("fraction of rows with large robust residual, design ~condition") +
+  ylab("same, design ~W_1 + condition")
+```
 
 ## PCA of Pearson residuals
 
@@ -647,7 +734,7 @@ ggplot(pcdf, aes(PC1, PC2, color=nOutlierRows, shape=condition)) +
   geom_point(size=3) +
   geom_text(data=pcdf[pcdf$sample %in% bad,],
             aes(label=sample), vjust=-1, size=3, color="black", show.legend=FALSE) +
-  scale_color_viridis_c(direction=-1) +
+  scale_color_viridis_c(option="mako", end=.8, direction=-1) +
   scale_x_continuous(expand=expansion(mult=.08)) +
   scale_y_continuous(expand=expansion(mult=.08)) +
   xlab(paste0("PC1: ", pve[1], "% variance")) +

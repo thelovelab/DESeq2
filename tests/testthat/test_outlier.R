@@ -483,3 +483,21 @@ test_that("DESeq gives a message for many large Cook's distances when no sample 
   o2 <- detectOutliers(suppressWarnings(DESeq(mk(.5, numeric=FALSE), quiet=TRUE)))
   expect_gte(o2$nLargeCooksRows, o2$nOutlierRows)
 })
+
+test_that("plotCooksECDF works", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=300, m=20, interceptMean=7, interceptSD=1.5,
+                                 outliers=list(geneFrac=.3, sampleSD=1.5))
+  dds <- suppressWarnings(DESeq(dds, quiet=TRUE))
+  info <- plotCooksECDF(dds, returnData=TRUE)
+  expect_equal(nrow(info), 20)
+  expect_equal(names(info), c("sample", "quantile", "robustZ", "label"))
+  expect_equal(sum(info$label), 5)
+  # the labeled samples have the largest quantiles
+  expect_true(min(info$quantile[info$label]) >= max(info$quantile[!info$label]))
+  expect_equal(sum(plotCooksECDF(dds, nLabel=2, returnData=TRUE)$label), 2)
+  expect_s3_class(plotCooksECDF(dds), "ggplot")
+  expect_s3_class(plotCooksECDF(dds, cooksCutoff=5, nLabel=0), "ggplot")
+  expect_error(plotCooksECDF(makeExampleDESeqDataSet(n=10, m=6)), "Cook")
+  expect_error(plotCooksECDF(dds, prob=2))
+})

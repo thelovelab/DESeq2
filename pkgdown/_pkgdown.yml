@@ -57,6 +57,7 @@ reference:
   contents:
   - plotCounts
   - plotOutlierGene
+  - plotCooksECDF
   - plotDispEsts
   - plotMA
   - plotPCA

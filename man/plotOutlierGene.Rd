@@ -57,8 +57,9 @@ gene itself is not used, as it is inflated by its outliers.
 If dispersions have not been estimated, \eqn{\alpha_0}{alpha0} is taken to be zero.
 A count is flagged as an outlier if it is more than \code{k} scale units
 from the center of its group. The plot shows the center, a band of
-\code{k} scale units around it, and labels the deviation of each outlier in
-log2 units.
+\code{k} scale units around it, and labels each outlier with its sample
+and its deviation in log2 units. Samples are not named on the x-axis, as they
+are ordered by group.
 }
 \examples{
 
