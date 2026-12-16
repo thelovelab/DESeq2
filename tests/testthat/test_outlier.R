@@ -484,20 +484,127 @@ test_that("DESeq gives a message for many large Cook's distances when no sample 
   expect_gte(o2$nLargeCooksRows, o2$nOutlierRows)
 })
 
-test_that("plotCooksECDF works", {
+test_that("plotOutlierECDF works", {
   set.seed(1)
   dds <- makeExampleDESeqDataSet(n=300, m=20, interceptMean=7, interceptSD=1.5,
                                  outliers=list(geneFrac=.3, sampleSD=1.5))
   dds <- suppressWarnings(DESeq(dds, quiet=TRUE))
-  info <- plotCooksECDF(dds, returnData=TRUE)
+  info <- plotOutlierECDF(dds, returnData=TRUE)
   expect_equal(nrow(info), 20)
   expect_equal(names(info), c("sample", "quantile", "robustZ", "label"))
   expect_equal(sum(info$label), 5)
   # the labeled samples have the largest quantiles
   expect_true(min(info$quantile[info$label]) >= max(info$quantile[!info$label]))
-  expect_equal(sum(plotCooksECDF(dds, nLabel=2, returnData=TRUE)$label), 2)
-  expect_s3_class(plotCooksECDF(dds), "ggplot")
-  expect_s3_class(plotCooksECDF(dds, cooksCutoff=5, nLabel=0), "ggplot")
-  expect_error(plotCooksECDF(makeExampleDESeqDataSet(n=10, m=6)), "Cook")
-  expect_error(plotCooksECDF(dds, prob=2))
+  expect_equal(sum(plotOutlierECDF(dds, nLabel=2, returnData=TRUE)$label), 2)
+  expect_s3_class(plotOutlierECDF(dds), "ggplot")
+  expect_s3_class(plotOutlierECDF(dds, cutoff=5, nLabel=0), "ggplot")
+  expect_error(plotOutlierECDF(makeExampleDESeqDataSet(n=10, m=6)), "Cook")
+  expect_error(plotOutlierECDF(dds, prob=2))
+  # robust residuals
+  expect_error(plotOutlierECDF(dds, type="robust"), "addRobustResiduals")
+  ddsR <- addRobustResiduals(dds)
+  infoR <- plotOutlierECDF(ddsR, type="robust", returnData=TRUE)
+  expect_equal(nrow(infoR), 20)
+  expect_equal(sum(infoR$label), 5)
+  expect_s3_class(plotOutlierECDF(ddsR, type="robust"), "ggplot")
+  expect_s3_class(plotOutlierECDF(ddsR, type="robust", cutoff=4, nLabel=0), "ggplot")
+  # the sample with the most Cook's outliers is among the most extreme by robust residuals too
+  expect_true(infoR$sample[which.max(infoR$quantile)] %in% info$sample[info$label])
+})
+
+test_that("detectOutliers returns a DESeqOutliers object with a per-sample table and print method", {
+  set.seed(36)
+  dds <- makeExampleDESeqDataSet(n=1000, m=30, interceptMean=7, interceptSD=1.5,
+                                 outliers=list(geneFrac=.2, sampleSD=1.5))
+  dds <- suppressWarnings(DESeq(dds, quiet=TRUE))
+  out <- detectOutliers(dds)
+  expect_s3_class(out, "DESeqOutliers")
+  # list access and subsetting are unchanged
+  expect_equal(out[["nOutlierRows"]], out$nOutlierRows)
+  expect_false(inherits(out[c("cooksCutoff", "nOutlierRows")], "DESeqOutliers"))
+  ps <- out$perSample
+  expect_equal(nrow(ps), 30)
+  expect_true(all(c("sample", "condition", "cooksTotal", "cooksLarge", "cooksDropout") %in% names(ps)))
+  expect_false("robustTotal" %in% names(ps))
+  expect_equal(ps$cooksTotal, unname(out$outlierPerSample))
+  expect_equal(ps$cooksLarge + ps$cooksDropout, ps$cooksTotal)
+  expect_true(sum(ps$cooksLarge) > sum(ps$cooksDropout))
+  txt <- capture.output(res <- print(out))
+  expect_identical(res, out)
+  expect_true(any(grepl("^DESeq outlier summary", txt)))
+  expect_true(any(grepl("rows .*have an outlier count", txt)))
+  expect_true(any(grepl("Cook's distance", txt)))
+  expect_false(any(grepl("robust residual", txt)))
+  expect_false(any(grepl("eligible", txt)))
+  # one sample per line, at most n of them
+  topLines <- function(x) length(grep("^  sample[0-9]", x))
+  expect_equal(topLines(capture.output(print(out, n=3))), 3)
+  expect_equal(topLines(capture.output(print(out, n=2))), 2)
+  # with robust residuals
+  ddsR <- addRobustResiduals(dds)
+  outR <- detectOutliers(ddsR)
+  psR <- outR$perSample
+  expect_equal(psR$robustLarge, unname(outR$robustPositivePerSample))
+  expect_equal(psR$robustDropout, unname(outR$robustNegativePerSample))
+  expect_equal(psR$robustTotal, psR$robustLarge + psR$robustDropout)
+  txtR <- capture.output(print(outR))
+  expect_true(any(grepl("Robust residuals beyond", txtR)))
+  expect_true(any(grepl("robust residual", txtR)))
+})
+
+test_that("print of DESeqOutliers handles continuous covariates and missing information", {
+  set.seed(7)
+  dds <- makeExampleDESeqDataSet(n=1000, m=20, interceptMean=8, outliers=list(geneFrac=.5))
+  dds$batch <- rnorm(20)
+  design(dds) <- ~ batch + condition
+  dds <- suppressMessages(DESeq(dds, quiet=TRUE))
+  out <- detectOutliers(dds)
+  expect_true(all(is.na(out$perSample$cooksTotal)))
+  expect_equal(names(out$perSample)[2:3], c("batch", "condition"))
+  txt <- capture.output(print(out))
+  expect_true(any(grepl("no sample is in a group of 3 or more replicates", txt)))
+  expect_true(any(grepl("addRobustResiduals", txt)))
+  expect_false(any(grepl("Samples with the most outliers", txt)))
+  txtR <- capture.output(print(detectOutliers(addRobustResiduals(dds))))
+  expect_false(any(grepl("See ?addRobustResiduals", txtR, fixed=TRUE)))
+  expect_true(any(grepl("batch +condition +robust residual", txtR)))
+  # no Cook's distances, and no outliers
+  expect_true(any(grepl("not available", capture.output(print(detectOutliers(estimateSizeFactors(makeExampleDESeqDataSet(n=20, m=8))))))))
+  clean <- suppressMessages(DESeq(makeExampleDESeqDataSet(n=100, m=12), quiet=TRUE))
+  expect_true(any(grepl("No outlier counts found", capture.output(print(detectOutliers(clean))))))
+})
+
+test_that("topOutlierSamples returns the table of samples with the most outliers", {
+  set.seed(36)
+  dds <- makeExampleDESeqDataSet(n=1000, m=30, interceptMean=7, interceptSD=1.5,
+                                 outliers=list(geneFrac=.2, sampleSD=1.5))
+  dds <- suppressWarnings(DESeq(dds, quiet=TRUE))
+  all <- topOutlierSamples(dds)
+  expect_equal(nrow(all), 30)
+  expect_false(is.unsorted(rev(all$cooksTotal)))
+  expect_equal(topOutlierSamples(detectOutliers(dds)), all)
+  top3 <- topOutlierSamples(dds, n=3)
+  expect_equal(nrow(top3), 3)
+  expect_equal(top3$sample, all$sample[1:3])
+  # with robust residuals: the union of the top n by each measure
+  ddsR <- addRobustResiduals(dds)
+  topR <- topOutlierSamples(ddsR, n=2)
+  expect_true(nrow(topR) >= 2 && nrow(topR) <= 4)
+  expect_true(all(c("robustTotal", "robustLarge", "robustDropout") %in% names(topR)))
+  allR <- topOutlierSamples(ddsR)
+  expect_true(all(topR$sample %in% head(allR$sample[order(-allR$robustTotal)], 2) |
+                  topR$sample %in% head(allR$sample, 2)))
+  expect_error(topOutlierSamples(1:3))
+  expect_error(topOutlierSamples(dds, n=0))
+  # covariates are right justified in the printed table
+  dds$batch <- rep(c(1.5, 22.25), 15)
+  design(dds) <- ~ batch + condition
+  txt <- capture.output(print(detectOutliers(addRobustResiduals(suppressWarnings(suppressMessages(DESeq(dds, quiet=TRUE)))))))
+  hdr <- grep("^  sample +batch", txt, value=TRUE)
+  expect_length(hdr, 1)
+  rows <- grep("^  sample[0-9]", txt, value=TRUE)
+  endOfBatch <- regexpr("batch", hdr) + 4
+  # every value ends under the last letter of the column name, and not later
+  expect_true(all(substr(rows, endOfBatch, endOfBatch) != " "))
+  expect_true(all(substr(rows, endOfBatch + 1, endOfBatch + 1) == " "))
 })

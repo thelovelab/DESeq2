@@ -1940,7 +1940,8 @@ argument to the *results* function.
 The function *detectOutliers* returns a summary of the outliers in a
 dataset after running *DESeq*: the number of rows with an outlier, and
 for each sample the number of rows in which it has a large Cook's
-distance.
+distance (printing the result shows a summary with the samples with the
+most outliers).
 
 Note that the flagging of outliers by *results* only considers samples
 belonging to a group of 3 or more replicates (samples with an identical
@@ -1980,8 +1981,8 @@ boxplot(log10(assays(dds)[["cooks"]]), range=0, las=2)
 
 The vignette *Diagnostics for unmeasured confounding and count outliers* uses simulated data
 with outliers to demonstrate *detectOutliers* and additional plots for
-exploring outliers: ECDFs of Cook's distance, plots of individual genes
-with a robust estimate of the expected count, and PCA of Pearson residuals.
+exploring outliers: ECDFs of Cook's distance and of robust residuals, plots of individual genes
+with a robust estimate of the expected count, and PCA of robust residuals.
 
 ## Dispersion plot and fitting alternatives
 

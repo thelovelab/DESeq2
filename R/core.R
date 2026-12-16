@@ -2437,7 +2437,9 @@ addRobustResiduals <- function(object, minCount=5, k=1.345) {
 #' of positive and negative outliers. Only used if the assay
 #' \code{"robustPearson"} is present.
 #'
-#' @return a list with elements:
+#' @return an object of class \code{DESeqOutliers}, which is a list with elements
+#' (printing it gives a summary, with the samples with the most outliers and their
+#' covariates in the design):
 #' \itemize{
 #' \item \code{cooksCutoff}: the threshold used
 #' \item \code{nOutlierRows}: number of rows with an outlier
@@ -2454,6 +2456,16 @@ addRobustResiduals <- function(object, minCount=5, k=1.345) {
 #' sample is in a group with 3 or more replicates, and so \code{nOutlierRows} is zero
 #' and \code{\link{results}} does not set p-values to \code{NA}
 #' }
+#' \itemize{
+#' \item \code{outlierLargePerSample}, \code{outlierDropoutPerSample}: for each
+#' eligible sample, the split of \code{outlierPerSample} into rows in which the count
+#' is above (large count) or below (drop-out) the fitted value
+#' \item \code{perSample}: a data frame with one row per sample, with the variables
+#' of the design, \code{cooksTotal}, \code{cooksLarge} and \code{cooksDropout}
+#' (\code{NA} for samples which are not eligible), and, if
+#' \code{\link{addRobustResiduals}} has been run, \code{robustTotal},
+#' \code{robustLarge} and \code{robustDropout}
+#' }
 #' If \code{\link{addRobustResiduals}} has been run, the list also contains
 #' \itemize{
 #' \item \code{robustCutoff}: the threshold used on the robust Pearson residuals
@@ -2463,6 +2475,9 @@ addRobustResiduals <- function(object, minCount=5, k=1.345) {
 #' (count too small)
 #' \item \code{robustFractionPositive}, \code{robustFractionNegative}: the
 #' same, as a fraction of the rows with a residual (not \code{NA}) in that sample
+#' \item \code{nRobustOutlierRows}, \code{nRobustTestedRows}: the number of rows
+#' with a robust residual beyond \code{robustCutoff} in any sample, and the number
+#' of rows with a residual
 #' }
 #' If Cook's distances were not calculated, or there are no samples or degrees
 #' of freedom for which to calculate them, \code{nOutlierRows} is zero.
@@ -2495,8 +2510,169 @@ detectOutliers <- function(object, cooksCutoff, robustCutoff=3) {
     out$robustNegativePerSample <- setNames(as.integer(colSums(isNeg)), colnames(object))
     out$robustFractionPositive <- setNames(ifelse(nTestedR > 0, colSums(isPos) / nTestedR, NA_real_), colnames(object))
     out$robustFractionNegative <- setNames(ifelse(nTestedR > 0, colSums(isNeg) / nTestedR, NA_real_), colnames(object))
+    out$nRobustOutlierRows <- as.integer(sum(rowSums(isPos | isNeg) > 0))
+    out$nRobustTestedRows <- as.integer(sum(rowSums(!is.na(r)) > 0))
   }
+  out$perSample <- outlierPerSampleTable(object, out)
+  class(out) <- "DESeqOutliers"
   out
+}
+
+# one row per sample: the variables of the design, and the number of outlier rows
+# according to Cook's distance (NA for samples which are not eligible) and
+# according to the robust residuals, with the split into large counts and drop-outs
+outlierPerSampleTable <- function(object, out) {
+  ns <- ncol(object)
+  sampleNames <- if (is.null(colnames(object))) as.character(seq_len(ns)) else colnames(object)
+  tab <- data.frame(sample=sampleNames, stringsAsFactors=FALSE)
+  des <- design(object)
+  designVars <- if (is(des, "formula")) intersect(all.vars(des), colnames(colData(object))) else character(0)
+  for (v in designVars) {
+    x <- colData(object)[[v]]
+    tab[[v]] <- if (is.numeric(x) || is.logical(x)) x else as.character(x)
+  }
+  full <- function(v) {
+    res <- rep(NA_integer_, ns)
+    names(res) <- colnames(object)
+    if (length(v) > 0) res[names(v)] <- v
+    unname(res)
+  }
+  large <- full(out$outlierLargePerSample)
+  dropout <- full(out$outlierDropoutPerSample)
+  tab$cooksTotal <- full(out$outlierPerSample)
+  tab$cooksLarge <- large
+  tab$cooksDropout <- dropout
+  if (!is.null(out$robustPositivePerSample)) {
+    tab$robustTotal <- out$robustPositivePerSample + out$robustNegativePerSample
+    tab$robustLarge <- unname(out$robustPositivePerSample)
+    tab$robustDropout <- unname(out$robustNegativePerSample)
+    tab$robustTotal <- unname(tab$robustTotal)
+  }
+  tab
+}
+
+#' @param x a \code{DESeqOutliers} object, as returned by \code{detectOutliers}
+#' @param n for the \code{print} method, the number of samples to show for each
+#' of Cook's distance and the robust residuals (the samples with the most rows with outliers)
+#' @param ... not used
+#' @rdname detectOutliers
+#' @export
+print.DESeqOutliers <- function(x, n=5, ...) {
+  cat("DESeq outlier summary\n\n")
+  ps <- x$perSample
+  hasCooks <- !is.na(x$cooksCutoff) && !all(is.na(ps$cooksTotal))
+  hasRobust <- !is.null(x$robustCutoff)
+  if (is.na(x$cooksCutoff)) {
+    cat("Cook's distances not available\n")
+  } else if (hasCooks) {
+    cat(sprintf("Cook's distance cutoff %s: %d of %d rows (%.1f%%) have an outlier count\n",
+                format(signif(x$cooksCutoff, 3)), x$nOutlierRows, x$nTestedRows,
+                100 * x$fracOutlierRows))
+  } else {
+    cat(sprintf("Cook's distance cutoff %s: %d of %d rows (%.1f%%) have a large Cook's distance in some sample,\n",
+                format(signif(x$cooksCutoff, 3)), x$nLargeCooksRows, x$nTestedRows,
+                100 * x$fracLargeCooksRows))
+    cat("but no sample is in a group of 3 or more replicates (e.g. with continuous covariates in\n")
+    cat(paste0("the design), so p-values are not set to NA.",
+               if (!hasRobust) " See ?addRobustResiduals", "\n"))
+  }
+  if (hasRobust) {
+    cat(sprintf("Robust residuals beyond +/-%s: %d large counts and %d drop-outs, in %d of %d rows\n",
+                format(x$robustCutoff), sum(ps$robustLarge), sum(ps$robustDropout),
+                x$nRobustOutlierRows, x$nRobustTestedRows))
+  }
+  if (!hasCooks && !hasRobust) return(invisible(x))
+  top <- topOutlierSamples(x, n=n)
+  cooksTot <- if (hasCooks) ifelse(is.na(top$cooksTotal), 0, top$cooksTotal) else rep(0, nrow(top))
+  robustTot <- if (hasRobust) top$robustTotal else rep(0, nrow(top))
+  top <- top[cooksTot > 0 | robustTot > 0,, drop=FALSE]
+  if (nrow(top) == 0) {
+    cat("\nNo outlier counts found\n")
+    return(invisible(x))
+  }
+  designVars <- setdiff(names(top), c("sample", grep("^(cooks|robust)(Total|Large|Dropout)$", names(top), value=TRUE)))
+  shown <- head(designVars, 4)
+  # all columns are right justified, except the sample names. In the columns of
+  # counts, "total (large / drop-out)", the three numbers are padded to a common
+  # width, so that the parentheses and slashes line up
+  cell <- function(tot, l, d) {
+    w <- function(x) max(nchar(x), 1)
+    out <- sprintf("%*d (%*d / %*d)", w(tot), tot, w(l), l, w(d), d)
+    out[is.na(tot)] <- "-"
+    out
+  }
+  cols <- list(sample=list(top$sample, FALSE))
+  for (v in shown) {
+    val <- top[[v]]
+    cols[[v]] <- list(if (is.numeric(val)) format(signif(val, 3)) else as.character(val), TRUE)
+  }
+  if (hasCooks) cols[["Cook's distance"]] <- list(cell(top$cooksTotal, top$cooksLarge, top$cooksDropout), TRUE)
+  if (hasRobust) cols[["robust residual"]] <- list(cell(top$robustTotal, top$robustLarge, top$robustDropout), TRUE)
+  pad <- function(z, w, right) formatC(z, width=w, flag=if (right) "" else "-")
+  widths <- vapply(names(cols), function(nm) max(nchar(nm), nchar(cols[[nm]][[1]])), numeric(1))
+  line <- function(vals) sub("\\s+$", "", paste0("  ", paste(vapply(seq_along(cols), function(i) pad(vals[[i]], widths[i], cols[[i]][[2]]), ""), collapse="  ")))
+  cat("\nSamples with the most outliers, rows (total, large counts / drop-outs):\n")
+  cat(line(as.list(names(cols))), "\n", sep="")
+  for (i in seq_len(nrow(top))) cat(line(lapply(cols, function(cc) cc[[1]][i])), "\n", sep="")
+  if (length(designVars) > length(shown)) {
+    cat(sprintf("(%d more design variables not shown, see topOutlierSamples)\n", length(designVars) - length(shown)))
+  }
+  invisible(x)
+}
+
+#' Samples with the most outliers
+#'
+#' Returns a table of the samples with the most outlier rows, according to
+#' Cook's distance and to the robust residuals (see \code{\link{detectOutliers}},
+#' for which this table is shown by \code{print}). The table has one row per
+#' sample, with the variables of the design, and the number of rows with an
+#' outlier count: in total, and split into counts which are too large and
+#' counts which are too small (drop-outs), for Cook's distance (columns
+#' \code{cooksTotal}, \code{cooksLarge}, \code{cooksDropout}, \code{NA} for samples
+#' which are not eligible, see \code{\link{detectOutliers}}) and,
+#' if \code{\link{addRobustResiduals}} has been run, for the robust residuals
+#' (columns \code{robustTotal}, \code{robustLarge}, \code{robustDropout}).
+#'
+#' @param x a \code{DESeqOutliers} object, as returned by \code{\link{detectOutliers}},
+#' or a \code{DESeqDataSet}, for which \code{detectOutliers} is called
+#' @param n the number of samples to return for each of Cook's distance and the
+#' robust residuals (the samples with the largest total number of rows with outliers).
+#' A sample can be among the top \code{n} for both, so up to \code{2 * n} samples
+#' are returned. By default \code{NULL}, all samples are returned.
+#'
+#' @return a data frame, ordered by the number of rows with an outlier by Cook's
+#' distance (or if not available, by the robust residuals)
+#'
+#' @seealso \code{\link{detectOutliers}}, \code{\link{addRobustResiduals}}
+#'
+#' @examples
+#'
+#' set.seed(1)
+#' dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7, outliers=list(geneFrac=.2))
+#' dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+#' topOutlierSamples(dds, n=3)
+#'
+#' @export
+topOutlierSamples <- function(x, n=NULL) {
+  if (is(x, "DESeqDataSet")) x <- detectOutliers(x)
+  stopifnot(inherits(x, "DESeqOutliers"))
+  if (!is.null(n)) stopifnot(is.numeric(n) && length(n) == 1 && n >= 1)
+  ps <- x$perSample
+  hasCooks <- !all(is.na(ps$cooksTotal))
+  hasRobust <- "robustTotal" %in% names(ps)
+  cooksTot <- if (hasCooks) ifelse(is.na(ps$cooksTotal), 0, ps$cooksTotal) else rep(0, nrow(ps))
+  robustTot <- if (hasRobust) ps$robustTotal else rep(0, nrow(ps))
+  ord <- if (hasCooks || !hasRobust) order(-cooksTot, -robustTot) else order(-robustTot, -cooksTot)
+  keep <- if (is.null(n)) ord else {
+    k <- integer(0)
+    if (hasCooks) k <- c(k, head(order(-cooksTot, -robustTot), n))
+    if (hasRobust) k <- c(k, head(order(-robustTot, -cooksTot), n))
+    k <- unique(k)
+    k[order(match(k, ord))]
+  }
+  res <- ps[keep,, drop=FALSE]
+  rownames(res) <- NULL
+  res
 }
 
 # Cook's distance part of detectOutliers
@@ -2533,12 +2709,24 @@ detectOutliersCooks <- function(object, cooksCutoff) {
   nOut <- sum(outlierRow)
   perSample <- colSums(isOut[outlierRow, , drop=FALSE])
   perSample <- setNames(as.integer(perSample), colnames(cooks))
+  # direction of the outlier counts: observed count above (large count) or
+  # below (drop-out) the fitted mean
+  if ("mu" %in% assayNames(object)) {
+    K <- counts(object)[, eligible, drop=FALSE]
+    mu <- assays(object)[["mu"]][, eligible, drop=FALSE]
+    large <- setNames(as.integer(colSums(isOut & !is.na(mu) & K >= mu)), colnames(cooks))
+    dropout <- setNames(as.integer(colSums(isOut & !is.na(mu) & K < mu)), colnames(cooks))
+  } else {
+    large <- dropout <- setNames(rep(NA_integer_, ncol(cooks)), colnames(cooks))
+  }
   list(cooksCutoff=cooksCutoff,
        nOutlierRows=as.integer(nOut),
        nTestedRows=nTested,
        fracOutlierRows=if (nTested > 0) nOut / nTested else 0,
        samplesEligible=eligible,
        outlierPerSample=perSample,
+       outlierLargePerSample=large,
+       outlierDropoutPerSample=dropout,
        nLargeCooksRows=empty$nLargeCooksRows,
        fracLargeCooksRows=empty$fracLargeCooksRows)
 }

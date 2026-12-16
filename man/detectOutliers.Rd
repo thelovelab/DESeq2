@@ -2,9 +2,12 @@
 % Please edit documentation in R/core.R
 \name{detectOutliers}
 \alias{detectOutliers}
+\alias{print.DESeqOutliers}
 \title{Detect count outliers}
 \usage{
 detectOutliers(object, cooksCutoff, robustCutoff = 3)
+
+\method{print}{DESeqOutliers}(x, n = 5, ...)
 }
 \arguments{
 \item{object}{a DESeqDataSet object, which has already been processed by
@@ -19,9 +22,18 @@ the number of parameters and m is the number of samples.}
 (see \code{\link{addRobustResiduals}}) used for the per-sample summary
 of positive and negative outliers. Only used if the assay
 \code{"robustPearson"} is present.}
+
+\item{x}{a \code{DESeqOutliers} object, as returned by \code{detectOutliers}}
+
+\item{n}{for the \code{print} method, the number of samples to show for each
+of Cook's distance and the robust residuals (the samples with the most rows with outliers)}
+
+\item{...}{not used}
 }
 \value{
-a list with elements:
+an object of class \code{DESeqOutliers}, which is a list with elements
+(printing it gives a summary, with the samples with the most outliers and their
+covariates in the design):
 \itemize{
 \item \code{cooksCutoff}: the threshold used
 \item \code{nOutlierRows}: number of rows with an outlier
@@ -38,6 +50,16 @@ which samples are not eligible, e.g. with numeric covariates, where no
 sample is in a group with 3 or more replicates, and so \code{nOutlierRows} is zero
 and \code{\link{results}} does not set p-values to \code{NA}
 }
+\itemize{
+\item \code{outlierLargePerSample}, \code{outlierDropoutPerSample}: for each
+eligible sample, the split of \code{outlierPerSample} into rows in which the count
+is above (large count) or below (drop-out) the fitted value
+\item \code{perSample}: a data frame with one row per sample, with the variables
+of the design, \code{cooksTotal}, \code{cooksLarge} and \code{cooksDropout}
+(\code{NA} for samples which are not eligible), and, if
+\code{\link{addRobustResiduals}} has been run, \code{robustTotal},
+\code{robustLarge} and \code{robustDropout}
+}
 If \code{\link{addRobustResiduals}} has been run, the list also contains
 \itemize{
 \item \code{robustCutoff}: the threshold used on the robust Pearson residuals
@@ -47,6 +69,9 @@ sample, the number of rows with a robust Pearson residual above
 (count too small)
 \item \code{robustFractionPositive}, \code{robustFractionNegative}: the
 same, as a fraction of the rows with a residual (not \code{NA}) in that sample
+\item \code{nRobustOutlierRows}, \code{nRobustTestedRows}: the number of rows
+with a robust residual beyond \code{robustCutoff} in any sample, and the number
+of rows with a residual
 }
 If Cook's distances were not calculated, or there are no samples or degrees
 of freedom for which to calculate them, \code{nOutlierRows} is zero.
