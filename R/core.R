@@ -441,14 +441,10 @@ DESeq <- function(object, test=c("Wald","LRT"),
   # warn if there are many rows with outliers
   outliers <- detectOutliers(object)
   if (outliers$nOutlierRows > warnOutliers) {
-    topMsg <- if (!is.na(outliers$topSample)) {
-      paste0("\n  Sample '", outliers$topSample, "' has the largest number of outlier rows (",
-             outliers$outlierPerSample[outliers$topSample], ").")
-    } else ""
     warning(paste0("the software is identifying the data as having many outliers.
   This dataset has ", outliers$nOutlierRows, " rows (", round(100 * outliers$fracOutlierRows, 1),
   "%) with large Cook's distance
-  (more than DESeq argument 'warnOutliers' = ", warnOutliers, ", see vignette for definition).", topMsg, "
+  (more than DESeq argument 'warnOutliers' = ", warnOutliers, ", see vignette for definition).
   You need to either identify issues with particular samples
   (see the 'note on many outliers' in the vignette), or switch
   to a different statistical model that is more robust to outliers.
@@ -480,7 +476,7 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' all genes have beta ~ N(0,betaSD)). If less than 1, exactly
 #' \code{round(deFrac * n)} genes are chosen to have non-zero betas, and
 #' the remaining genes have a beta of zero.
-#' @param batch \code{NULL} (the default) or \code{FALSE} for no batch variable,
+#' @param batchEffect \code{NULL} (the default) or \code{FALSE} for no batch variable,
 #' \code{TRUE} to add a continuous batch variable using the default parameters below,
 #' or a named list overriding any of these parameters.
 #' The batch variable is added to \code{colData(dds)$batch}, and is associated
@@ -490,12 +486,14 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' a mean which differs by \code{shift} between the two conditions.
 #' It affects the expected counts of a fraction of the genes:
 #' \itemize{
-#' \item \code{geneFrac} (default 0.5): the fraction of genes affected by batch.
-#' Exactly \code{round(geneFrac * n)} genes are chosen.
-#' \item \code{effectSD} (default 0.5): the standard deviation of the log2 fold
+#' \item \code{geneFrac} (default 0.8): the fraction of genes affected by batch.
+#' Exactly \code{round(geneFrac * n)} genes are chosen, independently of which
+#' genes are differentially expressed, so some differentially expressed genes
+#' are not affected by batch, and some non-differentially expressed genes are.
+#' \item \code{effectSD} (default 0.25): the standard deviation of the log2 fold
 #' change of the expected count per unit of the batch variable, for the
 #' affected genes (these are normally distributed with mean zero).
-#' \item \code{shift} (default 1.5): the difference in the mean of the batch
+#' \item \code{shift} (default 1): the difference in the mean of the batch
 #' variable between the two conditions.
 #' }
 #' The effects of batch are applied to the expected counts, before outliers are added.
@@ -530,7 +528,7 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' @return a \code{\link{DESeqDataSet}} with true dispersion,
 #' intercept and beta values in the metadata columns.  Note that the true
 #' betas are provided on the log2 scale.
-#' If a \code{batch} is requested, \code{colData(dds)$batch} contains the batch
+#' If a \code{batchEffect} is requested, \code{colData(dds)$batch} contains the batch
 #' variable and the metadata column \code{trueBatchBeta} contains the log2 fold
 #' change per unit of batch for each gene.
 #' If \code{outliers} are requested, then
@@ -551,15 +549,15 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' dds <- DESeq(dds, quiet=TRUE)
 #' detectOutliers(dds)
 #'
-#' dds <- makeExampleDESeqDataSet(m=20, betaSD=1, deFrac=0.1, batch=TRUE)
+#' dds <- makeExampleDESeqDataSet(m=20, betaSD=1, deFrac=0.1, batchEffect=TRUE)
 #' dds$batch
 #'
 #' @export
 makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interceptSD=2,
                                     dispMeanRel=function(x) 4/x + .1,sizeFactors=rep(1,m),
-                                    outliers=NULL, deFrac=1, batch=NULL) {
+                                    outliers=NULL, deFrac=1, batchEffect=NULL) {
   outlierParams <- checkOutlierParams(outliers)
-  batchParams <- checkBatchParams(batch)
+  batchParams <- checkBatchParams(batchEffect)
   stopifnot(is.numeric(deFrac) && length(deFrac) == 1 && deFrac >= 0 && deFrac <= 1)
   beta <- cbind(rnorm(n,interceptMean,interceptSD),rnorm(n,0,betaSD))
   if (deFrac < 1) {
@@ -643,27 +641,27 @@ makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interce
 
 # the default parameters for a batch variable in makeExampleDESeqDataSet()
 defaultBatchParams <- function() {
-  list(geneFrac=0.5, effectSD=0.5, shift=1.5)
+  list(geneFrac=0.8, effectSD=0.25, shift=1)
 }
 
-# check the 'batch' argument of makeExampleDESeqDataSet(),
+# check the 'batchEffect' argument of makeExampleDESeqDataSet(),
 # returning NULL (no batch) or a complete list of parameters
-checkBatchParams <- function(batch) {
-  if (is.null(batch) || identical(batch, FALSE)) return(NULL)
+checkBatchParams <- function(batchEffect) {
+  if (is.null(batchEffect) || identical(batchEffect, FALSE)) return(NULL)
   params <- defaultBatchParams()
-  if (isTRUE(batch)) return(params)
-  if (!is.list(batch) || (length(batch) > 0 && is.null(names(batch)))) {
-    stop("'batch' should be NULL, TRUE or FALSE, or a named list")
+  if (isTRUE(batchEffect)) return(params)
+  if (!is.list(batchEffect) || (length(batchEffect) > 0 && is.null(names(batchEffect)))) {
+    stop("'batchEffect' should be NULL, TRUE or FALSE, or a named list")
   }
-  unknown <- setdiff(names(batch), names(params))
+  unknown <- setdiff(names(batchEffect), names(params))
   if (length(unknown) > 0) {
-    stop("unknown elements of 'batch': ", paste(unknown, collapse=", "),
+    stop("unknown elements of 'batchEffect': ", paste(unknown, collapse=", "),
          ". Allowed: ", paste(names(params), collapse=", "))
   }
-  params[names(batch)] <- batch
+  params[names(batchEffect)] <- batchEffect
   ok <- vapply(params, function(x) is.numeric(x) && length(x) == 1 && is.finite(x), logical(1))
   if (!all(ok)) {
-    stop("elements of 'batch' should be single finite numbers: ",
+    stop("elements of 'batchEffect' should be single finite numbers: ",
          paste(names(params)[!ok], collapse=", "))
   }
   stopifnot(params$geneFrac >= 0 && params$geneFrac <= 1,
@@ -2320,10 +2318,6 @@ nbinomLRT <- function(object, full=design(object), reduced,
 #' (in a group with 3 or more replicates)
 #' \item \code{outlierPerSample}: for each eligible sample, the number of
 #' rows in which it has Cook's distance above the cutoff
-#' \item \code{topSample}: name of the sample with the most outlier rows
-#' (\code{NA} if none)
-#' \item \code{topSampleFrac}: fraction of the outlier rows
-#' which involve \code{topSample}
 #' }
 #' If Cook's distances were not calculated, or there are no samples or degrees
 #' of freedom for which to calculate them, \code{nOutlierRows} is zero.
@@ -2344,7 +2338,7 @@ detectOutliers <- function(object, cooksCutoff) {
   nTested <- sum(tested)
   empty <- list(cooksCutoff=NA_real_, nOutlierRows=0L, nTestedRows=nTested,
                 fracOutlierRows=0, samplesEligible=rep(FALSE, ncol(object)),
-                outlierPerSample=integer(0), topSample=NA_character_, topSampleFrac=NA_real_)
+                outlierPerSample=integer(0))
   dmm <- attr(object, "dispModelMatrix")
   if (is.null(dmm) || !("cooks" %in% assayNames(object))) return(empty)
   m <- nrow(dmm)
@@ -2365,15 +2359,12 @@ detectOutliers <- function(object, cooksCutoff) {
   nOut <- sum(outlierRow)
   perSample <- colSums(isOut[outlierRow, , drop=FALSE])
   perSample <- setNames(as.integer(perSample), colnames(cooks))
-  topSample <- if (nOut > 0) names(perSample)[which.max(perSample)] else NA_character_
   list(cooksCutoff=cooksCutoff,
        nOutlierRows=as.integer(nOut),
        nTestedRows=nTested,
        fracOutlierRows=if (nTested > 0) nOut / nTested else 0,
        samplesEligible=eligible,
-       outlierPerSample=perSample,
-       topSample=topSample,
-       topSampleFrac=if (nOut > 0) max(perSample) / nOut else NA_real_)
+       outlierPerSample=perSample)
 }
 
 

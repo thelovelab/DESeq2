@@ -14,7 +14,7 @@ makeExampleDESeqDataSet(
   sizeFactors = rep(1, m),
   outliers = NULL,
   deFrac = 1,
-  batch = NULL
+  batchEffect = NULL
 )
 }
 \arguments{
@@ -67,7 +67,7 @@ all genes have beta ~ N(0,betaSD)). If less than 1, exactly
 \code{round(deFrac * n)} genes are chosen to have non-zero betas, and
 the remaining genes have a beta of zero.}
 
-\item{batch}{\code{NULL} (the default) or \code{FALSE} for no batch variable,
+\item{batchEffect}{\code{NULL} (the default) or \code{FALSE} for no batch variable,
 \code{TRUE} to add a continuous batch variable using the default parameters below,
 or a named list overriding any of these parameters.
 The batch variable is added to \code{colData(dds)$batch}, and is associated
@@ -77,12 +77,14 @@ It has a standard deviation of one within each condition, and
 a mean which differs by \code{shift} between the two conditions.
 It affects the expected counts of a fraction of the genes:
 \itemize{
-\item \code{geneFrac} (default 0.5): the fraction of genes affected by batch.
-Exactly \code{round(geneFrac * n)} genes are chosen.
-\item \code{effectSD} (default 0.5): the standard deviation of the log2 fold
+\item \code{geneFrac} (default 0.8): the fraction of genes affected by batch.
+Exactly \code{round(geneFrac * n)} genes are chosen, independently of which
+genes are differentially expressed, so some differentially expressed genes
+are not affected by batch, and some non-differentially expressed genes are.
+\item \code{effectSD} (default 0.25): the standard deviation of the log2 fold
 change of the expected count per unit of the batch variable, for the
 affected genes (these are normally distributed with mean zero).
-\item \code{shift} (default 1.5): the difference in the mean of the batch
+\item \code{shift} (default 1): the difference in the mean of the batch
 variable between the two conditions.
 }
 The effects of batch are applied to the expected counts, before outliers are added.}
@@ -91,7 +93,7 @@ The effects of batch are applied to the expected counts, before outliers are add
 a \code{\link{DESeqDataSet}} with true dispersion,
 intercept and beta values in the metadata columns.  Note that the true
 betas are provided on the log2 scale.
-If a \code{batch} is requested, \code{colData(dds)$batch} contains the batch
+If a \code{batchEffect} is requested, \code{colData(dds)$batch} contains the batch
 variable and the metadata column \code{trueBatchBeta} contains the log2 fold
 change per unit of batch for each gene.
 If \code{outliers} are requested, then
@@ -117,7 +119,7 @@ dds <- makeExampleDESeqDataSet(outliers=TRUE)
 dds <- DESeq(dds, quiet=TRUE)
 detectOutliers(dds)
 
-dds <- makeExampleDESeqDataSet(m=20, betaSD=1, deFrac=0.1, batch=TRUE)
+dds <- makeExampleDESeqDataSet(m=20, betaSD=1, deFrac=0.1, batchEffect=TRUE)
 dds$batch
 
 }

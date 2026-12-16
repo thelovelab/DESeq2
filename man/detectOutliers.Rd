@@ -26,10 +26,6 @@ a list with elements:
 (in a group with 3 or more replicates)
 \item \code{outlierPerSample}: for each eligible sample, the number of
 rows in which it has Cook's distance above the cutoff
-\item \code{topSample}: name of the sample with the most outlier rows
-(\code{NA} if none)
-\item \code{topSampleFrac}: fraction of the outlier rows
-which involve \code{topSample}
 }
 If Cook's distances were not calculated, or there are no samples or degrees
 of freedom for which to calculate them, \code{nOutlierRows} is zero.
