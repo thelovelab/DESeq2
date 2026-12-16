@@ -197,7 +197,11 @@
 #' \code{DESeq} will give a warning suggesting
 #' to look for problematic samples or to use a model more robust
 #' to outliers. Set to \code{Inf} to never give this warning
-#' (default is 20)
+#' (default is 20). If no sample is in a group with 3 or more replicates
+#' (e.g. with numeric covariates in the design), p-values are not set to \code{NA}
+#' for outliers, and \code{DESeq} instead gives a message
+#' (unless \code{quiet=TRUE}) if more than this number of rows have a large
+#' Cook's distance in any sample, pointing to \code{\link{addRobustResiduals}}
 #' @param minmu lower bound on the estimated count for fitting gene-wise dispersion
 #' and for use with \code{nbinomWaldTest} and \code{nbinomLRT}.
 #' If \code{fitType="glmGamPoi"}, then 1e-6 will be used
@@ -449,6 +453,18 @@ DESeq <- function(object, test=c("Wald","LRT"),
   (see the 'note on many outliers' in the vignette), or switch
   to a different statistical model that is more robust to outliers.
   See ?detectOutliers for details."), call.=FALSE)
+  }
+  # no sample is eligible for outlier flagging (e.g. numeric covariates in the
+  # design), so results() will not set p-values to NA: say so if there are
+  # many rows with large Cook's distance
+  if (!quiet && is.finite(warnOutliers) && !any(outliers$samplesEligible) &&
+      outliers$nLargeCooksRows > warnOutliers) {
+    message("-- note: ", outliers$nLargeCooksRows, " rows (",
+            round(100 * outliers$fracLargeCooksRows, 1), "%) have a large Cook's distance
+   (more than 'warnOutliers' = ", warnOutliers, "). As no sample shares its design row with 2 others
+   (e.g. numeric covariates in the design), results() does not set p-values to NA
+   for count outliers. To look at outliers in this dataset, see ?addRobustResiduals,
+   then ?detectOutliers and ?plotOutlierGene")
   }
 
   # stash the package version (again, also in construction)
@@ -2289,6 +2305,25 @@ nbinomLRT <- function(object, full=design(object), reduced,
 }
 
 
+# the dispersion used for the scale of robust residuals: the median of the
+# gene-wise dispersion estimates (dispGeneEst) over the non-zero genes with
+# baseMean above the median. this approximates the dispersion of a typical gene
+# at high counts. the fitted trend (and its asymptDisp coefficient) is not used,
+# as it is a mean over genes and so is inflated by genes with outliers.
+# zero if gene-wise dispersions have not been estimated.
+asymptoticDispersion <- function(object) {
+  gene <- mcols(object)$dispGeneEst
+  bm <- mcols(object)$baseMean
+  if (is.null(gene) || is.null(bm)) return(0)
+  ok <- !is.na(gene) & !is.na(bm) & bm > 0
+  if (!is.null(mcols(object)$allZero)) ok <- ok & !mcols(object)$allZero
+  if (!any(ok)) return(0)
+  ok <- ok & bm >= median(bm[ok])
+  alpha0 <- unname(median(gene[ok]))
+  stopifnot(length(alpha0) == 1, is.finite(alpha0))
+  alpha0
+}
+
 #' Robust Pearson residuals for detecting count outliers
 #'
 #' Adds assays with robust Pearson residuals of the log counts, which are
@@ -2306,18 +2341,22 @@ nbinomLRT <- function(object, full=design(object), reduced,
 #' log2 count, \eqn{\sqrt{1/\mu + \alpha_0}/\log(2)}{sqrt(1/mu + alpha0)/log(2)}, where
 #' \eqn{\mu}{mu} is the fitted normalized count of the sample (the back-transformed
 #' M-estimator fit, so the scale varies by sample) and
-#' \eqn{\alpha_0}{alpha0} is the asymptotic dispersion of the fitted
-#' dispersion trend (the coefficient \code{asymptDisp} of the parametric fit;
-#' for other fit types the trend evaluated at the 95th percentile of the
-#' \code{baseMean}).
-#' The gene-wise dispersion is not used as it is inflated by outliers.
+#' \eqn{\alpha_0}{alpha0} is a single dispersion for all genes: the median of the
+#' gene-wise dispersion estimates (\code{dispGeneEst} in \code{mcols}) over the genes
+#' with \code{baseMean} above the median, i.e. the dispersion of a typical gene
+#' at high counts. The fitted dispersion trend, including its
+#' \code{asymptDisp} coefficient, is deliberately not used for this purpose: the trend
+#' is a mean over genes, which is inflated by genes with outliers (e.g. about
+#' 0.2 to 0.3 instead of 0.1 in simulations with outliers in 15 to 30\% of genes),
+#' while the median is not, as long as less than half of the genes have outliers.
+#' The gene-wise dispersion of the gene itself is not used as it is inflated by its outliers.
 #' Residuals are \code{NA} for rows with all zero counts, and where the fitted
 #' normalized count is below \code{minCount}, as the log of small counts is
 #' discrete and the asymptotic dispersion underestimates the variance at low counts.
 #'
 #' @param object a DESeqDataSet object which has already been processed by
 #' either DESeq, nbinomWaldTest or nbinomLRT (size factors or normalization
-#' factors, the dispersion trend and the design matrix are needed). There must be
+#' factors, the gene-wise dispersion estimates and the design matrix are needed). There must be
 #' more samples than design parameters.
 #' @param minCount the minimum fitted normalized count (back-transformed from
 #' the log2 scale) for a residual to be reported
@@ -2349,19 +2388,10 @@ addRobustResiduals <- function(object, minCount=5, k=1.345) {
   if (is.null(dmm)) {
     stop("design matrix not found: DESeq, nbinomWaldTest or nbinomLRT should be run first")
   }
-  disp <- dispersionFunction(object)
-  if (!is.function(disp)) {
-    stop("dispersion trend not found: DESeq should be run first")
+  if (is.null(mcols(object)$dispGeneEst)) {
+    stop("gene-wise dispersions not found: DESeq should be run first")
   }
-  alpha0 <- attr(disp, "coefficients")["asymptDisp"]
-  if (length(alpha0) != 1 || is.na(alpha0)) {
-    # no asymptotic dispersion: evaluate the trend at a high, observed mean
-    bm <- mcols(object)$baseMean
-    bm <- bm[!is.na(bm) & bm > 0]
-    alpha0 <- unname(disp(quantile(bm, .95)))
-  }
-  alpha0 <- unname(alpha0)
-  stopifnot(length(alpha0) == 1, is.finite(alpha0))
+  alpha0 <- asymptoticDispersion(object)
   if (nrow(dmm) <= ncol(dmm)) {
     stop("the number of samples must be larger than the number of design parameters")
   }
@@ -2417,6 +2447,12 @@ addRobustResiduals <- function(object, minCount=5, k=1.345) {
 #' (in a group with 3 or more replicates)
 #' \item \code{outlierPerSample}: for each eligible sample, the number of
 #' rows in which it has Cook's distance above the cutoff
+#' \item \code{nLargeCooksRows}, \code{fracLargeCooksRows}: the number (and fraction
+#' of \code{nTestedRows}) of rows in which any sample, eligible or not, has Cook's
+#' distance above the cutoff. This differs from \code{nOutlierRows} for designs in
+#' which samples are not eligible, e.g. with numeric covariates, where no
+#' sample is in a group with 3 or more replicates, and so \code{nOutlierRows} is zero
+#' and \code{\link{results}} does not set p-values to \code{NA}
 #' }
 #' If \code{\link{addRobustResiduals}} has been run, the list also contains
 #' \itemize{
@@ -2469,7 +2505,8 @@ detectOutliersCooks <- function(object, cooksCutoff) {
   nTested <- sum(tested)
   empty <- list(cooksCutoff=NA_real_, nOutlierRows=0L, nTestedRows=nTested,
                 fracOutlierRows=0, samplesEligible=rep(FALSE, ncol(object)),
-                outlierPerSample=integer(0))
+                outlierPerSample=integer(0),
+                nLargeCooksRows=0L, fracLargeCooksRows=0)
   dmm <- attr(object, "dispModelMatrix")
   if (is.null(dmm) || !("cooks" %in% assayNames(object))) return(empty)
   m <- nrow(dmm)
@@ -2483,8 +2520,14 @@ detectOutliersCooks <- function(object, cooksCutoff) {
   }
   stopifnot(is.numeric(cooksCutoff) && length(cooksCutoff) == 1)
   empty$cooksCutoff <- cooksCutoff
+  # rows with a large Cook's distance in any sample, whether or not the
+  # sample is eligible (this is not what results() uses to set p-values to NA)
+  allCooks <- assays(object)[["cooks"]]
+  nLarge <- sum(rowSums(!is.na(allCooks) & allCooks > cooksCutoff) > 0)
+  empty$nLargeCooksRows <- as.integer(nLarge)
+  empty$fracLargeCooksRows <- if (nTested > 0) nLarge / nTested else 0
   if (!any(eligible)) return(empty)
-  cooks <- assays(object)[["cooks"]][, eligible, drop=FALSE]
+  cooks <- allCooks[, eligible, drop=FALSE]
   isOut <- !is.na(cooks) & cooks > cooksCutoff
   outlierRow <- rowSums(isOut) > 0
   nOut <- sum(outlierRow)
@@ -2495,7 +2538,9 @@ detectOutliersCooks <- function(object, cooksCutoff) {
        nTestedRows=nTested,
        fracOutlierRows=if (nTested > 0) nOut / nTested else 0,
        samplesEligible=eligible,
-       outlierPerSample=perSample)
+       outlierPerSample=perSample,
+       nLargeCooksRows=empty$nLargeCooksRows,
+       fracLargeCooksRows=empty$fracLargeCooksRows)
 }
 
 

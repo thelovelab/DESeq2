@@ -499,13 +499,13 @@ uses a robust estimate of the center of the log counts within each
 condition: a Huber M-estimator of location, computed on
 $\log_2(\text{normalized count} + 1)$. Points are down-weighted in proportion
 to their distance from the center beyond a threshold, so a few outliers have
-little influence. For the scale, it uses the larger of the median absolute
-deviation (MAD) within the group, and the scale expected for a negative
-binomial count, which on the log2 scale is approximately
-$\sqrt{1/\mu + \alpha} / \log(2)$. Here $\mu$ is the median normalized count
-of the group and $\alpha$ is the dispersion trend evaluated at $\mu$ (the
-dispersion estimate for the gene and its `baseMean` are both inflated by
-outliers). This guards against a too small MAD in groups with few samples. Counts more than
+little influence. For the scale, it uses the standard deviation expected
+for a negative binomial count, which on the log2 scale is approximately
+$\sqrt{1/\mu + \alpha_0} / \log(2)$. Here $\mu$ is the fitted normalized
+count of the group and $\alpha_0$ is a single dispersion for all genes, the
+median of the gene-wise dispersion estimates over genes with high `baseMean`
+(the dispersion estimate for the gene itself is inflated by its outliers). The same fit and scale are used for all genes by
+*addRobustResiduals*, described below. Counts more than
 `k=3` scale units from the center are flagged and labeled with their
 deviation in log2 units, so both positive and negative outliers are shown,
 unlike Cook's distance. See `?plotOutlierGene`.
@@ -573,8 +573,10 @@ design with factors is the center within each group of samples, as in
 *plotOutlierGene*, and which also allows numeric covariates such as factors
 from RUVSeq), and `robustPearson`, the difference
 of the two divided by an approximate standard deviation
-$\sqrt{1/\mu + \alpha_0}/\log(2)$. Here $\alpha_0$ is the asymptotic
-dispersion of the dispersion trend, and $\mu$ the fitted normalized count.
+$\sqrt{1/\mu + \alpha_0}/\log(2)$. Here $\alpha_0$ is the median of the
+gene-wise dispersion estimates for genes with `baseMean` above the median, and
+$\mu$ the fitted normalized count. We do not use the fitted dispersion trend
+for $\alpha_0$, as it is a mean over genes and is inflated by genes with outliers.
 Residuals are `NA` where the fitted normalized count is below `minCount=5`,
 where the log of the counts is discrete and noisy.
 
@@ -667,7 +669,12 @@ unmodeled structure such as batch.
 
 If outliers are limited to a few genes, the default behavior of *results*
 is sufficient: the *p* values for those genes are set to `NA`, which
-can be turned off by `results(dds, cooksCutoff=FALSE)`. If *detectOutliers*
+can be turned off by `results(dds, cooksCutoff=FALSE)`. (This only applies
+to samples in a group of 3 or more replicates. With numeric covariates in
+the design, e.g. factors from RUVSeq, no sample is in such a group, *p* values
+are not set to `NA`, and *DESeq* gives a message if many rows have a large
+Cook's distance. The robust residuals above can be used instead, as
+*addRobustResiduals* allows numeric covariates.) If *detectOutliers*
 shows that a single sample has far more outliers than the others, and
 the plots above show that it differs from the other samples across many
 genes, then it may be worthwhile to investigate that sample or to

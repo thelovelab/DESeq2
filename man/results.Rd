@@ -107,7 +107,9 @@ set to NA. The default cutoff is the .99 quantile of the F(p, m-p) distribution,
 where p is the number of coefficients being fitted and m is the number of samples.
 Set to \code{Inf} or \code{FALSE} to disable the resetting of p-values to NA.
 Note: this test excludes the Cook's distance of samples belonging to experimental
-groups with only 2 samples.}
+groups with only 2 samples. If no samples belong to groups with 3 or more
+samples (e.g. with numeric covariates in the design), p-values are not set to NA
+for outliers; see \code{\link{detectOutliers}} and \code{\link{addRobustResiduals}}.}
 
 \item{independentFiltering}{logical, whether independent filtering should be
 applied automatically}

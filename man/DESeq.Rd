@@ -81,7 +81,11 @@ an outlier count (large Cook's distance, see \code{\link{detectOutliers}}),
 \code{DESeq} will give a warning suggesting
 to look for problematic samples or to use a model more robust
 to outliers. Set to \code{Inf} to never give this warning
-(default is 20)}
+(default is 20). If no sample is in a group with 3 or more replicates
+(e.g. with numeric covariates in the design), p-values are not set to \code{NA}
+for outliers, and \code{DESeq} instead gives a message
+(unless \code{quiet=TRUE}) if more than this number of rows have a large
+Cook's distance in any sample, pointing to \code{\link{addRobustResiduals}}}
 
 \item{minmu}{lower bound on the estimated count for fitting gene-wise dispersion
 and for use with \code{nbinomWaldTest} and \code{nbinomLRT}.

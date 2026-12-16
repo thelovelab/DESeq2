@@ -1942,12 +1942,17 @@ dataset after running *DESeq*: the number of rows with an outlier, and
 for each sample the number of rows in which it has a large Cook's
 distance.
 
-Note that with continuous variables in the design, outlier detection
-is not automatically performed, as our 
-current methods involve a robust estimation of within-group variance
-which does not extend easily to continuous covariates. However, users
-can examine the Cook's distances in `assays(dds)[["cooks"]]`, in
-order to perform manual visualization and filtering if necessary.
+Note that the flagging of outliers by *results* only considers samples
+belonging to a group of 3 or more replicates (samples with an identical
+row in the design matrix), as it is difficult to judge which sample is an
+outlier with fewer replicates. With continuous variables in the design, e.g.
+factors of unwanted variation, no sample belongs to such a group, so
+*results* does not set *p* values to `NA` for outliers. The Cook's distances
+are still calculated and can be examined in `assays(dds)[["cooks"]]`, and
+*DESeq* will give a message if many rows have a large Cook's distance. The
+function *addRobustResiduals* computes robust residuals for designs with
+continuous variables, which *detectOutliers* then summarizes per sample; see
+the vignette on technical artifacts.
 
 **Note on many outliers:** if more than 20 rows have an outlier count,
 i.e. a Cook's distance above the cutoff described above, *DESeq*

@@ -31,6 +31,12 @@ a list with elements:
 (in a group with 3 or more replicates)
 \item \code{outlierPerSample}: for each eligible sample, the number of
 rows in which it has Cook's distance above the cutoff
+\item \code{nLargeCooksRows}, \code{fracLargeCooksRows}: the number (and fraction
+of \code{nTestedRows}) of rows in which any sample, eligible or not, has Cook's
+distance above the cutoff. This differs from \code{nOutlierRows} for designs in
+which samples are not eligible, e.g. with numeric covariates, where no
+sample is in a group with 3 or more replicates, and so \code{nOutlierRows} is zero
+and \code{\link{results}} does not set p-values to \code{NA}
 }
 If \code{\link{addRobustResiduals}} has been run, the list also contains
 \itemize{

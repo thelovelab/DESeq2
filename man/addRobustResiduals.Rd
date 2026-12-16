@@ -9,7 +9,7 @@ addRobustResiduals(object, minCount = 5, k = 1.345)
 \arguments{
 \item{object}{a DESeqDataSet object which has already been processed by
 either DESeq, nbinomWaldTest or nbinomLRT (size factors or normalization
-factors, the dispersion trend and the design matrix are needed). There must be
+factors, the gene-wise dispersion estimates and the design matrix are needed). There must be
 more samples than design parameters.}
 
 \item{minCount}{the minimum fitted normalized count (back-transformed from
@@ -39,11 +39,15 @@ The residual is divided by an approximate standard deviation of the
 log2 count, \eqn{\sqrt{1/\mu + \alpha_0}/\log(2)}{sqrt(1/mu + alpha0)/log(2)}, where
 \eqn{\mu}{mu} is the fitted normalized count of the sample (the back-transformed
 M-estimator fit, so the scale varies by sample) and
-\eqn{\alpha_0}{alpha0} is the asymptotic dispersion of the fitted
-dispersion trend (the coefficient \code{asymptDisp} of the parametric fit;
-for other fit types the trend evaluated at the 95th percentile of the
-\code{baseMean}).
-The gene-wise dispersion is not used as it is inflated by outliers.
+\eqn{\alpha_0}{alpha0} is a single dispersion for all genes: the median of the
+gene-wise dispersion estimates (\code{dispGeneEst} in \code{mcols}) over the genes
+with \code{baseMean} above the median, i.e. the dispersion of a typical gene
+at high counts. The fitted dispersion trend, including its
+\code{asymptDisp} coefficient, is deliberately not used for this purpose: the trend
+is a mean over genes, which is inflated by genes with outliers (e.g. about
+0.2 to 0.3 instead of 0.1 in simulations with outliers in 15 to 30\% of genes),
+while the median is not, as long as less than half of the genes have outliers.
+The gene-wise dispersion of the gene itself is not used as it is inflated by its outliers.
 Residuals are \code{NA} for rows with all zero counts, and where the fitted
 normalized count is below \code{minCount}, as the log of small counts is
 discrete and the asymptotic dispersion underestimates the variance at low counts.

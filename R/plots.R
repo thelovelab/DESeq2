@@ -464,17 +464,17 @@ plotSparsity <- function(x, normalized=TRUE, ...) {
 #' \code{\link{detectOutliers}}. The fitted values of the model are not used
 #' for this purpose as an outlier pulls the fit towards itself.
 #' Instead, the center of each group is a Huber M-estimator of location,
-#' computed on the log2 of the normalized counts plus one.
-#' The scale is the larger of the median absolute deviation (MAD) of the
-#' group, and the scale expected for a negative binomial count, which on the log2
-#' scale is approximately \eqn{\sqrt{1/\mu + \alpha} / \log(2)}{sqrt(1/mu + alpha)/log(2)},
-#' where \eqn{\mu}{mu} is the median of the normalized counts of the group
-#' and \eqn{\alpha}{alpha} is the dispersion trend (see
-#' \code{\link{dispersionFunction}}) evaluated at that median. The trend
-#' is used instead of the dispersion estimate of the gene, which is inflated by
-#' outliers, and it is evaluated at the median instead of the mean (the
-#' \code{baseMean}) which can be strongly affected by outliers as well.
-#' If dispersions have not been estimated, only the first term is used.
+#' computed on the log2 of the normalized counts plus one, as in
+#' \code{\link{addRobustResiduals}}.
+#' The scale is the approximate standard deviation of a negative binomial count
+#' on the log2 scale, \eqn{\sqrt{1/\mu + \alpha_0} / \log(2)}{sqrt(1/mu + alpha0)/log(2)},
+#' where \eqn{\mu}{mu} is the fitted normalized count of the group and
+#' \eqn{\alpha_0}{alpha0} is a single dispersion for all genes: the median of the
+#' gene-wise dispersion estimates over the genes with \code{baseMean} above the median
+#' (not the fitted dispersion trend, which is inflated by genes with outliers;
+#' see \code{\link{addRobustResiduals}}). The dispersion estimate of the
+#' gene itself is not used, as it is inflated by its outliers.
+#' If dispersions have not been estimated, \eqn{\alpha_0}{alpha0} is taken to be zero.
 #' A count is flagged as an outlier if it is more than \code{k} scale units
 #' from the center of its group. The plot shows the center, a band of
 #' \code{k} scale units around it, and labels the deviation of each outlier in
@@ -534,21 +534,11 @@ plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=
   }
   nc <- counts(object, normalized=TRUE)[geneIdx,]
   y <- log2(nc + 1)
-  # the dispersion trend is not inflated by outliers in this gene, and it is
-  # evaluated at the median, which is robust to outliers (unlike the baseMean)
-  dispFun <- function(mu) {
-    tryCatch(dispersionFunction(object)(mu), error=function(e) 0)
-  }
-  center <- scale <- numeric(length(y))
-  for (lvl in levels(group)) {
-    i <- which(group == lvl)
-    mu <- max(median(nc[i]), 1e-8)
-    alpha <- dispFun(mu)
-    if (length(alpha) != 1 || is.na(alpha)) alpha <- 0
-    floor <- sqrt(1/mu + alpha) / log(2)
-    scale[i] <- max(mad(y[i]), floor)
-    center[i] <- huberLocation(y[i], scale[i][1])
-  }
+  # the same robust fit and scale as addRobustResiduals(), with the groups
+  # in place of the design matrix
+  fit <- huberRegression(rbind(y), model.matrix(~ 0 + group), asymptoticDispersion(object))
+  center <- fit$fitted[1,]
+  scale <- fit$scale[1,]
   df <- data.frame(sample=colnames(object), group=group, normalizedCount=nc, y=y,
                    center=center, scale=scale, deviation=y - center,
                    outlier=abs(y - center) > k * scale,

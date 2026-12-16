@@ -438,3 +438,48 @@ test_that("modelMatrixGroups is numeric, tolerant to floating point error, and o
   f <- factor(c("b","a","b","c","a","b"))
   expect_equal(as.integer(modelMatrixGroups(model.matrix(~ f))), c(1, 2, 1, 3, 2, 1))
 })
+
+test_that("the dispersion for robust residuals is the median gene-wise estimate for high count genes", {
+  set.seed(36)
+  dds <- makeExampleDESeqDataSet(n=1000, m=30, interceptMean=7, interceptSD=1.5,
+                                 outliers=list(geneFrac=.3))
+  dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+  bm <- mcols(dds)$baseMean
+  expect_equal(asymptoticDispersion(dds),
+               median(mcols(dds)$dispGeneEst[bm >= median(bm)]))
+  # not inflated by genes with outliers, unlike the mean of the trend
+  expect_lt(asymptoticDispersion(dds), .2)
+  expect_equal(asymptoticDispersion(makeExampleDESeqDataSet(n=10, m=6)), 0)
+  expect_error(addRobustResiduals(estimateSizeFactors(makeExampleDESeqDataSet(n=10, m=6))), "not found")
+})
+
+test_that("DESeq gives a message for many large Cook's distances when no sample is eligible", {
+  set.seed(7)
+  mk <- function(frac, numeric=TRUE) {
+    dds <- makeExampleDESeqDataSet(n=1000, m=20, interceptMean=8, outliers=list(geneFrac=frac))
+    if (numeric) {
+      dds$ruv <- rnorm(20)
+      design(dds) <- ~ ruv + condition
+    }
+    dds
+  }
+  hasNote <- function(expr) any(grepl("addRobustResiduals", testthat::capture_messages(suppressWarnings(expr))))
+  many <- mk(.5)
+  expect_true(hasNote(DESeq(many, warnOutliers=20)))
+  expect_false(hasNote(DESeq(many, warnOutliers=20, quiet=TRUE)))
+  expect_false(hasNote(DESeq(many, warnOutliers=Inf)))
+  expect_false(hasNote(DESeq(mk(0), warnOutliers=20)))
+  # block design: Cook's flagging is used, no message
+  expect_false(hasNote(DESeq(mk(.5, numeric=FALSE), warnOutliers=20)))
+  ddsMany <- suppressWarnings(DESeq(many, quiet=TRUE))
+  out <- detectOutliers(ddsMany)
+  expect_equal(out$nOutlierRows, 0)
+  expect_false(any(out$samplesEligible))
+  expect_gt(out$nLargeCooksRows, 20)
+  expect_equal(out$fracLargeCooksRows, out$nLargeCooksRows / out$nTestedRows)
+  # p-values are not set to NA for outliers
+  res <- results(ddsMany)
+  expect_false(any(is.na(res$pvalue) & !is.na(res$log2FoldChange)))
+  o2 <- detectOutliers(suppressWarnings(DESeq(mk(.5, numeric=FALSE), quiet=TRUE)))
+  expect_gte(o2$nLargeCooksRows, o2$nOutlierRows)
+})
