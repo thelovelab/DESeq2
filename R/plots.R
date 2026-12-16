@@ -466,9 +466,14 @@ plotSparsity <- function(x, normalized=TRUE, ...) {
 #' right at the top of the plot. The fraction of genes to the right of the
 #' dashed line, the cutoff (see \code{\link{detectOutliers}}),
 #' is the fraction of genes in which that sample has an outlier.
-#' The \code{nLabel} samples with the heaviest tails are drawn in color and
-#' labeled, where the heaviness of the tail of a sample is the \code{prob}
-#' quantile of its values across genes.
+#' The samples with the heaviest tails are drawn in color and labeled, where
+#' the heaviness of the tail of a sample is the \code{prob} quantile of its
+#' values across genes. By default the samples to label are chosen
+#' automatically: those for which the log of this quantile is more than
+#' \code{zCutoff} median absolute deviations above the median over samples,
+#' with a message if more than \code{maxLabel} samples qualify, in which case
+#' the \code{maxLabel} most extreme are labeled. If no sample stands out, none is labeled,
+#' and the subtitle says so.
 #' Cook's distance is large only for counts which are too large, while the
 #' robust residuals also detect counts which are too small (drop-outs).
 #'
@@ -481,17 +486,20 @@ plotSparsity <- function(x, normalized=TRUE, ...) {
 #' @param cutoff the cutoff to draw, by default the one used by
 #' \code{\link{detectOutliers}} (\code{cooksCutoff} or \code{robustCutoff})
 #' @param prob the quantile of the values per sample used to rank samples
-#' @param nLabel the number of samples to color and label, those with the
-#' largest \code{prob} quantile (default 5, use 0 for none)
+#' @param nLabel by default \code{NULL}, the samples to color and label are
+#' chosen automatically, see above. Alternatively, a number of samples to color
+#' and label, those with the largest \code{prob} quantile (0 for none)
+#' @param zCutoff for the automatic choice of samples to label, the number of median
+#' absolute deviations of the log of the \code{prob} quantile above the median
+#' @param maxLabel for the automatic choice, the maximum number of samples to label
 #' @param ylim the range of the ECDF to show
 #' @param returnData logical, whether to return a data frame instead of a plot
 #'
 #' @return a \code{ggplot} object, or if \code{returnData=TRUE}, a data frame
 #' with one row per sample and the columns \code{sample}, \code{quantile}
-#' (the \code{prob} quantile of the values across genes), \code{robustZ} (its distance
-#' from the median across samples, in units of the median absolute deviation),
-#' and \code{label} (logical, whether the sample is one of the \code{nLabel}
-#' labeled)
+#' (the \code{prob} quantile of the values across genes), \code{robustZ} (the distance
+#' of the log of this quantile from the median across samples, in units of the
+#' median absolute deviation), and \code{label} (logical, whether the sample is labeled)
 #'
 #' @seealso \code{\link{detectOutliers}}, \code{\link{addRobustResiduals}},
 #' \code{\link{plotOutlierGene}}
@@ -501,14 +509,14 @@ plotSparsity <- function(x, normalized=TRUE, ...) {
 #' set.seed(1)
 #' dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7, outliers=list(geneFrac=.2))
 #' dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
-#' plotOutlierECDF(dds, nLabel=3)
+#' plotOutlierECDF(dds)
 #' dds <- addRobustResiduals(dds)
 #' plotOutlierECDF(dds, type="robust", nLabel=3)
 #' head(plotOutlierECDF(dds, returnData=TRUE))
 #'
 #' @export
-plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99, nLabel=5,
-                            ylim=c(.95, 1), returnData=FALSE) {
+plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99, nLabel=NULL,
+                            zCutoff=3, maxLabel=10, ylim=c(.95, 1), returnData=FALSE) {
   stopifnot(is(object, "DESeqDataSet"))
   type <- match.arg(type)
   if (!("cooks" %in% assayNames(object))) {
@@ -518,7 +526,9 @@ plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99,
     stop("robust residuals not found: addRobustResiduals should be run first")
   }
   stopifnot(is.numeric(prob) && length(prob) == 1 && prob > 0 && prob < 1)
-  stopifnot(is.numeric(nLabel) && length(nLabel) == 1 && nLabel >= 0)
+  stopifnot(is.null(nLabel) || (is.numeric(nLabel) && length(nLabel) == 1 && nLabel >= 0))
+  stopifnot(is.numeric(zCutoff) && length(zCutoff) == 1)
+  stopifnot(is.numeric(maxLabel) && length(maxLabel) == 1 && maxLabel >= 1)
   stopifnot(is.numeric(ylim) && length(ylim) == 2 && ylim[1] < ylim[2])
   if (type == "cooks") {
     vals <- assays(object)[["cooks"]]
@@ -530,8 +540,19 @@ plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99,
     xlab <- "|robust residual|"; floor <- 1e-2; xmin <- 1
   }
   q <- apply(vals, 2, quantile, probs=prob, na.rm=TRUE)
-  z <- (q - median(q)) / mad(q)
-  label <- rank(-q, ties.method="first") <= nLabel
+  # z-score of the log of the quantile (robust: median and MAD over samples)
+  lq <- log(pmax(q, floor))
+  z <- if (mad(lq) > 0) (lq - median(lq)) / mad(lq) else rep(0, length(lq))
+  autoLabel <- is.null(nLabel)
+  if (autoLabel) {
+    nStand <- sum(z > zCutoff)
+    nLabel <- min(nStand, maxLabel)
+    if (nStand > maxLabel) {
+      message("plotOutlierECDF: labeling capped at ", maxLabel, " samples (",
+              nStand, " samples have a z-score above ", zCutoff, ")")
+    }
+  }
+  label <- rank(-z, ties.method="first") <= nLabel
   info <- data.frame(sample=colnames(object), quantile=unname(q), robustZ=unname(z),
                      label=unname(label), stringsAsFactors=FALSE)
   if (returnData) return(info)
@@ -564,7 +585,10 @@ plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99,
     ggplot2::geom_vline(xintercept=cutoff, linetype=2) +
     ggplot2::scale_x_log10() +
     ggplot2::coord_cartesian(xlim=c(xmin, 5 * xmax), ylim=ylim) +
-    ggplot2::labs(x=xlab, y="ECDF")
+    ggplot2::labs(x=xlab, y="ECDF",
+                  subtitle=if (autoLabel && nrow(ends) == 0) {
+                    paste0("no sample stands out (z-score above ", zCutoff, ")")
+                  })
 }
 
 #' Plot counts for a gene with a robust estimate of the expected value

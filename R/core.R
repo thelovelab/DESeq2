@@ -2611,7 +2611,15 @@ print.DESeqOutliers <- function(x, n=5, ...) {
   pad <- function(z, w, right) formatC(z, width=w, flag=if (right) "" else "-")
   widths <- vapply(names(cols), function(nm) max(nchar(nm), nchar(cols[[nm]][[1]])), numeric(1))
   line <- function(vals) sub("\\s+$", "", paste0("  ", paste(vapply(seq_along(cols), function(i) pad(vals[[i]], widths[i], cols[[i]][[2]]), ""), collapse="  ")))
-  cat("\nSamples with the most outliers, rows (total, large counts / drop-outs):\n")
+  nAll <- nrow(ps)
+  measures <- if (hasCooks && hasRobust) "each of Cook's distance and robust residuals" else
+    if (hasCooks) "Cook's distance" else "robust residuals"
+  cat(if (n >= nAll) {
+        "\nAll samples with outliers"
+      } else {
+        sprintf("\nTop %d of %d samples by %s (all samples: topOutlierSamples())", n, nAll, measures)
+      },
+      "\nNumber of rows with outliers: total (large counts / drop-outs)\n", sep="")
   cat(line(as.list(names(cols))), "\n", sep="")
   for (i in seq_len(nrow(top))) cat(line(lapply(cols, function(cc) cc[[1]][i])), "\n", sep="")
   if (length(designVars) > length(shown)) {
