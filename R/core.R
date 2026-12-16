@@ -2296,26 +2296,29 @@ nbinomLRT <- function(object, full=design(object), reduced,
 #' often it has counts that are much too large or much too small. Cook's
 #' distance is much less sensitive to counts that are too small, and the
 #' fitted values of the GLM are pulled towards outliers. Here, the expected
-#' value is instead a Huber M-estimator of location of
-#' \eqn{\log_2(\textrm{normalized count} + 1)}{log2(normalized count + 1)}, computed
-#' within each group of samples that share the same row of the design matrix
-#' (see \code{\link{plotOutlierGene}} for a plot of the same quantities for one gene).
+#' value is instead a Huber M-estimator regression of
+#' \eqn{\log_2(\textrm{normalized count} + 1)}{log2(normalized count + 1)} on the
+#' design matrix of the model (so numeric covariates, e.g. factors of unwanted
+#' variation, are allowed). For a design with only factors, this is a Huber
+#' M-estimator of location within each group of samples (see
+#' \code{\link{plotOutlierGene}} for a plot of the same quantities for one gene).
 #' The residual is divided by an approximate standard deviation of the
 #' log2 count, \eqn{\sqrt{1/\mu + \alpha_0}/\log(2)}{sqrt(1/mu + alpha0)/log(2)}, where
-#' \eqn{\mu}{mu} is the median normalized count of the group and
+#' \eqn{\mu}{mu} is the fitted normalized count of the sample (the back-transformed
+#' M-estimator fit, so the scale varies by sample) and
 #' \eqn{\alpha_0}{alpha0} is the asymptotic dispersion of the fitted
 #' dispersion trend (the coefficient \code{asymptDisp} of the parametric fit;
 #' for other fit types the trend evaluated at the 95th percentile of the
 #' \code{baseMean}).
 #' The gene-wise dispersion is not used as it is inflated by outliers.
-#' Residuals are \code{NA} for samples in a group with fewer than 3 samples
-#' (as for Cook's distance), for rows with all zero counts, and where the fitted
+#' Residuals are \code{NA} for rows with all zero counts, and where the fitted
 #' normalized count is below \code{minCount}, as the log of small counts is
 #' discrete and the asymptotic dispersion underestimates the variance at low counts.
 #'
 #' @param object a DESeqDataSet object which has already been processed by
 #' either DESeq, nbinomWaldTest or nbinomLRT (size factors or normalization
-#' factors, the dispersion trend and the design matrix are needed)
+#' factors, the dispersion trend and the design matrix are needed). There must be
+#' more samples than design parameters.
 #' @param minCount the minimum fitted normalized count (back-transformed from
 #' the log2 scale) for a residual to be reported
 #' @param k the tuning constant of the Huber M-estimator
@@ -2359,24 +2362,21 @@ addRobustResiduals <- function(object, minCount=5, k=1.345) {
   }
   alpha0 <- unname(alpha0)
   stopifnot(length(alpha0) == 1, is.finite(alpha0))
+  if (nrow(dmm) <= ncol(dmm)) {
+    stop("the number of samples must be larger than the number of design parameters")
+  }
   nc <- counts(object, normalized=TRUE)
   y <- log2(nc + 1)
+  allZero <- if (!is.null(mcols(object)$allZero)) mcols(object)$allZero else rowSums(counts(object)) == 0
   fitted <- matrix(NA_real_, nrow(y), ncol(y), dimnames=dimnames(y))
   resid <- fitted
-  group <- apply(dmm, 1, paste0, collapse="_")
-  eligible <- nOrMoreInCell(dmm, n=3)
-  for (g in unique(group[eligible])) {
-    i <- which(group == g)
-    mu <- pmax(MatrixGenerics::rowMedians(nc[,i,drop=FALSE]), 1e-8)
-    scale <- sqrt(1/mu + alpha0) / log(2)
-    center <- huberLocationMatrix(y[,i,drop=FALSE], scale, k=k)
-    fitted[,i] <- center
-    resid[,i] <- (y[,i,drop=FALSE] - center) / scale
-    resid[2^center - 1 < minCount, i] <- NA
+  nz <- which(!allZero)
+  if (length(nz) > 0) {
+    fit <- huberRegression(y[nz,,drop=FALSE], dmm, alpha0, k=k)
+    fitted[nz,] <- fit$fitted
+    resid[nz,] <- (y[nz,,drop=FALSE] - fit$fitted) / fit$scale
   }
-  allZero <- if (!is.null(mcols(object)$allZero)) mcols(object)$allZero else rowSums(counts(object)) == 0
-  fitted[allZero,] <- NA
-  resid[allZero,] <- NA
+  resid[!is.na(fitted) & 2^fitted - 1 < minCount] <- NA
   assays(object, withDimnames=FALSE)[["log2Counts"]] <- y
   assays(object, withDimnames=FALSE)[["log2FittedMestimator"]] <- fitted
   assays(object, withDimnames=FALSE)[["robustPearson"]] <- resid

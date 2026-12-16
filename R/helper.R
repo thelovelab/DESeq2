@@ -447,22 +447,43 @@ huberLocation <- function(y, scale, k=1.345, maxit=100) {
   center
 }
 
-# Huber M-estimator of location for each row of a matrix, with the scale
-# fixed per row. same algorithm as huberLocation(), vectorized over rows
-huberLocationMatrix <- function(Y, scale, k=1.345, maxit=100) {
+# Huber M-estimator regression of each row of Y (genes x samples) on the
+# model matrix X (samples x parameters), by iteratively reweighted least
+# squares. The scale of each count is model-based, on the log2 scale:
+# sqrt(1/mu + alpha0)/log(2), with mu the back-transformed fitted value
+# (so it is updated during the iterations). Starts at the least squares fit.
+# Returns the fitted values and the scale (both genes x samples).
+huberRegression <- function(Y, X, alpha0, k=1.345, maxit=50, tol=1e-6) {
   Y <- as.matrix(Y)
-  scale <- rep_len(scale, nrow(Y))
-  center <- MatrixGenerics::rowMedians(Y)
-  active <- rep(TRUE, nrow(Y))
-  for (i in seq_len(maxit)) {
-    ii <- which(active)
-    if (length(ii) == 0) break
-    Yi <- Y[ii,,drop=FALSE]
-    w <- matrix(pmin(1, k / pmax(abs(Yi - center[ii]) / scale[ii], 1e-8)), nrow=length(ii))
-    newCenter <- rowSums(w * Yi) / rowSums(w)
-    done <- abs(newCenter - center[ii]) < 1e-8
-    center[ii] <- newCenter
-    active[ii[done]] <- FALSE
+  X <- as.matrix(X)
+  n <- nrow(Y); m <- ncol(Y); p <- ncol(X)
+  XtXinv <- solve(crossprod(X))
+  beta <- Y %*% X %*% XtXinv                       # genes x p
+  pairs <- which(upper.tri(matrix(0, p, p), diag=TRUE), arr.ind=TRUE)
+  scaleFun <- function(fit) sqrt(1 / pmax(2^fit - 1, 1e-8) + alpha0) / log(2)
+  fit <- beta %*% t(X)
+  active <- seq_len(n)
+  for (it in seq_len(maxit)) {
+    if (length(active) == 0) break
+    Ya <- Y[active,,drop=FALSE]
+    fa <- fit[active,,drop=FALSE]
+    W <- matrix(pmin(1, k / pmax(abs(Ya - fa) / scaleFun(fa), 1e-8)), nrow=length(active))
+    A <- matrix(0, length(active), p * p)
+    for (r in seq_len(nrow(pairs))) {
+      a <- pairs[r,1]; b <- pairs[r,2]
+      v <- as.vector(W %*% (X[,a] * X[,b]))
+      A[, (b - 1) * p + a] <- v
+      A[, (a - 1) * p + b] <- v
+    }
+    B <- (W * Ya) %*% X                              # active x p
+    newBeta <- t(vapply(seq_along(active), function(g) {
+      solve(matrix(A[g,], p, p), B[g,])
+    }, numeric(p)))
+    if (p == 1) newBeta <- matrix(newBeta, ncol=1)
+    done <- apply(abs(newBeta - beta[active,,drop=FALSE]), 1, max) < tol
+    beta[active,] <- newBeta
+    fit[active,] <- newBeta %*% t(X)
+    active <- active[!done]
   }
-  center
+  list(fitted=fit, scale=scaleFun(fit))
 }

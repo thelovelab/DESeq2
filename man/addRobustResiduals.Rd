@@ -9,7 +9,8 @@ addRobustResiduals(object, minCount = 5, k = 1.345)
 \arguments{
 \item{object}{a DESeqDataSet object which has already been processed by
 either DESeq, nbinomWaldTest or nbinomLRT (size factors or normalization
-factors, the dispersion trend and the design matrix are needed)}
+factors, the dispersion trend and the design matrix are needed). There must be
+more samples than design parameters.}
 
 \item{minCount}{the minimum fitted normalized count (back-transformed from
 the log2 scale) for a residual to be reported}
@@ -28,19 +29,22 @@ used by \code{\link{detectOutliers}} to summarize, for each sample, how
 often it has counts that are much too large or much too small. Cook's
 distance is much less sensitive to counts that are too small, and the
 fitted values of the GLM are pulled towards outliers. Here, the expected
-value is instead a Huber M-estimator of location of
-\eqn{\log_2(\textrm{normalized count} + 1)}{log2(normalized count + 1)}, computed
-within each group of samples that share the same row of the design matrix
-(see \code{\link{plotOutlierGene}} for a plot of the same quantities for one gene).
+value is instead a Huber M-estimator regression of
+\eqn{\log_2(\textrm{normalized count} + 1)}{log2(normalized count + 1)} on the
+design matrix of the model (so numeric covariates, e.g. factors of unwanted
+variation, are allowed). For a design with only factors, this is a Huber
+M-estimator of location within each group of samples (see
+\code{\link{plotOutlierGene}} for a plot of the same quantities for one gene).
 The residual is divided by an approximate standard deviation of the
 log2 count, \eqn{\sqrt{1/\mu + \alpha_0}/\log(2)}{sqrt(1/mu + alpha0)/log(2)}, where
-\eqn{\mu}{mu} is the median normalized count of the group and
+\eqn{\mu}{mu} is the fitted normalized count of the sample (the back-transformed
+M-estimator fit, so the scale varies by sample) and
 \eqn{\alpha_0}{alpha0} is the asymptotic dispersion of the fitted
 dispersion trend (the coefficient \code{asymptDisp} of the parametric fit;
-for other fit types the trend evaluated at a very large mean).
+for other fit types the trend evaluated at the 95th percentile of the
+\code{baseMean}).
 The gene-wise dispersion is not used as it is inflated by outliers.
-Residuals are \code{NA} for samples in a group with fewer than 3 samples
-(as for Cook's distance), for rows with all zero counts, and where the fitted
+Residuals are \code{NA} for rows with all zero counts, and where the fitted
 normalized count is below \code{minCount}, as the log of small counts is
 discrete and the asymptotic dispersion underestimates the variance at low counts.
 }

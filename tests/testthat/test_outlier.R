@@ -369,19 +369,37 @@ test_that("addRobustResiduals finds positive and negative outliers", {
   expect_error(addRobustResiduals(makeExampleDESeqDataSet(n=10, m=6)), "design matrix")
 })
 
-test_that("addRobustResiduals gives NA for samples in groups with fewer than 3", {
-  set.seed(1)
-  dds <- makeExampleDESeqDataSet(n=200, m=7, interceptMean=8)
-  dds$condition <- factor(c(rep("A",5), "B", "B")); dds$batch <- NULL
-  dds <- DESeq(dds, quiet=TRUE)
-  r <- assays(addRobustResiduals(dds))[["robustPearson"]]
-  expect_true(all(is.na(r[,6:7])))
-  expect_false(all(is.na(r[,1:5])))
+test_that("huberRegression is robust and handles numeric covariates", {
+  set.seed(2)
+  m <- 20; n <- 50
+  x <- rnorm(m)
+  X <- cbind(1, x)
+  Y <- matrix(rnorm(n * m, sd=.2), n, m) + outer(rep(6, n), rep(1, m)) + outer(rep(.8, n), x)
+  Yc <- Y; Yc[1:10, 3] <- Yc[1:10, 3] + 4
+  fit <- huberRegression(Yc, X, alpha0=.05)
+  ols <- Yc %*% X %*% solve(crossprod(X))
+  slope <- function(F) (F[,which.max(x)] - F[,which.min(x)]) / (max(x) - min(x))
+  expect_lt(mean(abs(slope(fit$fitted) - .8)), mean(abs(slope(ols %*% t(X)) - .8)))
+  expect_equal(dim(fit$scale), dim(Y))
+  # intercept only: recovers the center despite a large outlier
+  f1 <- huberRegression(Yc, matrix(1, m, 1), alpha0=.05)
+  expect_lt(max(abs(f1$fitted[1:10, 1] - 6)), .5)
 })
 
-test_that("huberLocationMatrix matches huberLocation", {
-  set.seed(2)
-  Y <- matrix(rnorm(60, 5), 10, 6); Y[1:3, 1] <- Y[1:3, 1] + 8
-  sc <- runif(10, .3, 1)
-  expect_equal(huberLocationMatrix(Y, sc), sapply(1:10, function(i) huberLocation(Y[i,], sc[i])))
+test_that("addRobustResiduals works with numeric covariates and factors", {
+  set.seed(3)
+  dds <- makeExampleDESeqDataSet(n=300, m=12, interceptMean=8)
+  dds$ruv <- rnorm(12)
+  design(dds) <- ~ ruv + condition
+  dds <- DESeq(dds, quiet=TRUE)
+  ddsR <- addRobustResiduals(dds)
+  r <- assays(ddsR)[["robustPearson"]]
+  expect_false(all(is.na(r)))
+  expect_true(all(abs(r[!is.na(r)]) < 10))
+  expect_equal(unname(detectOutliers(ddsR)$robustCutoff), 3)
+  # unbalanced groups with fewer than 3 samples are fine
+  dds2 <- makeExampleDESeqDataSet(n=100, m=7, interceptMean=8)
+  dds2$condition <- factor(c(rep("A",5), "B", "B")); dds2$batch <- NULL
+  dds2 <- DESeq(dds2, quiet=TRUE)
+  expect_false(all(is.na(assays(addRobustResiduals(dds2))[["robustPearson"]][,6:7])))
 })
