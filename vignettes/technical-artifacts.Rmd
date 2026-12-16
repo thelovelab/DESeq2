@@ -4,14 +4,19 @@ author: "Michael I. Love"
 date: "`r format(Sys.Date(), '%m/%d/%Y')`"
 abstract: >
   Technical artifacts can affect the results of a differential
-  expression analysis: isolated, very large counts can affect inference
-  on individual genes, and a sample with many such counts can indicate a
-  problem with that sample. DESeq2 flags these count outliers using
-  Cook's distance, and the function *detectOutliers* summarizes them.
-  Here we simulate RNA-seq data with realistic count outliers, run
-  *detectOutliers*, and visualize the output with ECDF plots of Cook's
-  distance, plots of individual genes using a robust estimate of the
-  expected count, and PCA of Pearson residuals.
+  expression analysis. Here we describe diagnostics for two kinds of
+  artifacts using simulated RNA-seq data. First, unmeasured confounding:
+  a variable such as a technical batch, which is associated with both the
+  condition of interest and the counts, and which leads to spurious
+  differences between conditions. We show exploratory plots which reveal
+  such a variable, and use RUVSeq to estimate it and add it to the design.
+  Second, count outliers: isolated, very large (or very small) counts can
+  affect inference on individual genes, and a sample with many such counts
+  can indicate a problem with that sample. DESeq2 flags these using
+  Cook's distance, and the function *detectOutliers* summarizes them. We
+  visualize the output with ECDF plots of Cook's distance, plots of
+  individual genes using a robust estimate of the expected count, and PCA of
+  Pearson residuals.
   DESeq2 package version: `r packageVersion("DESeq2")`
 output:
   rmarkdown::html_document:
@@ -19,6 +24,7 @@ output:
     toc: true
     fig_width: 6
     fig_height: 4
+bibliography: library.bib
 vignette: >
   %\VignetteIndexEntry{Diagnostics for unmeasured confounding and count outliers}
   %\VignetteEngine{knitr::rmarkdown}
@@ -35,16 +41,287 @@ knitr::opts_chunk$set(tidy = FALSE,
 
 # Introduction
 
-Count data can be affected by technical artifacts, such as individual
+Count data can be affected by technical artifacts. In this vignette we
+describe diagnostics for two of them, using simulated data for which we
+know the truth: unmeasured confounding by a continuous batch variable,
+which is shared by many genes, and count outliers, which are individual
 counts that are far from what is expected given the other samples in the
-same group (count outliers), or unmeasured sources of variation shared by
-many genes. In this vignette we describe diagnostics for these problems,
-beginning with count outliers.
+same group.
 
 ```{r libraries}
 library(DESeq2)
 library(ggplot2)
+library(RUVSeq)
 ```
+
+# Unmeasured confounding
+
+## Simulating a continuous batch variable
+
+A variable which affects the counts of many genes, and which is associated
+with the condition of interest, is a confounder: it can lead to genes
+appearing differentially expressed between the conditions when they are
+not. If the variable was not recorded, or its importance was not anticipated, we call this
+*unmeasured* confounding. Examples include the date or technician of
+library preparation, RNA quality, or the proportion of cell types in a
+tissue sample.
+
+The function *makeExampleDESeqDataSet* can add a continuous batch
+variable with the argument `batch`. The variable is stored in
+`colData(dds)$batch`, and it is not part of the design formula, which is
+`~condition`. By default, the batch variable has a standard deviation of one within a
+condition, and a mean which is 1.5 higher in condition B than in
+condition A, so it is associated with the condition (a correlation of about 0.5). It affects
+the expected counts of half of the genes: for these genes the log2
+expected count changes linearly with the batch variable, with slopes that
+are drawn from a Normal distribution with standard deviation 0.5 (see
+`?makeExampleDESeqDataSet`). We use 50 samples, and 5% of the genes
+are differentially expressed between the conditions, with moderately small
+log2 fold changes (a Normal with standard deviation 0.75).
+
+```{r simulate-batch}
+set.seed(1)
+dds <- makeExampleDESeqDataSet(n=2000, m=50, interceptMean=7, interceptSD=1.5,
+                               betaSD=0.75, deFrac=0.05, batch=TRUE)
+design(dds)
+table(dds$condition)
+cor(dds$batch, as.integer(dds$condition))
+```
+
+For the rest of this section, we will pretend that we have not recorded
+`dds$batch`. We will use it only at the end of each step, to see how we
+are doing, along with the other truth stored by the simulation: which genes are
+differentially expressed, in `mcols(dds)$trueBeta`.
+
+```{r truth-batch}
+trueDE <- mcols(dds)$trueBeta != 0
+sum(trueDE)
+```
+
+## Analysis which ignores the batch variable
+
+We run the standard DESeq2 analysis, comparing B to A.
+
+```{r deseq-naive}
+dds <- DESeq(dds)
+res <- results(dds)
+```
+
+A function to summarize the results at an adjusted *p* value of 0.1,
+using the truth about which genes are differentially expressed (not
+available in real data):
+
+```{r summarize-fun}
+summarizeResults <- function(res, label) {
+  sig <- which(res$padj < .1)
+  data.frame(analysis=label, significant=length(sig),
+             trueDE=sum(trueDE[sig]), falsePositives=sum(!trueDE[sig]),
+             row.names=NULL)
+}
+summarizeResults(res, "~condition")
+```
+
+Out of `r sum(!trueDE)` genes which are not differentially expressed, many
+are called significant. Because the
+batch variable is associated with the condition, genes which are affected
+by batch look differentially expressed.
+
+## Exploratory plots
+
+How would we know about this problem if we did not have the truth? We would see
+signs of it in exploratory plots. First, the histogram of *p* values.
+For a well-behaved analysis, the *p* values of genes which are not
+differentially expressed are uniformly distributed, so the histogram
+should be flat with a spike near zero for the differentially expressed genes.
+Here `r sum(res$pvalue < .05, na.rm=TRUE)` of the `r sum(!is.na(res$pvalue))` genes have a *p* value below 0.05,
+much more than the 5% of genes which are differentially expressed would explain, and the
+histogram is not flat across the rest of the range:
+
+```{r pvalue-hist-naive, fig.width=5, fig.height=3.5}
+pvalueHist <- function(res, title) {
+  ggplot(data.frame(pvalue=res$pvalue[!is.na(res$pvalue)]), aes(pvalue)) +
+    geom_histogram(breaks=seq(0, 1, by=.05), fill="grey60", color="white") +
+    ggtitle(title) + xlab("p value")
+}
+pvalueHist(res, "~condition")
+```
+
+Second, we make a PCA plot of the variance stabilized counts. Samples
+might separate by condition, but it is also important to look for
+structure that is not related to the condition. Here, the samples within a
+condition are spread widely along PC1, which explains more than half of the variance:
+
+```{r pca-condition, fig.width=6, fig.height=4}
+vsd <- vst(dds, blind=FALSE)
+plotPCA(vsd, intgroup="condition")
+```
+
+To look at variation which is not explained by the condition, we subtract
+the mean of each condition from the variance stabilized counts for each gene,
+and perform PCA on the remaining variation. If the samples within a condition were
+exchangeable, no strong pattern would be seen in the leading PCs. We see that the
+first PC explains much more variation than the others (a "scree" plot):
+
+```{r pca-residual, fig.width=5, fig.height=3.5}
+mat <- assay(vsd)
+for (lvl in levels(dds$condition)) {
+  i <- dds$condition == lvl
+  mat[,i] <- mat[,i] - rowMeans(mat[,i])
+}
+pc <- prcomp(t(mat))
+pve <- 100 * pc$sdev^2 / sum(pc$sdev^2)
+ggplot(data.frame(PC=1:10, pve=pve[1:10]), aes(PC, pve)) +
+  geom_col(fill="grey60") + scale_x_continuous(breaks=1:10) +
+  ylab("% of variance after removing condition means")
+```
+
+In a real dataset we would now look for what this PC is associated with, for
+example using any sample information that was recorded (processing date, RNA
+integrity, sequencing lane, ...). Here we know that the PC was
+generated by the continuous batch variable, which we can confirm by
+coloring the samples by the batch variable:
+
+```{r pca-batch, fig.width=6, fig.height=4}
+pcdf <- data.frame(PC1=pc$x[,1], PC2=pc$x[,2], batch=dds$batch,
+                   condition=dds$condition)
+ggplot(pcdf, aes(PC1, PC2, color=batch, shape=condition)) +
+  geom_point(size=3) + scale_color_viridis_c() +
+  ggtitle("PCA after removing condition means")
+cor(pcdf$PC1, pcdf$batch)
+```
+
+Third, we can look at the counts of a gene. Here is a gene
+with a large effect of batch, which is not differentially expressed. The normalized
+counts increase with the batch variable. As the batch variable
+is higher in condition B, the counts are also higher in condition B:
+
+```{r gene-batch, fig.width=5, fig.height=4}
+notDE <- which(!trueDE)
+gene <- notDE[which.max(abs(mcols(dds)$trueBatchBeta[notDE]))]
+gdf <- data.frame(count=counts(dds, normalized=TRUE)[gene,],
+                  batch=dds$batch, condition=dds$condition)
+ggplot(gdf, aes(batch, count, color=condition)) + geom_point() +
+  scale_y_log10() + ylab("normalized count") +
+  ggtitle(paste0(rownames(dds)[gene], ": not differentially expressed"))
+```
+
+## Estimating the unwanted variation with RUVSeq
+
+The Bioconductor package RUVSeq [@Risso2014] estimates factors of unwanted
+variation, $W$, which can be added to the design formula. The method
+*RUVg* uses a set of negative control genes: genes which are
+not affected by the condition of interest, so that all of their variation
+across samples is considered unwanted. A factor analysis on the counts of these genes gives
+the estimate of $W$. The controls can be, for example, spike-in sequences or
+genes known not to change between the conditions. It is important that the
+control genes are affected by the unwanted variation in the same way as other
+genes, as is the case for housekeeping genes for a batch effect.
+
+Here we imagine that we know a set of 500 control genes. In the simulation, we take
+these from the genes which are not differentially expressed:
+
+```{r ruv-controls}
+set.seed(2)
+controls <- rep(FALSE, nrow(dds))
+controls[sample(which(!trueDE), 500)] <- TRUE
+ruv <- RUVg(counts(dds), cIdx=controls, k=1)
+head(ruv$W)
+```
+
+The estimated factor is very similar to the batch variable, which we
+know in the simulation but which was not given to *RUVg*. (The sign of a factor is arbitrary.)
+
+```{r ruv-batch, fig.width=5, fig.height=4}
+dds$W_1 <- ruv$W[,1]
+cor(dds$W_1, dds$batch)
+ggplot(data.frame(batch=dds$batch, W_1=dds$W_1, condition=dds$condition),
+       aes(batch, W_1, color=condition)) + geom_point()
+```
+
+We add the factor to the design formula, and repeat the analysis, using
+the same `dds` object. The condition of interest is last in the design, so that
+`results` reports it.
+
+```{r ruv-deseq}
+ddsRUV <- dds
+design(ddsRUV) <- ~W_1 + condition
+ddsRUV <- DESeq(ddsRUV)
+resRUV <- results(ddsRUV)
+pvalueHist(resRUV, "~W_1 + condition")
+```
+
+The *p* value histogram is now much closer to the expected shape. To compare to
+the earlier analysis, and to the analysis using the true batch variable in the design
+(which would not be available in a real dataset):
+
+```{r ruv-compare}
+ddsTruth <- dds
+design(ddsTruth) <- ~batch + condition
+resTruth <- results(DESeq(ddsTruth, quiet=TRUE))
+rbind(summarizeResults(res, "~condition"),
+      summarizeResults(resRUV, "~W_1 + condition, RUVg with known controls"),
+      summarizeResults(resTruth, "~batch + condition, true batch"))
+```
+
+The number of false positives has dropped from `r summarizeResults(res, "")$falsePositives` to
+`r summarizeResults(resRUV, "")$falsePositives`. We find fewer of the truly differentially expressed
+genes than in the first analysis (`r summarizeResults(resRUV, "")$trueDE` instead of
+`r summarizeResults(res, "")$trueDE`): some of the genes found
+in the first analysis were differentially expressed, but their significance was
+also inflated by the confounding, and when the condition is associated with the batch
+variable there is less information to estimate the condition effect separately.
+The analysis with the estimated factor is very close to the
+analysis with the true batch variable.
+
+We can also confirm in the PCA plot that the variation associated with
+the batch has been removed. Here we subtract the estimated effect of $W$,
+from a linear model on the variance stabilized counts with $W$ and
+condition:
+
+```{r pca-after-ruv, fig.width=6, fig.height=4}
+mat <- assay(vsd)
+fit <- lm(t(mat) ~ dds$condition + dds$W_1)
+mat <- mat - outer(coef(fit)["dds$W_1",], dds$W_1)
+pcAfter <- prcomp(t(mat))
+ggplot(data.frame(pcAfter$x[,1:2], condition=dds$condition, batch=dds$batch),
+       aes(PC1, PC2, color=condition, shape=condition)) +
+  geom_point(size=3) + ggtitle("PCA after removing the effect of W_1")
+```
+
+### Choosing control genes
+
+The controls are important. When we do not know a set of negative
+control genes, a recommended strategy is to use "empirical" controls:
+genes with the least evidence for differential expression in a first
+pass analysis. Here we take the genes in the upper half of the *p* values from
+the analysis which ignored the batch:
+
+```{r ruv-empirical}
+empirical <- rank(res$pvalue, na.last="keep") > .5 * sum(!is.na(res$pvalue))
+empirical[is.na(empirical)] <- FALSE
+ruvEmp <- RUVg(counts(dds), cIdx=empirical, k=1)
+cor(ruvEmp$W[,1], dds$batch)
+ddsEmp <- dds
+ddsEmp$W_1 <- ruvEmp$W[,1]
+design(ddsEmp) <- ~W_1 + condition
+resEmp <- results(DESeq(ddsEmp, quiet=TRUE))
+rbind(summarizeResults(res, "~condition"),
+      summarizeResults(resEmp, "~W_1 + condition, RUVg with empirical controls"))
+```
+
+The estimated factor is correlated with the batch variable, but the
+adjustment is not sufficient. When the batch variable is strongly
+associated with the condition, the genes affected by batch look
+differentially expressed in the first pass analysis, so they are removed from the set
+of empirical controls, and the remaining genes carry only a part of the variation
+of the batch. Because the part of the batch variable which is missed is
+itself associated with the condition, the effect of the condition is still confounded.
+This is an extreme case, but it shows the importance of looking at
+diagnostics after adding factors to the design: the *p* value histogram, and the
+number of genes called as differentially expressed. Other approaches
+in RUVSeq, such as *RUVs* (using replicate samples) and *RUVr* (using
+residuals) can be tried as well, and the number of factors `k` should be
+chosen with care, so as not to remove the signal of interest.
 
 # Count outliers
 
@@ -414,6 +691,10 @@ The simulation in this vignette does not model all features of real data. In
 particular, in real data outliers can be shared by related samples (for example,
 samples from the same individual), and some genes can have a bimodal distribution
 across samples, so that many samples have large counts, which is not an isolated outlier.
+
+# References
+
+<div id="refs"></div>
 
 # Session info
 

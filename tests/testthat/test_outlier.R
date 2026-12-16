@@ -290,3 +290,55 @@ test_that("plotOutlierGene works", {
   expect_error(plotOutlierGene(dds, 1, intgroup="foo"), "intgroup")
   expect_error(plotOutlierGene(dds, 1, k=-1))
 })
+
+test_that("makeExampleDESeqDataSet simulates a batch variable", {
+  # no batch by default
+  set.seed(1)
+  dds0 <- makeExampleDESeqDataSet(n=200, m=10)
+  set.seed(1)
+  dds1 <- makeExampleDESeqDataSet(n=200, m=10, batch=NULL)
+  expect_identical(counts(dds0), counts(dds1))
+  expect_false("batch" %in% names(colData(dds0)))
+  expect_false("trueBatchBeta" %in% names(mcols(dds0)))
+
+  set.seed(2)
+  n <- 400; m <- 40
+  dds <- makeExampleDESeqDataSet(n=n, m=m, betaSD=1, deFrac=.1, batch=TRUE)
+  par <- DESeq2:::defaultBatchParams()
+  expect_true(is.numeric(dds$batch) && length(dds$batch) == m)
+  expect_equal(design(dds), ~condition)
+  # exactly round(geneFrac * n) genes are affected
+  expect_equal(sum(mcols(dds)$trueBatchBeta != 0), round(par$geneFrac * n))
+  # batch is associated with condition
+  expect_true(cor(dds$batch, as.integer(dds$condition)) > .2)
+  big <- makeExampleDESeqDataSet(n=10, m=400, batch=list(shift=1.5))
+  expect_equal(mean(big$batch[big$condition == "B"]) - mean(big$batch[big$condition == "A"]),
+               1.5, tolerance=.2)
+  # the descriptions are filled in
+  expect_equal(nrow(mcols(colData(dds))), ncol(colData(dds)))
+  # strong batch effects cause false positives, which adjusting for batch removes
+  set.seed(3)
+  dds <- makeExampleDESeqDataSet(n=1000, m=40, interceptMean=7, interceptSD=1.5, betaSD=.75, deFrac=.05,
+                                 batch=list(shift=2, effectSD=.75))
+  null <- mcols(dds)$trueBeta == 0
+  dds <- DESeq(dds, quiet=TRUE)
+  fp1 <- sum(results(dds)$padj[null] < .1, na.rm=TRUE)
+  design(dds) <- ~batch + condition
+  dds <- DESeq(dds, quiet=TRUE)
+  fp2 <- sum(results(dds)$padj[null] < .1, na.rm=TRUE)
+  expect_true(fp1 > 100)
+  expect_true(fp2 < 30)
+
+  # together with outliers
+  set.seed(4)
+  dds <- makeExampleDESeqDataSet(n=200, m=12, batch=TRUE, outliers=TRUE)
+  expect_true(all(c("condition","batch","outlierRate","outlierType") %in% names(colData(dds))))
+  expect_equal(nrow(mcols(colData(dds))), 4)
+  expect_true(all(c("originalCounts","trueOutlierLog2FC") %in% assayNames(dds)))
+
+  # errors
+  expect_error(makeExampleDESeqDataSet(batch=list(foo=1)), "unknown")
+  expect_error(makeExampleDESeqDataSet(batch=list(geneFrac=2)))
+  expect_error(makeExampleDESeqDataSet(batch=list(effectSD=-1)))
+  expect_error(makeExampleDESeqDataSet(batch="yes"))
+})

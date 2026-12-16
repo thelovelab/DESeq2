@@ -480,6 +480,25 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' all genes have beta ~ N(0,betaSD)). If less than 1, exactly
 #' \code{round(deFrac * n)} genes are chosen to have non-zero betas, and
 #' the remaining genes have a beta of zero.
+#' @param batch \code{NULL} (the default) or \code{FALSE} for no batch variable,
+#' \code{TRUE} to add a continuous batch variable using the default parameters below,
+#' or a named list overriding any of these parameters.
+#' The batch variable is added to \code{colData(dds)$batch}, and is associated
+#' with \code{condition}, so that it is a confounder (it is not part of the
+#' design formula, which remains \code{~ condition}).
+#' It has a standard deviation of one within each condition, and
+#' a mean which differs by \code{shift} between the two conditions.
+#' It affects the expected counts of a fraction of the genes:
+#' \itemize{
+#' \item \code{geneFrac} (default 0.5): the fraction of genes affected by batch.
+#' Exactly \code{round(geneFrac * n)} genes are chosen.
+#' \item \code{effectSD} (default 0.5): the standard deviation of the log2 fold
+#' change of the expected count per unit of the batch variable, for the
+#' affected genes (these are normally distributed with mean zero).
+#' \item \code{shift} (default 1.5): the difference in the mean of the batch
+#' variable between the two conditions.
+#' }
+#' The effects of batch are applied to the expected counts, before outliers are added.
 #' @param outliers \code{NULL} (the default) or \code{FALSE} for no outliers,
 #' \code{TRUE} to add count outliers using the default parameters below,
 #' or a named list overriding any of these parameters
@@ -511,6 +530,9 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' @return a \code{\link{DESeqDataSet}} with true dispersion,
 #' intercept and beta values in the metadata columns.  Note that the true
 #' betas are provided on the log2 scale.
+#' If a \code{batch} is requested, \code{colData(dds)$batch} contains the batch
+#' variable and the metadata column \code{trueBatchBeta} contains the log2 fold
+#' change per unit of batch for each gene.
 #' If \code{outliers} are requested, then
 #' \code{colData(dds)$outlierRate} gives the per-sample probability of having
 #' an outlier in a randomly chosen gene, \code{colData(dds)$outlierType}
@@ -529,11 +551,15 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' dds <- DESeq(dds, quiet=TRUE)
 #' detectOutliers(dds)
 #'
+#' dds <- makeExampleDESeqDataSet(m=20, betaSD=1, deFrac=0.1, batch=TRUE)
+#' dds$batch
+#'
 #' @export
 makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interceptSD=2,
                                     dispMeanRel=function(x) 4/x + .1,sizeFactors=rep(1,m),
-                                    outliers=NULL, deFrac=1) {
+                                    outliers=NULL, deFrac=1, batch=NULL) {
   outlierParams <- checkOutlierParams(outliers)
+  batchParams <- checkBatchParams(batch)
   stopifnot(is.numeric(deFrac) && length(deFrac) == 1 && deFrac >= 0 && deFrac <= 1)
   beta <- cbind(rnorm(n,interceptMean,interceptSD),rnorm(n,0,betaSD))
   if (deFrac < 1) {
@@ -548,6 +574,14 @@ makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interce
     cbind(rep(1,m),rep(0,m))
   }
   mu <- t(2^(x %*% t(beta)) * sizeFactors)
+
+  # optionally add a continuous batch variable, associated with the condition,
+  # which affects the counts of a fraction of the genes
+  if (!is.null(batchParams)) {
+    batchSim <- addSimulatedBatch(colData$condition, n, batchParams)
+    mu <- mu * 2^outer(batchSim$batchBeta, batchSim$batch)
+    colData$batch <- batchSim$batch
+  }
   countData <- matrix(rnbinom(m*n, mu=mu, size=1/dispersion), ncol=m)
   mode(countData) <- "integer"
   colnames(countData) <- paste("sample",1:m,sep="")
@@ -583,16 +617,71 @@ makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interce
                                description=c("simulated intercept values",
                                  "simulated beta values",
                                  "simulated dispersion values"))
+  if (!is.null(batchParams)) {
+    trueVals$trueBatchBeta <- batchSim$batchBeta
+    mcols(trueVals) <- DataFrame(type=rep("input",ncol(trueVals)),
+                                 description=c("simulated intercept values",
+                                               "simulated beta values",
+                                               "simulated dispersion values",
+                                               "simulated log2 fold change per unit of batch"))
+  }
   mcols(object) <- cbind(mcols(object),trueVals)
   if (!is.null(outlierParams)) {
     assays(object)[["originalCounts"]] <- `dimnames<-`(originalCounts, dimnames(object))
     assays(object)[["trueOutlierLog2FC"]] <- `dimnames<-`(outlierSim$log2FC, dimnames(object))
-    mcols(colData(object)) <- DataFrame(type=rep("input",3),
-                                        description=c("simulated condition",
-                                                      "simulated probability of an outlier in a random gene",
-                                                      "simulated type of outlier, positive or negative"))
+  }
+  if (!is.null(outlierParams) || !is.null(batchParams)) {
+    colDescription <- c(condition="simulated condition",
+                        batch="simulated batch variable",
+                        outlierRate="simulated probability of an outlier in a random gene",
+                        outlierType="simulated type of outlier, positive or negative")
+    mcols(colData(object)) <- DataFrame(type=rep("input", ncol(colData(object))),
+                                        description=unname(colDescription[names(colData(object))]))
   }
   return(object)
+}
+
+# the default parameters for a batch variable in makeExampleDESeqDataSet()
+defaultBatchParams <- function() {
+  list(geneFrac=0.5, effectSD=0.5, shift=1.5)
+}
+
+# check the 'batch' argument of makeExampleDESeqDataSet(),
+# returning NULL (no batch) or a complete list of parameters
+checkBatchParams <- function(batch) {
+  if (is.null(batch) || identical(batch, FALSE)) return(NULL)
+  params <- defaultBatchParams()
+  if (isTRUE(batch)) return(params)
+  if (!is.list(batch) || (length(batch) > 0 && is.null(names(batch)))) {
+    stop("'batch' should be NULL, TRUE or FALSE, or a named list")
+  }
+  unknown <- setdiff(names(batch), names(params))
+  if (length(unknown) > 0) {
+    stop("unknown elements of 'batch': ", paste(unknown, collapse=", "),
+         ". Allowed: ", paste(names(params), collapse=", "))
+  }
+  params[names(batch)] <- batch
+  ok <- vapply(params, function(x) is.numeric(x) && length(x) == 1 && is.finite(x), logical(1))
+  if (!all(ok)) {
+    stop("elements of 'batch' should be single finite numbers: ",
+         paste(names(params)[!ok], collapse=", "))
+  }
+  stopifnot(params$geneFrac >= 0 && params$geneFrac <= 1,
+            params$effectSD >= 0)
+  params
+}
+
+# simulate a continuous batch variable which is associated with the condition,
+# with a mean difference of 'shift' between the two conditions and
+# a standard deviation of 1 within a condition, and per-gene effects (log2 scale
+# per unit of batch) which are non-zero for a fraction of the genes
+addSimulatedBatch <- function(condition, n, params) {
+  m <- length(condition)
+  x <- as.integer(condition) - 1
+  batch <- rnorm(m) + params$shift * (x - mean(x))
+  batchBeta <- rnorm(n, 0, params$effectSD)
+  batchBeta[sample.int(n, n - round(params$geneFrac * n))] <- 0
+  list(batch=batch, batchBeta=batchBeta)
 }
 
 # the default parameters for outliers in makeExampleDESeqDataSet()
