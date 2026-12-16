@@ -2659,13 +2659,9 @@ robustMethodOfMomentsDisp <- function(object, modelMatrix) {
   # if there are 3 or more replicates in any cell
   threeOrMore <- nOrMoreInCell(modelMatrix,n=3)
   v <- if (any(threeOrMore)) {
-    cells <- apply(modelMatrix,1,paste0,collapse="")
-    cells <- unname(factor(cells,levels=unique(cells)))
-    levels(cells) <- seq_along(levels(cells))
-    levelsThreeOrMore <- levels(cells)[table(cells) >= 3]
-    idx <- cells %in% levelsThreeOrMore
-    cntsSub <- cnts[,idx,drop=FALSE]
-    cellsSub <- factor(cells[idx])
+    cells <- modelMatrixGroups(modelMatrix)
+    cntsSub <- cnts[,threeOrMore,drop=FALSE]
+    cellsSub <- factor(cells[threeOrMore])
     trimmedCellVariance(cntsSub, cellsSub)
   } else {
     trimmedVariance(cnts)
@@ -2744,10 +2740,8 @@ recordMaxCooks <- function(design, colData, modelMatrix, cooks, numRow) {
 # so for a 2 x 3 comparison, the returned vector for n = 3 is:
 # FALSE, FALSE, TRUE, TRUE, TRUE
 nOrMoreInCell <- function(modelMatrix, n){
-  row_hash <- apply(modelMatrix, 1, paste0, collapse = "_")
-  hash_table <- table(row_hash)
-  numEqual <- as.vector(unname(hash_table[row_hash]))
-  numEqual >= n
+  cells <- as.integer(modelMatrixGroups(modelMatrix))
+  tabulate(cells)[cells] >= n
 }
 
 
@@ -2827,8 +2821,13 @@ momentsDispEstimate <- function(object) {
   (bv - xim*bm)/bm^2
 }
 
+# the cell of each sample: samples with identical rows of the model matrix
+# (compared after formatting to 15 significant digits). a factor, with levels
+# in order of first appearance. the single place where cells are defined.
 modelMatrixGroups <- function(x) {
-  factor(unname(apply(x, 1, paste0, collapse="__")))
+  x <- as.matrix(x)
+  key <- do.call(paste, c(lapply(seq_len(ncol(x)), function(j) x[,j]), sep="_"))
+  factor(key, levels=unique(key))
 }
 
 linearModelMu <- function(y, x) {

@@ -403,3 +403,25 @@ test_that("addRobustResiduals works with numeric covariates and factors", {
   dds2 <- DESeq(dds2, quiet=TRUE)
   expect_false(all(is.na(assays(addRobustResiduals(dds2))[["robustPearson"]][,6:7])))
 })
+
+test_that("huberRegression fast path for block designs matches the general fit", {
+  set.seed(5)
+  g <- factor(rep(c("a","b","c"), c(5, 4, 6)))
+  X <- model.matrix(~ g)
+  Y <- matrix(rnorm(40 * 15, 6, .3), 40, 15); Y[1:10, 2] <- Y[1:10, 2] + 3; Y[11:20, 7] <- Y[11:20, 7] - 3
+  fast <- huberRegression(Y, X, alpha0=.05)
+  slow <- huberRegression(Y, X, alpha0=.05, fast=FALSE)
+  expect_equal(unname(fast$fitted), unname(slow$fitted), tolerance=1e-5)
+  expect_equal(unname(fast$scale), unname(slow$scale), tolerance=1e-5)
+  # not a block design: more cells than parameters
+  X2 <- cbind(1, rnorm(15))
+  expect_equal(unname(huberRegression(Y, X2, .05)$fitted), unname(huberRegression(Y, X2, .05, fast=FALSE)$fitted))
+})
+
+test_that("cells of the model matrix are defined consistently", {
+  X <- rbind(c(1, 1, .5), c(1, 10, .5), c(11, 0, .5), c(1, 10, .5), c(1, 10, .5))
+  expect_equal(nlevels(modelMatrixGroups(X)), 3)
+  expect_equal(nOrMoreInCell(X, 3), c(FALSE, TRUE, FALSE, TRUE, TRUE))
+  X <- model.matrix(~ factor(rep(c("A","B"), c(2, 3))))
+  expect_equal(nOrMoreInCell(X, 3), c(FALSE, FALSE, TRUE, TRUE, TRUE))
+})

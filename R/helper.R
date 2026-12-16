@@ -453,14 +453,37 @@ huberLocation <- function(y, scale, k=1.345, maxit=100) {
 # sqrt(1/mu + alpha0)/log(2), with mu the back-transformed fitted value
 # (so it is updated during the iterations). Starts at the least squares fit.
 # Returns the fitted values and the scale (both genes x samples).
-huberRegression <- function(Y, X, alpha0, k=1.345, maxit=50, tol=1e-6) {
+huberRegression <- function(Y, X, alpha0, k=1.345, maxit=50, tol=1e-6, fast=TRUE) {
   Y <- as.matrix(Y)
   X <- as.matrix(X)
+  scaleFun <- function(fit) sqrt(1 / pmax(2^fit - 1, 1e-8) + alpha0) / log(2)
+  # block design: as many cells as parameters, so the fit is a location
+  # estimate per cell, with the same IRLS updates in closed form
+  cells <- modelMatrixGroups(X)
+  if (fast && nlevels(cells) == ncol(X)) {
+    fit <- matrix(0, nrow(Y), ncol(Y))
+    for (lvl in levels(cells)) {
+      i <- which(cells == lvl)
+      Yi <- Y[,i,drop=FALSE]
+      center <- rowMeans(Yi)
+      active <- seq_len(nrow(Y))
+      for (it in seq_len(maxit)) {
+        if (length(active) == 0) break
+        Ya <- Yi[active,,drop=FALSE]
+        W <- matrix(pmin(1, k / pmax(abs(Ya - center[active]) / scaleFun(center[active]), 1e-8)), nrow=length(active))
+        newCenter <- rowSums(W * Ya) / rowSums(W)
+        done <- abs(newCenter - center[active]) < tol
+        center[active] <- newCenter
+        active <- active[!done]
+      }
+      fit[,i] <- center
+    }
+    return(list(fitted=fit, scale=scaleFun(fit)))
+  }
   n <- nrow(Y); m <- ncol(Y); p <- ncol(X)
   XtXinv <- solve(crossprod(X))
   beta <- Y %*% X %*% XtXinv                       # genes x p
   pairs <- which(upper.tri(matrix(0, p, p), diag=TRUE), arr.ind=TRUE)
-  scaleFun <- function(fit) sqrt(1 / pmax(2^fit - 1, 1e-8) + alpha0) / log(2)
   fit <- beta %*% t(X)
   active <- seq_len(n)
   for (it in seq_len(maxit)) {
