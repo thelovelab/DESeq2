@@ -9,7 +9,9 @@ plotOutlierGene(
   gene,
   intgroup = "condition",
   k = 3,
-  returnData = FALSE
+  returnData = FALSE,
+  facetBy = NULL,
+  nbins = 4
 )
 }
 \arguments{
@@ -28,11 +30,25 @@ as an outlier, and to draw the band}
 
 \item{returnData}{logical, whether to return a data frame instead of
 a plot}
+
+\item{facetBy}{\code{NULL} (the default) or the name of a numeric variable in
+\code{colData(object)}, such as a continuous batch variable in the design.
+If given, the center and scale of each sample come from the robust fit of the
+full design matrix of the model (as in \code{\link{addRobustResiduals}}),
+instead of from a fit to each group, and the plot is split into panels over
+\code{nbins} quantile bins of this variable. The panels only organize the display;
+the fit uses all samples. Within each panel, the line and band for each group
+are the means over the samples of the group in the bin of their centers
+and scales, so they are approximate: the center and scale differ by sample
+as the numeric variable changes. Outliers are flagged using the center and
+scale of each sample, not the drawn band.}
+
+\item{nbins}{the number of quantile bins for \code{facetBy}}
 }
 \value{
 a \code{ggplot} object, or if \code{returnData=TRUE}, a data frame
 with one row per sample, in the order of the plot, with the columns \code{sample},
-\code{group}, \code{normalizedCount}, \code{y} (log2 of the normalized count
+\code{group}, (\code{bin}, if \code{facetBy} is used), \code{normalizedCount}, \code{y} (log2 of the normalized count
 plus one), \code{center}, \code{scale}, \code{deviation} (\code{y - center}),
 and \code{outlier} (logical).
 }

@@ -13,6 +13,8 @@ plotOutlierECDF(
   zCutoff = 3,
   maxLabel = 10,
   ylim = c(0.95, 1),
+  labels = TRUE,
+  lines = TRUE,
   returnData = FALSE
 )
 }
@@ -41,14 +43,23 @@ absolute deviations of the log of the \code{prob} quantile above the median}
 
 \item{ylim}{the range of the ECDF to show}
 
+\item{labels}{logical, whether to write the names of the labeled samples in a
+column at the right of the plot (if \code{FALSE}, the lines of the labeled samples
+are colored and a legend is shown)}
+
+\item{lines}{logical, whether to draw a line from the ECDF of each labeled sample,
+where it meets the dashed cutoff, to its label. The labels are in order of the
+ECDF at the cutoff, with the sample with the most values beyond the cutoff at the bottom}
+
 \item{returnData}{logical, whether to return a data frame instead of a plot}
 }
 \value{
 a \code{ggplot} object, or if \code{returnData=TRUE}, a data frame
-with one row per sample and the columns \code{sample}, \code{quantile}
-(the \code{prob} quantile of the values across genes), \code{robustZ} (the distance
-of the log of this quantile from the median across samples, in units of the
-median absolute deviation), and \code{label} (logical, whether the sample is labeled)
+with one row per sample and the columns \code{sample}, \code{tailQuantile}
+(the \code{prob} quantile of the values across genes, e.g. the 99th percentile
+of Cook's distance), \code{logZScore} (how far the log of the tail quantile is above
+the median across samples, in units of the median absolute deviation),
+and \code{labeled} (logical, whether the sample is labeled in the plot)
 }
 \description{
 Plots the empirical cumulative distribution function (ECDF) across genes of

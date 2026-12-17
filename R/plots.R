@@ -493,13 +493,20 @@ plotSparsity <- function(x, normalized=TRUE, ...) {
 #' absolute deviations of the log of the \code{prob} quantile above the median
 #' @param maxLabel for the automatic choice, the maximum number of samples to label
 #' @param ylim the range of the ECDF to show
+#' @param labels logical, whether to write the names of the labeled samples in a
+#' column at the right of the plot (if \code{FALSE}, the lines of the labeled samples
+#' are colored and a legend is shown)
+#' @param lines logical, whether to draw a line from the ECDF of each labeled sample,
+#' where it meets the dashed cutoff, to its label. The labels are in order of the
+#' ECDF at the cutoff, with the sample with the most values beyond the cutoff at the bottom
 #' @param returnData logical, whether to return a data frame instead of a plot
 #'
 #' @return a \code{ggplot} object, or if \code{returnData=TRUE}, a data frame
-#' with one row per sample and the columns \code{sample}, \code{quantile}
-#' (the \code{prob} quantile of the values across genes), \code{robustZ} (the distance
-#' of the log of this quantile from the median across samples, in units of the
-#' median absolute deviation), and \code{label} (logical, whether the sample is labeled)
+#' with one row per sample and the columns \code{sample}, \code{tailQuantile}
+#' (the \code{prob} quantile of the values across genes, e.g. the 99th percentile
+#' of Cook's distance), \code{logZScore} (how far the log of the tail quantile is above
+#' the median across samples, in units of the median absolute deviation),
+#' and \code{labeled} (logical, whether the sample is labeled in the plot)
 #'
 #' @seealso \code{\link{detectOutliers}}, \code{\link{addRobustResiduals}},
 #' \code{\link{plotOutlierGene}}
@@ -516,7 +523,8 @@ plotSparsity <- function(x, normalized=TRUE, ...) {
 #'
 #' @export
 plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99, nLabel=NULL,
-                            zCutoff=3, maxLabel=10, ylim=c(.95, 1), returnData=FALSE) {
+                            zCutoff=3, maxLabel=10, ylim=c(.95, 1), labels=TRUE, lines=TRUE,
+                            returnData=FALSE) {
   stopifnot(is(object, "DESeqDataSet"))
   type <- match.arg(type)
   if (!("cooks" %in% assayNames(object))) {
@@ -530,6 +538,7 @@ plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99,
   stopifnot(is.numeric(zCutoff) && length(zCutoff) == 1)
   stopifnot(is.numeric(maxLabel) && length(maxLabel) == 1 && maxLabel >= 1)
   stopifnot(is.numeric(ylim) && length(ylim) == 2 && ylim[1] < ylim[2])
+  stopifnot(is.logical(labels) && length(labels) == 1 && is.logical(lines) && length(lines) == 1)
   if (type == "cooks") {
     vals <- assays(object)[["cooks"]]
     if (missing(cutoff)) cutoff <- detectOutliers(object)$cooksCutoff
@@ -553,38 +562,61 @@ plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99,
     }
   }
   label <- rank(-z, ties.method="first") <= nLabel
-  info <- data.frame(sample=colnames(object), quantile=unname(q), robustZ=unname(z),
-                     label=unname(label), stringsAsFactors=FALSE)
+  info <- data.frame(sample=colnames(object), tailQuantile=unname(q), logZScore=unname(z),
+                     labeled=unname(label), stringsAsFactors=FALSE)
   if (returnData) return(info)
 
   long <- data.frame(sample=rep(colnames(vals), each=nrow(vals)), value=as.vector(vals),
                      stringsAsFactors=FALSE)
   long <- long[!is.na(long$value),]
   long$value <- pmax(long$value, floor)
-  long$label <- long$sample %in% info$sample[info$label]
-  # label the samples at the right end of their line
-  lab <- info$sample[info$label]
+  long$label <- long$sample %in% info$sample[info$labeled]
+  # label the samples in a column at the right, with a line from the point where
+  # the ECDF of the sample meets the cutoff (all lines end at the top, so labels
+  # at the line ends would overlap). The samples are in order of the ECDF at the
+  # cutoff, so the lines to the labels do not cross, with the sample having
+  # the highest fraction of values beyond the cutoff at the bottom
+  lab <- info$sample[info$labeled]
   ends <- data.frame(sample=lab,
-                     x=apply(vals[,lab,drop=FALSE], 2, max, na.rm=TRUE),
+                     start=vapply(lab, function(l) mean(pmax(vals[,l], floor) <= cutoff, na.rm=TRUE), numeric(1)),
+                     z=info$logZScore[match(lab, info$sample)],
                      stringsAsFactors=FALSE)
-  ends <- ends[order(ends$x),,drop=FALSE]
+  ends <- ends[order(-ends$start, ends$z),,drop=FALSE]
+  ends$start <- pmax(ends$start, ylim[1])
   ends$y <- ylim[2] - diff(ylim) * (.04 + .08 * (seq_len(nrow(ends)) - 1))
-  xmax <- if (nrow(ends) > 0) max(ends$x) else max(long$value)
+  # the x-axis extends just past the label column, which is placed beyond the
+  # 99.9th percentile of the values of the labeled samples (not the maximum,
+  # as a single extreme value would stretch the axis, and the lines of the ECDFs
+  # are cut off by the plot limits, where they are at the top of the plot)
+  tail999 <- apply(vals[,if (nrow(ends) > 0) lab else colnames(vals),drop=FALSE], 2,
+                   quantile, probs=.999, na.rm=TRUE)
+  xcol <- max(1.1 * max(tail999, floor), 10 * xmin)
+  xend <- xcol * .95
+  # the label column at 85% of the x-axis, on the log scale
+  xhi <- 10^(log10(xmin) + (log10(xcol) - log10(xmin)) / .85)
   p <- ggplot2::ggplot(long, ggplot2::aes(x=.data[["value"]], group=.data[["sample"]])) +
     ggplot2::stat_ecdf(data=long[!long$label,,drop=FALSE], color="grey70")
   if (nrow(ends) > 0) {
     p <- p +
       ggplot2::stat_ecdf(data=long[long$label,,drop=FALSE],
-                         ggplot2::aes(color=.data[["sample"]]), show.legend=FALSE) +
-      ggplot2::geom_text(data=ends,
-                         ggplot2::aes(x=.data[["x"]] * 1.2, y=.data[["y"]],
+                         ggplot2::aes(color=.data[["sample"]]), show.legend=!labels)
+    if (labels && lines) {
+      p <- p + ggplot2::geom_segment(data=ends,
+                            ggplot2::aes(x=cutoff, xend=xend, y=.data[["start"]], yend=.data[["y"]],
+                                         color=.data[["sample"]]),
+                            linewidth=.3, show.legend=FALSE, inherit.aes=FALSE)
+    }
+    if (labels) {
+      p <- p + ggplot2::geom_text(data=ends,
+                         ggplot2::aes(x=xcol, y=.data[["y"]],
                                       label=.data[["sample"]], color=.data[["sample"]]),
                          hjust=0, size=3, show.legend=FALSE, inherit.aes=FALSE)
+    }
   }
   p +
     ggplot2::geom_vline(xintercept=cutoff, linetype=2) +
     ggplot2::scale_x_log10() +
-    ggplot2::coord_cartesian(xlim=c(xmin, 5 * xmax), ylim=ylim) +
+    ggplot2::coord_cartesian(xlim=c(xmin, xhi), ylim=ylim) +
     ggplot2::labs(x=xlab, y="ECDF",
                   subtitle=if (autoLabel && nrow(ends) == 0) {
                     paste0("no sample stands out (z-score above ", zCutoff, ")")
@@ -626,12 +658,24 @@ plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99,
 #' If more than one, the interaction of the variables is used.
 #' @param k the number of scale units from the center to flag a count
 #' as an outlier, and to draw the band
+#' @param facetBy \code{NULL} (the default) or the name of a numeric variable in
+#' \code{colData(object)}, such as a continuous batch variable in the design.
+#' If given, the center and scale of each sample come from the robust fit of the
+#' full design matrix of the model (as in \code{\link{addRobustResiduals}}),
+#' instead of from a fit to each group, and the plot is split into panels over
+#' \code{nbins} quantile bins of this variable. The panels only organize the display;
+#' the fit uses all samples. Within each panel, the line and band for each group
+#' are the means over the samples of the group in the bin of their centers
+#' and scales, so they are approximate: the center and scale differ by sample
+#' as the numeric variable changes. Outliers are flagged using the center and
+#' scale of each sample, not the drawn band.
+#' @param nbins the number of quantile bins for \code{facetBy}
 #' @param returnData logical, whether to return a data frame instead of
 #' a plot
 #'
 #' @return a \code{ggplot} object, or if \code{returnData=TRUE}, a data frame
 #' with one row per sample, in the order of the plot, with the columns \code{sample},
-#' \code{group}, \code{normalizedCount}, \code{y} (log2 of the normalized count
+#' \code{group}, (\code{bin}, if \code{facetBy} is used), \code{normalizedCount}, \code{y} (log2 of the normalized count
 #' plus one), \code{center}, \code{scale}, \code{deviation} (\code{y - center}),
 #' and \code{outlier} (logical).
 #'
@@ -648,7 +692,8 @@ plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99,
 #' head(plotOutlierGene(dds, gene, returnData=TRUE))
 #'
 #' @export
-plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=FALSE) {
+plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=FALSE,
+                            facetBy=NULL, nbins=4) {
   stopifnot(is(object, "DESeqDataSet"))
   stopifnot(length(gene) == 1)
   stopifnot(is.numeric(k) && length(k) == 1 && k > 0)
@@ -671,25 +716,43 @@ plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=
   }
   nc <- counts(object, normalized=TRUE)[geneIdx,]
   y <- log2(nc + 1)
+  if (is.null(facetBy)) {
+    X <- model.matrix(~ 0 + group)
+    bin <- factor(rep("all", ncol(object)))
+  } else {
+    stopifnot(is.character(facetBy) && length(facetBy) == 1)
+    stopifnot(is.numeric(nbins) && length(nbins) == 1 && nbins >= 2)
+    if (!facetBy %in% names(colData(object)) || !is.numeric(colData(object)[[facetBy]])) {
+      stop("'facetBy' must be the name of a numeric column of colData(object)")
+    }
+    X <- attr(object, "dispModelMatrix")
+    if (is.null(X)) stop("design matrix not found: DESeq should be run first")
+    v <- colData(object)[[facetBy]]
+    breaks <- unique(quantile(v, seq(0, 1, length.out=nbins + 1), names=FALSE))
+    if (length(breaks) < 3) stop("'facetBy' has too few distinct values for 'nbins'")
+    bin <- cut(v, breaks, include.lowest=TRUE, dig.lab=2)
+  }
   # the same robust fit and scale as addRobustResiduals(), with the groups
-  # in place of the design matrix
-  fit <- huberRegression(rbind(y), model.matrix(~ 0 + group), asymptoticDispersion(object))
+  # in place of the design matrix, unless facetBy is used
+  fit <- huberRegression(rbind(y), X, asymptoticDispersion(object))
   center <- fit$fitted[1,]
   scale <- fit$scale[1,]
-  df <- data.frame(sample=colnames(object), group=group, normalizedCount=nc, y=y,
+  df <- data.frame(sample=colnames(object), group=group, bin=bin, normalizedCount=nc, y=y,
                    center=center, scale=scale, deviation=y - center,
                    outlier=abs(y - center) > k * scale,
                    row.names=NULL, stringsAsFactors=FALSE)
-  df <- df[order(df$group),,drop=FALSE]
+  df <- df[order(df$bin, df$group),,drop=FALSE]
   rownames(df) <- NULL
-  if (returnData) return(df)
+  if (returnData) return(if (is.null(facetBy)) df[, names(df) != "bin"] else df)
 
   df$sample <- factor(df$sample, levels=df$sample)
-  df$x <- seq_len(nrow(df))
-  bands <- do.call(rbind, lapply(split(df, df$group, drop=TRUE), function(d) {
-    data.frame(group=d$group[1], xmin=min(d$x) - .5, xmax=max(d$x) + .5,
-               center=d$center[1], lo=d$center[1] - k * d$scale[1],
-               hi=d$center[1] + k * d$scale[1])
+  # position of each sample in its panel, with a gap between groups
+  df$x <- ave(seq_len(nrow(df)), df$bin, FUN=seq_along) + as.integer(df$group) - 1
+  # one line and band per group within each panel (mean of the sample fits)
+  bands <- do.call(rbind, lapply(split(df, list(df$bin, df$group), drop=TRUE), function(d) {
+    data.frame(bin=d$bin[1], group=d$group[1], xmin=min(d$x) - .5, xmax=max(d$x) + .5,
+               center=mean(d$center), lo=mean(d$center) - k * mean(d$scale),
+               hi=mean(d$center) + k * mean(d$scale))
   }))
   cooksCutoff <- if ("cooks" %in% assayNames(object)) detectOutliers(object)$cooksCutoff else NA
   maxCooks <- mcols(object)$maxCooks
@@ -712,9 +775,18 @@ plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=
                                 breaks=c("FALSE","TRUE")) +
     ggplot2::scale_x_continuous(breaks=NULL) +
     ggplot2::scale_y_continuous(expand=ggplot2::expansion(mult=c(.12, .12))) +
-    ggplot2::labs(x="samples", y="log2(normalized count + 1)", color="outlier",
+    ggplot2::labs(x=if (is.null(facetBy)) "samples" else
+                    paste0("samples, in bins of ", facetBy, ", ordered by ", paste(intgroup, collapse=" : ")),
+                  y="log2(normalized count + 1)", color="outlier",
                   shape=paste(intgroup, collapse=" : "),
                   title=paste0(geneName, if (highCooks) " (Cook's distance above cutoff)" else ""),
-                  subtitle=paste0("line: robust center, band: +/- ", k,
-                                  " robust SDs, labels: sample (log2 deviation)"))
+                  subtitle=if (is.null(facetBy)) {
+                    paste0("line: robust center, band: +/- ", k,
+                           " robust SDs, labels: sample (log2 deviation)")
+                  } else {
+                    paste0("line, band: approximate, mean of the robust fits of the samples in each group and bin, +/- ", k,
+                           " robust SDs\nlabels: sample (log2 deviation from its own fit), flagged by its own fit, not the drawn band")
+                  }) +
+    (if (is.null(facetBy)) NULL else ggplot2::facet_grid(cols=ggplot2::vars(.data[["bin"]]),
+                                                         scales="free_x", space="free_x"))
 }

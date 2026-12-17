@@ -36,7 +36,7 @@ vignette: >
 knitr::opts_chunk$set(tidy = FALSE,
                       cache = FALSE,
                       dev = "png",
-                      message = FALSE, error = FALSE, warning = TRUE)
+                      message = TRUE, error = FALSE, warning = TRUE)
 ```
 
 ```{r setup-simulation-title, echo=FALSE}
@@ -57,10 +57,18 @@ which is shared by many genes, and count outliers, which are individual
 counts that are far from what is expected given the other samples in the
 same group.
 
+A condensed version of these diagnostics and suggestions is available as a
+skill file for AI coding assistants such as Claude Code. It is installed with the
+package, at `system.file("skills", "technical-artifacts", "SKILL.md", package="DESeq2")`,
+and is also on
+[GitHub](https://github.com/thelovelab/DESeq2/blob/devel/inst/skills/technical-artifacts/SKILL.md).
+
 ```{r libraries}
-library(DESeq2)
-library(ggplot2)
-library(RUVSeq)
+suppressPackageStartupMessages({
+  library(DESeq2)
+  library(ggplot2)
+  library(RUVSeq)
+})
 ```
 
 # Unmeasured confounding
@@ -358,12 +366,17 @@ truth <- assays(dds)[["trueOutlierLog2FC"]]
 
 ## Running DESeq and detectOutliers
 
-We run *DESeq*. As the number of rows with outliers is above the default
+We run *DESeq*. We set `fitType="local"` for the simulated data in this section:
+the outliers inflate the gene-wise dispersion estimates of many genes, so
+the parametric trend of dispersion on the mean is not well captured, and
+*DESeq* would otherwise try the parametric fit first and then switch to the local fit, with a message.
+(For data without many outliers, the default `fitType="parametric"` is usually fine.)
+As the number of rows with outliers is above the default
 of `warnOutliers=20`, we receive a warning, which is based on the output
 of *detectOutliers*.
 
 ```{r deseq}
-dds <- DESeq(dds)
+dds <- DESeq(dds, fitType="local")
 ```
 
 We can call *detectOutliers* directly. Printing the result gives a summary:
@@ -396,31 +409,12 @@ elements are:
   (this table is returned by *topOutlierSamples*, shown below)
 
 Because we know the truth, we can see how well Cook's distance finds the
-outliers. First, at the level of genes:
+outliers, at the level of genes:
 
 ```{r genes-detected}
 hasOutlier <- rowSums(truth != 0) > 0
 detected <- mcols(dds)$maxCooks > out$cooksCutoff
 table(truth=hasOutlier, detected=detected, useNA="ifany")
-```
-
-Genes without injected outliers are rarely flagged, while a portion of the
-genes with injected outliers are missed. Next, we look at the level of
-individual outlier counts, split by direction and size of the outlier
-(the log2 fold change applied to the expected count). Cook's distance is
-much more sensitive to counts which are too large than to counts which
-are too small: a count can be at most as small as zero, so the Pearson
-residual of a count below its expected value is bounded (by about
-$-1/\sqrt{\alpha}$ for a large mean), while a count above it can be
-arbitrarily far from the expected value.
-
-```{r counts-detected}
-cooks <- assays(dds)[["cooks"]]
-idx <- which(truth != 0)
-df <- data.frame(direction=ifelse(truth[idx] > 0, "up", "down"),
-                 size=cut(abs(truth[idx]), c(0, 2, 4, 6, Inf)),
-                 detected=cooks[idx] > out$cooksCutoff)
-round(with(df, tapply(detected, list(size, direction), mean)), 2)
 ```
 
 ## Robust Pearson residuals
@@ -471,8 +465,9 @@ are too large:
 ```{r robust}
 assayNames(dds)
 r <- assays(dds)[["robustPearson"]]
-# false positive rate, and detection rate by direction of the outlier
+# false positive rate
 mean(abs(r[truth == 0]) > 3, na.rm=TRUE)
+# detection rate by direction of the outlier
 sapply(c(down=-1, up=1), function(d) {
   i <- which(sign(truth) == d & !is.na(r))
   mean(sign(r[i]) == d & abs(r[i]) > 3)
@@ -484,35 +479,26 @@ sapply(c(down=-1, up=1), function(d) {
 The per-sample counts from `topOutlierSamples` show if outliers are concentrated in a
 few samples. This is a good first check: a sample with many more
 outliers than the others may be of low quality, and might be removed or
-investigated further. Here we call a sample "bad" if it has an outlier in at
-least 0.5% of the rows.
+investigated further. We use the robust residuals, which detect counts that are too
+large or too small, and call a sample "bad" if the fraction of rows in which it has
+a robust residual beyond 3 is at least 2%. A baseline of about 1% is expected
+by chance, as discussed below.
 
 ```{r per-sample, fig.width=6, fig.height=4.5}
 tab <- topOutlierSamples(out)
-nOut <- setNames(tab$cooksTotal, tab$sample)
-bad <- names(nOut)[nOut >= 0.005 * out$nTestedRows]
-summary(nOut)
+tab$robustFraction <- tab$robustTotal / out$nTestedRows
+bad <- tab$sample[tab$robustFraction >= 0.02]
+summary(tab$robustFraction)
 bad
 idx <- match(tab$sample, colnames(dds))
 df <- data.frame(sample=tab$sample, nOutlierRows=tab$cooksTotal,
                  robustRows=tab$robustTotal,
-                 trueRate=dds$outlierRate[idx],
-                 type=dds$outlierType[idx],
-                 bad=tab$sample %in% bad)
-df$sample <- factor(df$sample, levels=df$sample[order(df$nOutlierRows, decreasing=TRUE)])
-# label the top 5 samples at the right, in a column
-top <- df[match(head(levels(df$sample), 5), df$sample),]
-top$x <- seq_len(nrow(top))
-top$ylab <- max(df$nOutlierRows) * (.97 - .09 * (top$x - 1))
-ggplot(df, aes(sample, nOutlierRows, fill=bad)) +
+                 trueRate=dds$outlierRate[idx], type=dds$outlierType[idx])
+ggplot(tab, aes(reorder(sample, -robustFraction), robustFraction, fill=sample %in% bad)) +
   geom_col(show.legend=FALSE) +
-  geom_segment(data=top, aes(x=x, xend=8, y=nOutlierRows, yend=ylab),
-               color="grey40", linewidth=.3) +
-  geom_text(data=top, aes(x=8.3, y=ylab, label=paste0(sample, " (", nOutlierRows, ")")),
-            hjust=0, size=3.5) +
   scale_fill_manual(values=c("grey60", "firebrick")) +
-  theme(axis.text.x=element_blank(), axis.ticks.x=element_blank()) +
-  xlab("samples") + ylab("rows with Cook's distance above cutoff")
+  theme(axis.text.x=element_text(angle=45, hjust=1, size=7)) +
+  xlab("samples") + ylab("fraction of rows with |robust residual| > 3")
 ```
 
 As the simulation includes the per-sample outlier rate and type, we can
@@ -521,7 +507,7 @@ by the robust residuals (right). With Cook's distance, samples with a high
 simulated rate of positive outliers are detected, while the number of rows
 detected for samples with negative outliers (drop-outs) is close to zero,
 even for those samples with a high simulated rate. This is due to the
-limitation of Cook's distance described above. The robust residuals follow the
+limited power of Cook's distance for counts that are too small, noted above. The robust residuals follow the
 simulated rate for both types of outlier. Their counts start from a baseline
 of roughly 1% of rows for every sample, as a residual beyond 3 occurs by chance for
 about 1% of counts, and so is not a sign of an outlier by itself.
@@ -548,25 +534,24 @@ all samples are similar, the lines are close together. A sample with
 more outliers has a heavier upper tail, so its line is shifted to the
 right at the top of the plot. Here we zoom in on the upper tail, and
 label the samples which stand out: those for which the 99th percentile of Cook's
-distance across genes is far above that of the other samples. Specifically, the
-log of this quantile has to be more than 3 median absolute deviations (`zCutoff`)
-above the median over samples. At most 10 samples (`maxLabel`) are labeled, with a
-message if there are more, and if no sample stands out, none is labeled. The number
-of samples to label can also be set with `nLabel`.
+distance across genes is far above that of the other samples. If no sample stands
+out, none is labeled. See `?plotOutlierECDF` for the details of how samples are
+chosen for labeling, and for setting the number of samples to label.
 
 ```{r ecdf, fig.width=6, fig.height=4.5}
 plotOutlierECDF(dds)
 ```
 
 The labeled samples largely overlap with the bad samples defined in the
-previous section, although the two criteria are not identical. The measure
-used for ranking the samples, and the z-score of each sample (on the log scale,
-in units of the median absolute deviation), can be obtained with
-`returnData=TRUE`:
+previous section, although the two criteria are not identical. The table
+from `returnData=TRUE` gives, for each sample, the `tailQuantile` (the 99th
+percentile of Cook's distance across genes), the `logZScore` (how far the log of
+this quantile is above the median over samples, in units of the median
+absolute deviation), and whether the sample is `labeled`:
 
 ```{r ecdf-data}
 info <- plotOutlierECDF(dds, returnData=TRUE)
-head(info[order(-info$quantile),], 6)
+head(info[order(-info$tailQuantile),], 6)
 ```
 
 The dashed line is the Cook's distance cutoff. The fraction of genes to
@@ -580,46 +565,14 @@ large majority of counts which are not outliers, which have a small
 Cook's distance. The staircases to the right of the elbow come from the
 outlier counts: each step is a gene in which that sample has a larger Cook's
 distance. The grey samples which bend earlier have few outliers, too few to
-stand out and be labeled. Because we know the simulated outliers, we
-can check this. The plot below shows the same ECDFs on the left, and on the
-right the ECDFs using only the counts which were not simulated as outliers. The
-lines are colored by the simulated type of outliers in each sample, with the
-simulated outlier rate setting the transparency.
-
-```{r ecdf-truth, fig.width=8, fig.height=4}
-truthLong <- data.frame(
-  sample=rep(colnames(cooks), each=nrow(cooks)),
-  cooks=pmax(as.vector(cooks), 1e-3),
-  isOutlier=as.vector(truth != 0))
-truthLong <- truthLong[!is.na(truthLong$cooks),]
-truthLong$type <- dds$outlierType[match(truthLong$sample, colnames(dds))]
-truthLong$rate <- dds$outlierRate[match(truthLong$sample, colnames(dds))]
-truthLong <- rbind(
-  cbind(truthLong, panel="all counts"),
-  cbind(truthLong[!truthLong$isOutlier,], panel="without the simulated outlier counts"))
-ggplot(truthLong, aes(cooks, group=sample, color=type, alpha=rate)) +
-  stat_ecdf() +
-  geom_vline(xintercept=out$cooksCutoff, linetype=2) +
-  scale_x_log10() + scale_alpha_continuous(range=c(.25, 1)) +
-  coord_cartesian(xlim=c(1e-2, 1e3), ylim=c(.95, 1)) +
-  facet_wrap(~ panel) +
-  usingSimulation("type and rate of outliers in each sample") +
-  xlab("Cook's distance") + ylab("ECDF") + labs(alpha="simulated\noutlier rate")
-```
-
-Without the simulated outlier counts, the tails are mostly gone and the
-elbow remains: it marks the end of the distribution of Cook's distance for
-counts that are not outliers (in the first panel the lines for samples with
-negative outliers largely sit with the bulk, as Cook's distance has little power for
-counts that are too small).
+stand out and be labeled.
 
 The same plot can be made for the absolute value of the robust residuals, with
 `type="robust"`. The dashed line is at 3, the `robustCutoff` of *detectOutliers*.
 The lines of samples with many drop-outs are also shifted to the right here, including the
 sample with the highest simulated rate of negative outliers which was not
 visible in the plot of Cook's distance. More samples stand out by this measure, and
-the number labeled is capped at 10 (with a message, which is not shown here as messages
-are turned off in this vignette):
+the number labeled is capped at 10 (with a message):
 
 ```{r ecdf-robust, fig.width=6, fig.height=4.5}
 plotOutlierECDF(dds, type="robust")
@@ -628,47 +581,32 @@ plotOutlierECDF(dds, type="robust")
 ## PCA of robust residuals
 
 Another sample-level view looks for samples that are consistently different from
-what is expected, across many genes. We use the robust Pearson residuals added
-above (the assay `robustPearson`, see the section *Robust Pearson residuals* above).
+what is expected, across many genes. The function *pcaRobustResiduals* performs
+PCA on the robust Pearson residuals added above (the assay `robustPearson`, see the
+section *Robust Pearson residuals* above).
 As the fits include the effect of the design (here, `condition`),
 the residuals remove the condition effect, and what remains is variation
-that is not explained by the design. The residuals are `NA` for counts with a
-small fitted value, which we set to zero, and we clip the residuals at
-$\pm\sqrt{m}$ for $m$ samples so that a few extreme counts do not
-dominate. We perform PCA on the samples, as is done for Pearson residuals of single-cell
-counts [@Lause2021]; deviance residuals [@Townes2019] or randomized quantile
-residuals [@Dunn1996] are other options for count data. Samples with many outliers
-are expected to separate from the rest.
+that is not explained by the design. We perform PCA on the samples, as is done for
+Pearson residuals of single-cell counts [@Lause2021]; deviance residuals [@Townes2019] or
+randomized quantile residuals [@Dunn1996] are other options for count data. (See
+`?pcaRobustResiduals` for how residuals of counts with a small fitted value
+and extreme residuals are handled.) Samples with many outliers
+are expected to separate from the rest. We show the first four PCs, and color the samples
+which were labeled in the ECDF plot of the robust residuals above.
 
-```{r pearson-pca, fig.width=6, fig.height=4.5}
-r <- assays(dds)[["robustPearson"]]
-r <- r[rowSums(!is.na(r)) > 0,]
-r[is.na(r)] <- 0
-m <- ncol(dds)
-r <- pmax(pmin(r, sqrt(m)), -sqrt(m))
-pc <- prcomp(t(r))
-pve <- round(100 * pc$sdev^2 / sum(pc$sdev^2), 1)
-pcdf <- data.frame(pc$x[,1:2], condition=dds$condition,
-                   robustRows=setNames(tab$robustTotal, tab$sample)[colnames(dds)],
-                   sample=colnames(dds))
-topSamples <- topOutlierSamples(out, n=5)$sample
-ggplot(pcdf, aes(PC1, PC2, color=robustRows, shape=condition)) +
-  geom_point(size=3) +
-  geom_text(data=pcdf[pcdf$sample %in% topSamples,],
-            aes(label=sample), vjust=-1, size=3, color="black", show.legend=FALSE) +
-  scale_color_viridis_c(option="mako", end=.8, direction=-1) +
-  scale_x_continuous(expand=expansion(mult=.08)) +
-  scale_y_continuous(expand=expansion(mult=.08)) +
-  xlab(paste0("PC1: ", pve[1], "% variance")) +
-  ylab(paste0("PC2: ", pve[2], "% variance"))
+```{r pearson-pca, fig.width=7, fig.height=7}
+pc <- pcaRobustResiduals(dds)
+labeled <- plotOutlierECDF(dds, type="robust", returnData=TRUE)$labeled
+pairs(pc, col=ifelse(labeled, "firebrick", "grey50"),
+      pch=ifelse(dds$condition == levels(dds$condition)[1], 16, 17),
+      labels=sprintf("PC%d (%.0f%%)", 1:4, 100 * attr(pc, "percentVar")))
 ```
 
-The samples with the most outliers (labeled, the top 5 by each of the two
-measures from *topOutlierSamples*) are separated from the
+The labeled samples are separated from the
 bulk of the samples in the leading principal components, while a sample
 with a moderate number of outliers can stay within the main cloud. Because the
-robust residuals are sensitive to counts that are too small, the sample at the
-lower left, which has many drop-outs and almost no large Cook's distances, is also
+robust residuals are sensitive to counts that are too small, a sample
+which has many drop-outs and almost no large Cook's distances is also
 separated from the rest. (PCA of the non-robust Pearson residuals of the model
 would not show this sample: the residual of a count that is too small is bounded,
 and an outlier pulls the fitted value towards itself.) In real data, other patterns in this plot, e.g. a group of
@@ -766,17 +704,12 @@ ddsB <- makeExampleDESeqDataSet(n=2000, m=50, interceptMean=7, interceptSD=1.5,
 colnames(ddsB) <- sprintf("s%02d", seq_len(ncol(ddsB)))
 ```
 
-We run *DESeq*. (Messages are turned off in this vignette, so we capture the
-messages from *DESeq* to show the note.)
+We run *DESeq*, again with `fitType="local"` as for the first simulated dataset.
+It gives a message about the rows with a large Cook's distance:
 
 ```{r deseq-batch-outliers}
 design(ddsB) <- ~batch + condition
-msgs <- character()
-ddsB <- withCallingHandlers(DESeq(ddsB), message=function(m) {
-  msgs <<- c(msgs, conditionMessage(m))
-  invokeRestart("muffleMessage")
-})
-cat(msgs[grep("large Cook's distance", msgs)])
+ddsB <- DESeq(ddsB, fitType="local")
 outB <- detectOutliers(ddsB)
 c(eligibleSamples=sum(outB$samplesEligible),
   nOutlierRows=outB$nOutlierRows,
@@ -785,74 +718,79 @@ c(eligibleSamples=sum(outB$samplesEligible),
 
 No sample is eligible, so `nOutlierRows` is zero, while `nLargeCooksRows` counts
 the rows with a large Cook's distance in any sample. The printed summary
-also points this out:
+says this, and says to run *addRobustResiduals* for more detail:
 
 ```{r print-batch-outliers}
 outB
 ```
 
-We can run
-*addRobustResiduals*, which fits the robust regression with the batch variable
-in the design, and look at the per-sample fractions of large residuals in the
-direction of each sample's simulated outliers. The fractions track the simulated
-rates for both types of outlier. The baseline fraction is higher for samples with
-negative outliers than for samples with positive outliers, as the log of a count has a
-longer tail towards small values.
+We run *addRobustResiduals*, which fits the robust regression with the batch variable
+in the design, and look at the summary again:
 
-```{r batch-robust, fig.width=5.5, fig.height=4.5}
+```{r batch-robust}
 ddsB <- addRobustResiduals(ddsB)
 outB <- detectOutliers(ddsB)
 outB
-sampleFraction <- function(dds, out) {
-  ifelse(dds$outlierType == "positive",
-         out$robustFractionPositive, out$robustFractionNegative)
-}
-dfB <- data.frame(sample=colnames(ddsB), type=ddsB$outlierType,
-                  trueRate=ddsB$outlierRate,
-                  withBatch=sampleFraction(ddsB, outB))
-ggplot(dfB, aes(trueRate, withBatch, color=type)) + geom_point() +
-  usingSimulation("per-sample outlier rate and type") +
-  xlab("simulated per-sample outlier rate") +
-  ylab("fraction of rows with |robust residual| > 3\n(in the direction of the sample's outliers)")
 ```
 
-To see the effect of the continuous covariate in the design, we repeat the
-analysis with the batch variable left out of the design, `~condition`, and
-compare the per-sample fractions. Without the batch variable in the design,
-samples with extreme values of the batch variable have many large residuals,
-even if they have few outliers. These samples fall below the diagonal in the
-plot below. The fractions are then less informative about the samples with
-outliers, as seen in the correlation with the simulated rates.
+### Looking at a gene when the design has a continuous covariate
 
-```{r batch-robust-compare, fig.width=5.5, fig.height=4.5}
-ddsC <- ddsB
-design(ddsC) <- ~condition
-ddsC <- DESeq(ddsC, quiet=TRUE, warnOutliers=Inf)
-ddsC <- addRobustResiduals(ddsC)
-dfB$withoutBatch <- sampleFraction(ddsC, detectOutliers(ddsC))
-c(`design ~batch + condition`=cor(dfB$withBatch, dfB$trueRate),
-  `design ~condition`=cor(dfB$withoutBatch, dfB$trueRate))
-ggplot(dfB, aes(withoutBatch, withBatch, color=type)) + geom_abline() + geom_point() +
-  usingSimulation("type of outliers in each sample") +
-  xlab("fraction of rows with large robust residual, design ~condition") +
-  ylab("same, design ~batch + condition")
+With a continuous covariate in the design, the expected count of a gene changes
+from sample to sample, so the plot of a gene by group of replicates, as above, is
+not appropriate. The argument `facetBy` of *plotOutlierGene* uses the robust fit of
+the full design matrix, so each sample has its own expected value and scale,
+and splits the plot into panels over quantile bins of a numeric variable, here
+the batch variable. The panels only organize the display, the fit uses all
+of the samples. Within a panel, the line and the band of each condition are the mean
+over its samples of the expected values and of the band widths, so they are
+approximate, and a sample can be flagged (labeled) while it is close to the drawn
+band, as the flag uses the expected value and scale of that sample alone.
+For this demonstration we choose genes with a large batch effect, among the
+top quarter of genes by the simulated size of the batch effect, with the largest
+outlier of the given type.
+
+```{r pick-genes-batch}
+# this chunk picks example genes using the simulation status (the truth), so it
+# is not relevant for workflows with real data
+truthB <- assays(ddsB)[["trueOutlierLog2FC"]]
+nOutB <- rowSums(truthB != 0)
+maxDevB <- rowMax(abs(truthB))
+batchBeta <- abs(mcols(ddsB)$trueBatchBeta)
+trueBetaB <- mcols(ddsB)$trueBeta
+bigBatch <- batchBeta >= quantile(batchBeta, .75)
+pickB <- function(idx) rownames(ddsB)[idx[which.max(maxDevB[idx])]]
+genesB <- c(null_several=pickB(which(bigBatch & trueBetaB == 0 & nOutB %in% 3:5)),
+            de_one=pickB(which(bigBatch & trueBetaB != 0 & nOutB == 1)))
+genesB
+```
+
+**A gene without a condition effect, with outliers in several samples:**
+
+```{r gene-batch-null-several, fig.width=9, fig.height=4.5}
+plotOutlierGene(ddsB, genesB["null_several"], facetBy="batch")
+```
+
+**A differentially expressed gene, with a single outlier:**
+
+```{r gene-batch-de-one, fig.width=9, fig.height=4.5}
+plotOutlierGene(ddsB, genesB["de_one"], facetBy="batch")
 ```
 
 ## What to do about outliers
 
-If outliers are limited to a few genes, the default behavior of *results*
-is sufficient: the *p* values for those genes are set to `NA`, which
-can be turned off by `results(dds, cooksCutoff=FALSE)`. (This only applies
-to samples in a group of 3 or more replicates. With continuous covariates in
-the design, e.g. a batch variable, no sample is in such a group, *p* values
-are not set to `NA`, and *DESeq* gives a message if many rows have a large
-Cook's distance. The robust residuals above can be used instead, as
-*addRobustResiduals* allows continuous covariates.) The threshold for giving the
-warning in *DESeq* can be changed with the `warnOutliers` argument.
+If outliers are limited to a few genes, the default behavior of *results* is
+sufficient. The *p* values for those genes are set to `NA`, which can be turned
+off with `results(dds, cooksCutoff=FALSE)`. This only applies to samples in a
+group of 3 or more replicates. When the design has continuous covariates, such as
+a batch variable, no sample is in such a group, so *p* values are not set to `NA`.
+In that case *DESeq* gives a message if many rows have a large Cook's distance,
+and the robust residuals above can be used to look at the outliers, as
+*addRobustResiduals* allows continuous covariates. The threshold for giving the
+warning or message in *DESeq* can be changed with the `warnOutliers` argument.
 
 If *detectOutliers* and the plots above show that outliers are widespread, so
 that setting the *p* values of many genes to `NA` is not satisfactory, there are
-several options:
+several options. The skill file described in the Introduction also summarizes these options.
 
 1. Use a different model. A linear model on log-transformed counts, as in
    *limma* with *voom* [@Law2014; @Ritchie2015], is less affected by single large counts than
@@ -870,8 +808,7 @@ several options:
    *voomWithQualityWeights* [@Liu2015], which down-weights the samples that
    are generally more variable. *DESeq* also accepts observation weights, in an
    assay named `"weights"` (see `?nbinomWaldTest`), for example weights
-   from methods developed for zero inflation [@VandenBerge2018]. The *edgeR* quasi-likelihood
-   pipeline [@Chen2016] is another option, which accounts for the uncertainty in the dispersion estimates.
+   from methods developed for zero inflation [@VandenBerge2018].
 3. Remove samples that can be justified as having failed critical quality control,
    and run *DESeq* again. This should be done with care, to avoid cherry-picking
    samples. Use evidence which is independent of the results for the genes of
@@ -881,6 +818,20 @@ several options:
    by itself a reason to remove it. The criteria should be decided before looking at which genes
    change, and the removal should be reported. A sample which has
    a few outliers in genes of interest should not be removed for that reason.
+
+Adding a measured or estimated covariate to the design (for example a recorded
+batch variable, or factors estimated with *RUVSeq*) can help with count outliers,
+to the degree that the covariate explains the large counts. Counts are judged
+against the fitted values of the model: a count which is unusually large
+without the covariate in the model can be unremarkable when the covariate is
+included. It then has less influence on the estimate for the condition
+effect, which can reduce false positives for the condition effect.
+Isolated count outliers, which do not follow any covariate, are not
+removed by this, and the options above are still needed. Estimated factors
+can also absorb real biological signal, so it is worth checking
+that the results for the condition of interest are not driven by the choice of
+factors, and that the fraction of large residuals of the samples falls
+for the samples which are extreme in the covariate.
 
 The simulation in this vignette does not model all features of real data. In
 particular, in real data outliers can be shared by related samples (for example,
@@ -967,7 +918,7 @@ as described above.
 
 # Generation of this vignette
 
-Claude Opus 5.5 was used in the development of the code and text of this vignette.
+Claude Code (Sonnet and Opus) was used in the development of the code and text of this vignette.
 
 # References
 

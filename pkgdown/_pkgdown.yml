@@ -106,6 +106,7 @@ reference:
   - detectOutliers
   - topOutlierSamples
   - addRobustResiduals
+  - pcaRobustResiduals
 
 - title: Deconvolution
   contents:

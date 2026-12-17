@@ -463,8 +463,10 @@ DESeq <- function(object, test=c("Wald","LRT"),
             round(100 * outliers$fracLargeCooksRows, 1), "%) have a large Cook's distance
    (more than 'warnOutliers' = ", warnOutliers, "). As no sample shares its design row with 2 others
    (e.g. numeric covariates in the design), results() does not set p-values to NA
-   for count outliers. To look at outliers in this dataset, see ?addRobustResiduals,
-   then ?detectOutliers and ?plotOutlierGene")
+   for count outliers. To look at outliers in this dataset, see the vignette
+   'technical-artifacts' (vignette(\"technical-artifacts\", package=\"DESeq2\")),
+   and the functions ?addRobustResiduals, ?detectOutliers, ?plotOutlierECDF
+   and ?plotOutlierGene")
   }
 
   # stash the package version (again, also in construction)
@@ -2414,6 +2416,60 @@ addRobustResiduals <- function(object, minCount=5, k=1.345) {
 }
 
 
+#' PCA of robust Pearson residuals
+#'
+#' Principal component analysis of the samples, using the robust Pearson
+#' residuals calculated by \code{\link{addRobustResiduals}}. As the fits
+#' include the effect of the design, the residuals do not contain it, and
+#' what remains is variation not explained by the design. Samples with many
+#' outlier counts, or which are different from what is expected in many genes,
+#' are expected to separate from the rest. Residuals which are \code{NA}
+#' (those for counts with a small fitted value) are set to zero, and the residuals
+#' are clipped at \eqn{\pm\sqrt{m}}{+/- sqrt(m)} for \eqn{m} samples, so that a
+#' few extreme counts do not dominate the PCA, which is done on the samples
+#' (as for Pearson residuals of single-cell counts, Lause et al 2021).
+#'
+#' @param object a \code{DESeqDataSet} which has been processed by
+#' \code{\link{addRobustResiduals}}
+#' @param n the number of principal components to return
+#'
+#' @return a matrix of the first \code{n} principal components (samples
+#' by components, as \code{x} from \code{\link[stats]{prcomp}}), with the attribute
+#' \code{"percentVar"}: the fraction of the variance explained by each
+#' of these components
+#'
+#' @seealso \code{\link{addRobustResiduals}}, \code{\link{detectOutliers}}
+#'
+#' @examples
+#'
+#' set.seed(1)
+#' dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7,
+#'                                outliers=list(geneFrac=.2))
+#' dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+#' dds <- addRobustResiduals(dds)
+#' pc <- pcaRobustResiduals(dds)
+#' attr(pc, "percentVar")
+#' plot(pc[,1], pc[,2], xlab="PC1", ylab="PC2")
+#'
+#' @export
+pcaRobustResiduals <- function(object, n=4) {
+  stopifnot(is(object, "DESeqDataSet"))
+  stopifnot(is.numeric(n) && length(n) == 1 && n >= 1)
+  if (!("robustPearson" %in% assayNames(object))) {
+    stop("robust residuals not found: addRobustResiduals should be run first")
+  }
+  r <- assays(object)[["robustPearson"]]
+  r <- r[rowSums(!is.na(r)) > 0,,drop=FALSE]
+  r[is.na(r)] <- 0
+  m <- ncol(r)
+  r <- pmax(pmin(r, sqrt(m)), -sqrt(m))
+  pc <- prcomp(t(r))
+  n <- min(n, ncol(pc$x))
+  x <- pc$x[,seq_len(n),drop=FALSE]
+  attr(x, "percentVar") <- (pc$sdev^2 / sum(pc$sdev^2))[seq_len(n)]
+  x
+}
+
 #' Detect count outliers
 #'
 #' Summarizes count outliers identified by Cook's distance, as calculated
@@ -2573,8 +2629,9 @@ print.DESeqOutliers <- function(x, n=5, ...) {
                 format(signif(x$cooksCutoff, 3)), x$nLargeCooksRows, x$nTestedRows,
                 100 * x$fracLargeCooksRows))
     cat("but no sample is in a group of 3 or more replicates (e.g. with continuous covariates in\n")
-    cat(paste0("the design), so p-values are not set to NA.",
-               if (!hasRobust) " See ?addRobustResiduals", "\n"))
+    cat("the design), so p-values are not set to NA.",
+        if (!hasRobust) " Run addRobustResiduals() for more detail,\nthen detectOutliers() again.",
+        "\n", sep="")
   }
   if (hasRobust) {
     cat(sprintf("Robust residuals beyond +/-%s: %d large counts and %d drop-outs, in %d of %d rows\n",

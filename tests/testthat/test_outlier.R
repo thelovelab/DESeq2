@@ -289,6 +289,34 @@ test_that("plotOutlierGene works", {
   expect_error(plotOutlierGene(dds, 1, k=-1))
 })
 
+test_that("plotOutlierGene with facetBy uses the design-based fit", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=100, m=40, interceptMean=8, interceptSD=1,
+                                 dispMeanRel=function(x) 0.05, betaSD=1, deFrac=.2,
+                                 batchEffect=list(effectSD=1))
+  counts(dds)[1,7] <- 200000L
+  design(dds) <- ~batch + condition
+  dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+  d <- plotOutlierGene(dds, 1, facetBy="batch", returnData=TRUE)
+  expect_equal(nrow(d), 40)
+  expect_equal(nlevels(d$bin), 4)
+  expect_true("bin" %in% names(d))
+  expect_true("sample7" %in% d$sample[d$outlier])
+  expect_true(d$deviation[d$sample == "sample7"] > 5)
+  # the fit follows the batch variable: center varies within a group
+  expect_true(sd(d$center[d$group == "A"]) > 0)
+  # matches the fit of addRobustResiduals()
+  dds <- addRobustResiduals(dds)
+  dd <- d[match(colnames(dds), d$sample),]
+  expect_equal(unname(dd$center), unname(assays(dds)[["log2FittedMestimator"]][1,]))
+  expect_s3_class(plotOutlierGene(dds, 1, facetBy="batch", nbins=3), "ggplot")
+  # no bin column without facetBy
+  expect_false("bin" %in% names(plotOutlierGene(dds, 1, returnData=TRUE)))
+  expect_error(plotOutlierGene(dds, 1, facetBy="condition"), "numeric")
+  expect_error(plotOutlierGene(dds, 1, facetBy="foo"), "numeric")
+  expect_error(plotOutlierGene(dds, 1, facetBy="batch", nbins=1))
+})
+
 test_that("makeExampleDESeqDataSet simulates a batch variable", {
   # no batch by default
   set.seed(1)
@@ -491,16 +519,19 @@ test_that("plotOutlierECDF works", {
   dds <- suppressWarnings(DESeq(dds, quiet=TRUE))
   info <- plotOutlierECDF(dds, nLabel=5, returnData=TRUE)
   expect_equal(nrow(info), 20)
-  expect_equal(names(info), c("sample", "quantile", "robustZ", "label"))
-  expect_equal(sum(info$label), 5)
+  expect_equal(names(info), c("sample", "tailQuantile", "logZScore", "labeled"))
+  expect_equal(sum(info$labeled), 5)
   # the labeled samples have the largest quantiles
-  expect_true(min(info$quantile[info$label]) >= max(info$quantile[!info$label]))
-  # robustZ is on the log scale
-  lq <- log(info$quantile)
-  expect_equal(info$robustZ, (lq - median(lq)) / mad(lq))
-  expect_equal(sum(plotOutlierECDF(dds, nLabel=2, returnData=TRUE)$label), 2)
-  expect_equal(sum(plotOutlierECDF(dds, nLabel=0, returnData=TRUE)$label), 0)
+  expect_true(min(info$tailQuantile[info$labeled]) >= max(info$tailQuantile[!info$labeled]))
+  # logZScore is on the log scale
+  lq <- log(info$tailQuantile)
+  expect_equal(info$logZScore, (lq - median(lq)) / mad(lq))
+  expect_equal(sum(plotOutlierECDF(dds, nLabel=2, returnData=TRUE)$labeled), 2)
+  expect_equal(sum(plotOutlierECDF(dds, nLabel=0, returnData=TRUE)$labeled), 0)
   expect_s3_class(plotOutlierECDF(dds), "ggplot")
+  expect_s3_class(plotOutlierECDF(dds, lines=FALSE), "ggplot")
+  expect_s3_class(plotOutlierECDF(dds, labels=FALSE), "ggplot")
+  expect_error(plotOutlierECDF(dds, lines="yes"))
   expect_s3_class(plotOutlierECDF(dds, cutoff=5, nLabel=0), "ggplot")
   expect_error(plotOutlierECDF(makeExampleDESeqDataSet(n=10, m=6)), "Cook")
   expect_error(plotOutlierECDF(dds, prob=2))
@@ -510,11 +541,11 @@ test_that("plotOutlierECDF works", {
   ddsR <- addRobustResiduals(dds)
   infoR <- plotOutlierECDF(ddsR, type="robust", nLabel=5, returnData=TRUE)
   expect_equal(nrow(infoR), 20)
-  expect_equal(sum(infoR$label), 5)
+  expect_equal(sum(infoR$labeled), 5)
   expect_s3_class(plotOutlierECDF(ddsR, type="robust"), "ggplot")
   expect_s3_class(plotOutlierECDF(ddsR, type="robust", cutoff=4, nLabel=0), "ggplot")
   # the sample with the most Cook's outliers is among the most extreme by robust residuals too
-  expect_true(infoR$sample[which.max(infoR$quantile)] %in% info$sample[info$label])
+  expect_true(infoR$sample[which.max(infoR$tailQuantile)] %in% info$sample[info$labeled])
 })
 
 test_that("plotOutlierECDF chooses the samples to label automatically", {
@@ -525,19 +556,19 @@ test_that("plotOutlierECDF chooses the samples to label automatically", {
   dds <- addRobustResiduals(dds)
   for (type in c("cooks", "robust")) {
     info <- plotOutlierECDF(dds, type=type, returnData=TRUE)
-    expect_equal(sum(info$label), sum(info$robustZ > 3))
-    expect_true(all(info$robustZ[info$label] > 3))
-    expect_true(sum(info$label) >= 1)
+    expect_equal(sum(info$labeled), sum(info$logZScore > 3))
+    expect_true(all(info$logZScore[info$labeled] > 3))
+    expect_true(sum(info$labeled) >= 1)
     # a lower cutoff labels at least as many
-    expect_gte(sum(plotOutlierECDF(dds, type=type, zCutoff=1, maxLabel=30, returnData=TRUE)$label),
-               sum(info$label))
+    expect_gte(sum(plotOutlierECDF(dds, type=type, zCutoff=1, maxLabel=30, returnData=TRUE)$labeled),
+               sum(info$labeled))
   }
   # the cap gives a message, and labels the most extreme samples
   expect_message(capped <- plotOutlierECDF(dds, zCutoff=0, maxLabel=3, returnData=TRUE),
                  "capped at 3 samples")
-  expect_equal(sum(capped$label), 3)
+  expect_equal(sum(capped$labeled), 3)
   expect_equal(sort(capped$sample[capped$label]),
-               sort(capped$sample[order(-capped$robustZ)[1:3]]))
+               sort(capped$sample[order(-capped$logZScore)[1:3]]))
   expect_message(plotOutlierECDF(dds, zCutoff=0, maxLabel=3), "capped at 3")
   # no message below the cap, or with a manual choice
   expect_silent(plotOutlierECDF(dds, returnData=TRUE))
@@ -545,7 +576,7 @@ test_that("plotOutlierECDF chooses the samples to label automatically", {
   # without outliers, no sample is labeled, and the plot says so
   set.seed(2)
   null <- suppressMessages(DESeq(makeExampleDESeqDataSet(n=1000, m=30, interceptMean=7, interceptSD=1.5), quiet=TRUE))
-  expect_equal(sum(plotOutlierECDF(null, returnData=TRUE)$label), 0)
+  expect_equal(sum(plotOutlierECDF(null, returnData=TRUE)$labeled), 0)
   expect_match(plotOutlierECDF(null)$labels$subtitle, "no sample stands out")
   expect_null(plotOutlierECDF(dds)$labels$subtitle)
 })
@@ -649,4 +680,22 @@ test_that("topOutlierSamples returns the table of samples with the most outliers
   # every value ends under the last letter of the column name, and not later
   expect_true(all(substr(rows, endOfBatch, endOfBatch) != " "))
   expect_true(all(substr(rows, endOfBatch + 1, endOfBatch + 1) == " "))
+})
+
+test_that("pcaRobustResiduals works", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=200, m=12, interceptMean=7,
+                                 outliers=list(geneFrac=.3, sampleSD=1.5))
+  dds <- suppressWarnings(DESeq(dds, quiet=TRUE))
+  expect_error(pcaRobustResiduals(dds), "addRobustResiduals")
+  dds <- addRobustResiduals(dds)
+  pc <- pcaRobustResiduals(dds)
+  expect_equal(dim(pc), c(12, 4))
+  expect_equal(rownames(pc), colnames(dds))
+  pv <- attr(pc, "percentVar")
+  expect_equal(length(pv), 4)
+  expect_true(all(diff(pv) <= 0) && all(pv > 0) && sum(pv) <= 1)
+  expect_equal(ncol(pcaRobustResiduals(dds, n=2)), 2)
+  expect_equal(ncol(pcaRobustResiduals(dds, n=100)), 12)
+  expect_error(pcaRobustResiduals(dds, n=0))
 })
