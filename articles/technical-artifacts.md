@@ -16,7 +16,7 @@ distance, and the function *detectOutliers* summarizes them. We
 visualize the output with ECDF plots of Cook’s distance and of the
 robust residuals, plots of individual genes using a robust estimate of
 the expected count, and PCA of robust residuals. DESeq2 package version:
-1.55.9
+1.55.10
 
 ## Introduction
 
@@ -32,11 +32,12 @@ warns about many outliers, do not proceed to interpret the results: use
 the diagnostics below to find the cause.
 
 A condensed version of these diagnostics and suggestions is available as
-a skill file for AI coding assistants such as Claude Code. It is
-installed with the package, at
-`system.file("skills", "technical-artifacts", "SKILL.md", package="DESeq2")`,
+a section of the DESeq2 skill file for AI coding assistants such as
+Claude Code, which covers a standard differential expression analysis.
+It is installed with the package, at
+`system.file("skills", "differential-expression", "SKILL.md", package="DESeq2")`,
 and is also on
-[GitHub](https://github.com/thelovelab/DESeq2/blob/devel/inst/skills/technical-artifacts/SKILL.md).
+[GitHub](https://github.com/thelovelab/DESeq2/blob/devel/inst/skills/differential-expression/SKILL.md).
 
 ``` r
 
@@ -1478,7 +1479,7 @@ sessionInfo()
     ##  [5] ShortRead_1.70.0            GenomicAlignments_1.48.0   
     ##  [7] Rsamtools_2.28.0            Biostrings_2.80.2          
     ##  [9] XVector_0.52.0              BiocParallel_1.48.0.1      
-    ## [11] ggplot2_4.0.5               DESeq2_1.55.9              
+    ## [11] ggplot2_4.0.5               DESeq2_1.55.10             
     ## [13] SummarizedExperiment_1.42.0 Biobase_2.72.0             
     ## [15] MatrixGenerics_1.24.0       matrixStats_1.6.0          
     ## [17] GenomicRanges_1.64.0        Seqinfo_1.2.0              

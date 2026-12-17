@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.9</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,7 +83,7 @@ Love, Simon Anders, and Wolfgang Huber</h4>
       RNA-seq workflow</a> on the Bioconductor website covers similar
       material to this vignette but at a slower pace, including the
       generation of count matrices from FASTQ files. DESeq2 package
-      version: 1.55.9</p>
+      version: 1.55.10</p>
     </div>
     
 <div class="section level2">
@@ -2146,9 +2146,10 @@ options when outliers are widespread: adding a measured or estimated
 covariate to the design, using a different model (e.g. <em>limma</em>
 with <em>voom</em>), down-weighting observations or samples, or removing
 samples on the basis of quality control evidence which is independent of
-the outlier counts. The same guidance is available as a skill file for
-AI coding assistants, installed at
-<code>system.file("skills", "technical-artifacts", "SKILL.md", package="DESeq2")</code>.
+the outlier counts. The same guidance is available in a skill file for
+AI coding assistants, which covers a standard differential expression
+analysis and includes a section on technical artifacts, installed at
+<code>system.file("skills", "differential-expression", "SKILL.md", package="DESeq2")</code>.
 Do not remove samples or turn off the filtering only because they
 produce outliers.</p>
 </div>
@@ -2468,7 +2469,7 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## [1] "DESeq2"</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $version</span></span>
-<span><span class="co">## [1] '1.55.9'</span></span>
+<span><span class="co">## [1] '1.55.10'</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $betaPriorVar</span></span>
 <span><span class="co">##        Intercept conditiontreated </span></span>
@@ -2511,8 +2512,8 @@ is stored as an attribute of the dispersion function:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/dispersionFunction.html">dispersionFunction</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## function (q) </span></span>
 <span><span class="co">## coefs[1] + coefs[2]/q</span></span>
-<span><span class="co">## &lt;bytecode: 0x565c4609c9f8&gt;</span></span>
-<span><span class="co">## &lt;environment: 0x565c4609c3a0&gt;</span></span>
+<span><span class="co">## &lt;bytecode: 0x63f452ba21f8&gt;</span></span>
+<span><span class="co">## &lt;environment: 0x63f452ba1ba0&gt;</span></span>
 <span><span class="co">## attr(,"coefficients")</span></span>
 <span><span class="co">## asymptDisp  extraPois </span></span>
 <span><span class="co">## 0.01377513 2.88413303 </span></span>
@@ -2530,7 +2531,7 @@ is stored as an attribute of the dispersion function:</p>
 was run, is stored here:</p>
 <div class="sourceCode" id="cb153"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Annotated-class.html" class="external-link">metadata</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[[</span><span class="st">"version"</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] '1.55.9'</span></span></code></pre>
+<pre><code><span><span class="co">## [1] '1.55.10'</span></span></code></pre>
 </div>
 <div class="section level3">
 <h3 id="sample-gene-dependent-normalization-factors">Sample-/gene-dependent normalization factors<a class="anchor" aria-label="anchor" href="#sample-gene-dependent-normalization-factors"></a>
@@ -3497,7 +3498,7 @@ your standard package manager, e.g. <code>sudo apt-get install</code> or
 <span><span class="co">##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            </span></span>
 <span><span class="co">##  [3] vsn_3.80.0                  ggplot2_4.0.5              </span></span>
 <span><span class="co">##  [5] airway_1.32.0               tximeta_1.30.1             </span></span>
-<span><span class="co">##  [7] DESeq2_1.55.9               SummarizedExperiment_1.42.0</span></span>
+<span><span class="co">##  [7] DESeq2_1.55.10              SummarizedExperiment_1.42.0</span></span>
 <span><span class="co">##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      </span></span>
 <span><span class="co">## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       </span></span>
 <span><span class="co">## [13] Seqinfo_1.2.0               IRanges_2.46.0             </span></span>

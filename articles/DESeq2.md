@@ -18,7 +18,7 @@ demonstrates typical workflows. [An RNA-seq
 workflow](http://www.bioconductor.org/help/workflows/rnaseqGene/) on the
 Bioconductor website covers similar material to this vignette but at a
 slower pace, including the generation of count matrices from FASTQ
-files. DESeq2 package version: 1.55.9
+files. DESeq2 package version: 1.55.10
 
 ## Standard workflow
 
@@ -2296,9 +2296,10 @@ widespread: adding a measured or estimated covariate to the design,
 using a different model (e.g. *limma* with *voom*), down-weighting
 observations or samples, or removing samples on the basis of quality
 control evidence which is independent of the outlier counts. The same
-guidance is available as a skill file for AI coding assistants,
-installed at
-`system.file("skills", "technical-artifacts", "SKILL.md", package="DESeq2")`.
+guidance is available in a skill file for AI coding assistants, which
+covers a standard differential expression analysis and includes a
+section on technical artifacts, installed at
+`system.file("skills", "differential-expression", "SKILL.md", package="DESeq2")`.
 Do not remove samples or turn off the filtering only because they
 produce outliers.
 
@@ -2665,7 +2666,7 @@ priorInfo(resNorm)
     ## [1] "DESeq2"
     ## 
     ## $version
-    ## [1] '1.55.9'
+    ## [1] '1.55.10'
     ## 
     ## $betaPriorVar
     ##        Intercept conditiontreated 
@@ -2716,8 +2717,8 @@ dispersionFunction(dds)
 
     ## function (q) 
     ## coefs[1] + coefs[2]/q
-    ## <bytecode: 0x565c4609c9f8>
-    ## <environment: 0x565c4609c3a0>
+    ## <bytecode: 0x63f452ba21f8>
+    ## <environment: 0x63f452ba1ba0>
     ## attr(,"coefficients")
     ## asymptDisp  extraPois 
     ## 0.01377513 2.88413303 
@@ -2743,7 +2744,7 @@ object, or the version used when *DESeq* was run, is stored here:
 metadata(dds)[["version"]]
 ```
 
-    ## [1] '1.55.9'
+    ## [1] '1.55.10'
 
 ### Sample-/gene-dependent normalization factors
 
@@ -3753,7 +3754,7 @@ sessionInfo()
     ##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            
     ##  [3] vsn_3.80.0                  ggplot2_4.0.5              
     ##  [5] airway_1.32.0               tximeta_1.30.1             
-    ##  [7] DESeq2_1.55.9               SummarizedExperiment_1.42.0
+    ##  [7] DESeq2_1.55.10              SummarizedExperiment_1.42.0
     ##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      
     ## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       
     ## [13] Seqinfo_1.2.0               IRanges_2.46.0             
