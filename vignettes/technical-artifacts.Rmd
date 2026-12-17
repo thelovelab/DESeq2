@@ -57,6 +57,10 @@ which is shared by many genes, and count outliers, which are individual
 counts that are far from what is expected given the other samples in the
 same group.
 
+Outliers indicate a problem with the model as specified. If *DESeq* warns
+about many outliers, do not proceed to interpret the results: use the
+diagnostics below to find the cause.
+
 A condensed version of these diagnostics and suggestions is available as a
 skill file for AI coding assistants such as Claude Code. It is installed with the
 package, at `system.file("skills", "technical-artifacts", "SKILL.md", package="DESeq2")`,
@@ -779,7 +783,7 @@ plotOutlierGene(ddsB, genesB["de_one"], facetBy="batch")
 ## What to do about outliers
 
 If outliers are limited to a few genes, the default behavior of *results* is
-sufficient. The *p* values for those genes are set to `NA`, which can be turned
+usually sufficient. The *p* values for those genes are set to `NA`, which can be turned
 off with `results(dds, cooksCutoff=FALSE)`. This only applies to samples in a
 group of 3 or more replicates. When the design has continuous covariates, such as
 a batch variable, no sample is in such a group, so *p* values are not set to `NA`.

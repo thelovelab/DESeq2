@@ -8,6 +8,10 @@ description: Diagnose unmeasured confounding (batch, RUVSeq) and count outliers 
 Full details are in `vignette("technical-artifacts", package="DESeq2")`. This
 is the short version. All functions below are in DESeq2.
 
+Headline: outliers indicate a problem with the model as specified. If
+`DESeq()` warns about many outliers, do not proceed to interpret or report
+results. Run the diagnostics below and find the cause first.
+
 ## 1. Unmeasured confounding
 
 Look for structure in the data that the design does not explain.
