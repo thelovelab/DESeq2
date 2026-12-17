@@ -16,9 +16,11 @@
 the size factors or normalization factors before returning
 (normalization factors always preempt size factors)}
 
-\item{replaced}{after a \code{DESeq} call, this argument will return the counts
-with outliers replaced instead of the original counts, and optionally \code{normalized}.
-The replaced counts are stored by \code{DESeq} in \code{assays(object)[['replaceCounts']]}.}
+\item{replaced}{retained for backward compatibility. Outlier replacement
+is no longer performed by \code{DESeq}, so there are no replaced counts and
+the original counts are returned (with a warning) when \code{TRUE},
+unless an assay named \code{replaceCounts} exists, e.g. in an object
+created by an older version of DESeq2.}
 
 \item{value}{an integer matrix}
 }

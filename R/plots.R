@@ -357,7 +357,7 @@ setMethod("plotPCA", signature(object="DESeqTransform"), plotPCA.DESeqTransform)
 #' @param xlab as in 'plot'
 #' @param returnData should the function only return the data.frame of counts and
 #' covariates for custom plotting (default is FALSE)
-#' @param replaced use the outlier-replaced counts if they exist
+#' @param replaced retained for backward compatibility, see \code{\link{counts}}
 #' @param pc pseudocount for log transform
 #' @param ... arguments passed to plot
 #' 
@@ -454,3 +454,339 @@ plotSparsity <- function(x, normalized=TRUE, ...) {
 ##   x <- col2rgb(col)/255
 ##   rgb(x[1],x[2],x[3],alpha)
 ## }
+
+#' Plot the ECDF of outlier measures for each sample
+#'
+#' Plots the empirical cumulative distribution function (ECDF) across genes of
+#' Cook's distance (\code{type="cooks"}) or of the absolute value of the robust
+#' Pearson residuals (\code{type="robust"}), with one line per sample,
+#' zoomed in on the upper tail.
+#' When all samples are similar, the lines are close together. A sample with
+#' more count outliers has a heavier upper tail, so its line is shifted to the
+#' right at the top of the plot. The fraction of genes to the right of the
+#' dashed line, the cutoff (see \code{\link{detectOutliers}}),
+#' is the fraction of genes in which that sample has an outlier.
+#' The samples with the heaviest tails are drawn in color and labeled, where
+#' the heaviness of the tail of a sample is the \code{prob} quantile of its
+#' values across genes. By default the samples to label are chosen
+#' automatically: those for which the log of this quantile is more than
+#' \code{zCutoff} median absolute deviations above the median over samples,
+#' with a message if more than \code{maxLabel} samples qualify, in which case
+#' the \code{maxLabel} most extreme are labeled. If no sample stands out, none is labeled,
+#' and the subtitle says so.
+#' Cook's distance is large only for counts which are too large, while the
+#' robust residuals also detect counts which are too small (drop-outs).
+#'
+#' @param object a \code{DESeqDataSet} which has been processed by
+#' \code{DESeq}, \code{nbinomWaldTest} or \code{nbinomLRT}, and therefore
+#' contains the assay \code{"cooks"}; for \code{type="robust"},
+#' \code{\link{addRobustResiduals}} must also have been run
+#' @param type \code{"cooks"} for Cook's distance, or \code{"robust"} for the
+#' absolute value of the robust Pearson residuals
+#' @param cutoff the cutoff to draw, by default the one used by
+#' \code{\link{detectOutliers}} (\code{cooksCutoff} or \code{robustCutoff})
+#' @param prob the quantile of the values per sample used to rank samples
+#' @param nLabel by default \code{NULL}, the samples to color and label are
+#' chosen automatically, see above. Alternatively, a number of samples to color
+#' and label, those with the largest \code{prob} quantile (0 for none)
+#' @param zCutoff for the automatic choice of samples to label, the number of median
+#' absolute deviations of the log of the \code{prob} quantile above the median
+#' @param maxLabel for the automatic choice, the maximum number of samples to label
+#' @param ylim the range of the ECDF to show
+#' @param labels logical, whether to write the names of the labeled samples in a
+#' column at the right of the plot (if \code{FALSE}, the lines of the labeled samples
+#' are colored and a legend is shown)
+#' @param lines logical, whether to draw a line from the ECDF of each labeled sample,
+#' where it meets the dashed cutoff, to its label. The labels are in order of the
+#' ECDF at the cutoff, with the sample with the most values beyond the cutoff at the bottom
+#' @param returnData logical, whether to return a data frame instead of a plot
+#'
+#' @return a \code{ggplot} object, or if \code{returnData=TRUE}, a data frame
+#' with one row per sample and the columns \code{sample}, \code{tailQuantile}
+#' (the \code{prob} quantile of the values across genes, e.g. the 99th percentile
+#' of Cook's distance), \code{logZScore} (how far the log of the tail quantile is above
+#' the median across samples, in units of the median absolute deviation),
+#' and \code{labeled} (logical, whether the sample is labeled in the plot)
+#'
+#' @seealso \code{\link{detectOutliers}}, \code{\link{addRobustResiduals}},
+#' \code{\link{plotOutlierGene}}
+#'
+#' @examples
+#'
+#' set.seed(1)
+#' dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7, outliers=list(geneFrac=.2))
+#' dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+#' plotOutlierECDF(dds)
+#' dds <- addRobustResiduals(dds)
+#' plotOutlierECDF(dds, type="robust", nLabel=3)
+#' head(plotOutlierECDF(dds, returnData=TRUE))
+#'
+#' @export
+plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99, nLabel=NULL,
+                            zCutoff=3, maxLabel=10, ylim=c(.95, 1), labels=TRUE, lines=TRUE,
+                            returnData=FALSE) {
+  stopifnot(is(object, "DESeqDataSet"))
+  type <- match.arg(type)
+  if (!("cooks" %in% assayNames(object))) {
+    stop("Cook's distances not found: DESeq, nbinomWaldTest or nbinomLRT should be run first")
+  }
+  if (type == "robust" && !("robustPearson" %in% assayNames(object))) {
+    stop("robust residuals not found: addRobustResiduals should be run first")
+  }
+  stopifnot(is.numeric(prob) && length(prob) == 1 && prob > 0 && prob < 1)
+  stopifnot(is.null(nLabel) || (is.numeric(nLabel) && length(nLabel) == 1 && nLabel >= 0))
+  stopifnot(is.numeric(zCutoff) && length(zCutoff) == 1)
+  stopifnot(is.numeric(maxLabel) && length(maxLabel) == 1 && maxLabel >= 1)
+  stopifnot(is.numeric(ylim) && length(ylim) == 2 && ylim[1] < ylim[2])
+  stopifnot(is.logical(labels) && length(labels) == 1 && is.logical(lines) && length(lines) == 1)
+  if (type == "cooks") {
+    vals <- assays(object)[["cooks"]]
+    if (missing(cutoff)) cutoff <- detectOutliers(object)$cooksCutoff
+    xlab <- "Cook's distance"; floor <- 1e-3; xmin <- 1e-2
+  } else {
+    vals <- abs(assays(object)[["robustPearson"]])
+    if (missing(cutoff)) cutoff <- detectOutliers(object)$robustCutoff
+    xlab <- "|robust residual|"; floor <- 1e-2; xmin <- 1
+  }
+  q <- apply(vals, 2, quantile, probs=prob, na.rm=TRUE)
+  # z-score of the log of the quantile (robust: median and MAD over samples)
+  lq <- log(pmax(q, floor))
+  z <- if (mad(lq) > 0) (lq - median(lq)) / mad(lq) else rep(0, length(lq))
+  autoLabel <- is.null(nLabel)
+  if (autoLabel) {
+    nStand <- sum(z > zCutoff)
+    nLabel <- min(nStand, maxLabel)
+    if (nStand > maxLabel) {
+      message("plotOutlierECDF: labeling capped at ", maxLabel, " samples (",
+              nStand, " samples have a z-score above ", zCutoff, ")")
+    }
+  }
+  label <- rank(-z, ties.method="first") <= nLabel
+  info <- data.frame(sample=colnames(object), tailQuantile=unname(q), logZScore=unname(z),
+                     labeled=unname(label), stringsAsFactors=FALSE)
+  if (returnData) return(info)
+
+  long <- data.frame(sample=rep(colnames(vals), each=nrow(vals)), value=as.vector(vals),
+                     stringsAsFactors=FALSE)
+  long <- long[!is.na(long$value),]
+  long$value <- pmax(long$value, floor)
+  long$label <- long$sample %in% info$sample[info$labeled]
+  # label the samples in a column at the right, with a line from the point where
+  # the ECDF of the sample meets the cutoff (all lines end at the top, so labels
+  # at the line ends would overlap). The samples are in order of the ECDF at the
+  # cutoff, so the lines to the labels do not cross, with the sample having
+  # the highest fraction of values beyond the cutoff at the bottom
+  lab <- info$sample[info$labeled]
+  ends <- data.frame(sample=lab,
+                     start=vapply(lab, function(l) mean(pmax(vals[,l], floor) <= cutoff, na.rm=TRUE), numeric(1)),
+                     z=info$logZScore[match(lab, info$sample)],
+                     stringsAsFactors=FALSE)
+  ends <- ends[order(-ends$start, ends$z),,drop=FALSE]
+  ends$start <- pmax(ends$start, ylim[1])
+  ends$y <- ylim[2] - diff(ylim) * (.04 + .08 * (seq_len(nrow(ends)) - 1))
+  # the x-axis extends just past the label column, which is placed beyond the
+  # 99.9th percentile of the values of the labeled samples (not the maximum,
+  # as a single extreme value would stretch the axis, and the lines of the ECDFs
+  # are cut off by the plot limits, where they are at the top of the plot)
+  tail999 <- apply(vals[,if (nrow(ends) > 0) lab else colnames(vals),drop=FALSE], 2,
+                   quantile, probs=.999, na.rm=TRUE)
+  xcol <- max(1.1 * max(tail999, floor), 10 * xmin)
+  xend <- xcol * .95
+  # the label column at 85% of the x-axis, on the log scale
+  xhi <- 10^(log10(xmin) + (log10(xcol) - log10(xmin)) / .85)
+  p <- ggplot2::ggplot(long, ggplot2::aes(x=.data[["value"]], group=.data[["sample"]])) +
+    ggplot2::stat_ecdf(data=long[!long$label,,drop=FALSE], color="grey70")
+  if (nrow(ends) > 0) {
+    p <- p +
+      ggplot2::stat_ecdf(data=long[long$label,,drop=FALSE],
+                         ggplot2::aes(color=.data[["sample"]]), show.legend=!labels)
+    if (labels && lines) {
+      p <- p + ggplot2::geom_segment(data=ends,
+                            ggplot2::aes(x=cutoff, xend=xend, y=.data[["start"]], yend=.data[["y"]],
+                                         color=.data[["sample"]]),
+                            linewidth=.3, show.legend=FALSE, inherit.aes=FALSE)
+    }
+    if (labels) {
+      p <- p + ggplot2::geom_text(data=ends,
+                         ggplot2::aes(x=xcol, y=.data[["y"]],
+                                      label=.data[["sample"]], color=.data[["sample"]]),
+                         hjust=0, size=3, show.legend=FALSE, inherit.aes=FALSE)
+    }
+  }
+  p +
+    ggplot2::geom_vline(xintercept=cutoff, linetype=2) +
+    ggplot2::scale_x_log10() +
+    ggplot2::coord_cartesian(xlim=c(xmin, xhi), ylim=ylim) +
+    ggplot2::labs(x=xlab, y="ECDF",
+                  subtitle=if (autoLabel && nrow(ends) == 0) {
+                    paste0("no sample stands out (z-score above ", zCutoff, ")")
+                  })
+}
+
+#' Plot counts for a gene with a robust estimate of the expected value
+#'
+#' Plots the normalized counts of one gene for every sample, together with a
+#' robust estimate of the expected value within each group of samples, in
+#' order to see which counts deviate from the others and by how much.
+#' This is useful to inspect genes with a large Cook's distance, see
+#' \code{\link{detectOutliers}}. The fitted values of the model are not used
+#' for this purpose as an outlier pulls the fit towards itself.
+#' Instead, the center of each group is a Huber M-estimator of location,
+#' computed on the log2 of the normalized counts plus one, as in
+#' \code{\link{addRobustResiduals}}.
+#' The scale is the approximate standard deviation of a negative binomial count
+#' on the log2 scale, \eqn{\sqrt{1/\mu + \alpha_0} / \log(2)}{sqrt(1/mu + alpha0)/log(2)},
+#' where \eqn{\mu}{mu} is the fitted normalized count of the group and
+#' \eqn{\alpha_0}{alpha0} is a single dispersion for all genes: the median of the
+#' gene-wise dispersion estimates over the genes with \code{baseMean} above the median
+#' (not the fitted dispersion trend, which is inflated by genes with outliers;
+#' see \code{\link{addRobustResiduals}}). The dispersion estimate of the
+#' gene itself is not used, as it is inflated by its outliers.
+#' If dispersions have not been estimated, \eqn{\alpha_0}{alpha0} is taken to be zero.
+#' A count is flagged as an outlier if it is more than \code{k} scale units
+#' from the center of its group. The plot shows the center, a band of
+#' \code{k} scale units around it, and labels each outlier with its sample
+#' and its deviation in log2 units. Samples are not named on the x-axis, as they
+#' are ordered by group.
+#'
+#' @param object a \code{DESeqDataSet}, with size factors (or normalization
+#' factors); \code{DESeq} should have been run in order to use the dispersion trend
+#' and to report Cook's distance
+#' @param gene a gene name or a numeric index
+#' @param intgroup a character vector of names in \code{colData(object)}
+#' used to define the groups of samples, over which the center is estimated.
+#' If more than one, the interaction of the variables is used.
+#' @param k the number of scale units from the center to flag a count
+#' as an outlier, and to draw the band
+#' @param facetBy \code{NULL} (the default) or the name of a numeric variable in
+#' \code{colData(object)}, such as a continuous batch variable in the design.
+#' If given, the center and scale of each sample come from the robust fit of the
+#' full design matrix of the model (as in \code{\link{addRobustResiduals}}),
+#' instead of from a fit to each group, and the plot is split into panels over
+#' \code{nbins} quantile bins of this variable. The panels only organize the display;
+#' the fit uses all samples. Within each panel, the line and band for each group
+#' are the means over the samples of the group in the bin of their centers
+#' and scales, so they are approximate: the center and scale differ by sample
+#' as the numeric variable changes. Outliers are flagged using the center and
+#' scale of each sample, not the drawn band.
+#' @param nbins the number of quantile bins for \code{facetBy}
+#' @param returnData logical, whether to return a data frame instead of
+#' a plot
+#'
+#' @return a \code{ggplot} object, or if \code{returnData=TRUE}, a data frame
+#' with one row per sample, in the order of the plot, with the columns \code{sample},
+#' \code{group}, (\code{bin}, if \code{facetBy} is used), \code{normalizedCount}, \code{y} (log2 of the normalized count
+#' plus one), \code{center}, \code{scale}, \code{deviation} (\code{y - center}),
+#' and \code{outlier} (logical).
+#'
+#' @seealso \code{\link{detectOutliers}}, \code{\link{plotCounts}}
+#'
+#' @examples
+#'
+#' set.seed(1)
+#' dds <- makeExampleDESeqDataSet(n=200, m=20, interceptMean=7, outliers=list(geneFrac=.2))
+#' dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+#' truth <- assays(dds)[["trueOutlierLog2FC"]]
+#' gene <- rownames(dds)[which(rowSums(truth != 0) > 0)[1]]
+#' plotOutlierGene(dds, gene)
+#' head(plotOutlierGene(dds, gene, returnData=TRUE))
+#'
+#' @export
+plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=FALSE,
+                            facetBy=NULL, nbins=4) {
+  stopifnot(is(object, "DESeqDataSet"))
+  stopifnot(length(gene) == 1)
+  stopifnot(is.numeric(k) && length(k) == 1 && k > 0)
+  if (is.numeric(gene)) {
+    stopifnot(gene >= 1 && gene <= nrow(object))
+    geneIdx <- as.integer(gene)
+  } else {
+    geneIdx <- match(gene, rownames(object))
+    if (is.na(geneIdx)) stop("gene not found in rownames(object)")
+  }
+  geneName <- rownames(object)[geneIdx]
+  if (is.null(geneName)) geneName <- as.character(geneIdx)
+  if (!all(intgroup %in% names(colData(object)))) {
+    stop("all variables in 'intgroup' must be columns of colData(object)")
+  }
+  group <- if (length(intgroup) == 1) {
+    factor(colData(object)[[intgroup]])
+  } else {
+    factor(apply(as.data.frame(colData(object))[, intgroup, drop=FALSE], 1, paste, collapse=" : "))
+  }
+  nc <- counts(object, normalized=TRUE)[geneIdx,]
+  y <- log2(nc + 1)
+  if (is.null(facetBy)) {
+    X <- model.matrix(~ 0 + group)
+    bin <- factor(rep("all", ncol(object)))
+  } else {
+    stopifnot(is.character(facetBy) && length(facetBy) == 1)
+    stopifnot(is.numeric(nbins) && length(nbins) == 1 && nbins >= 2)
+    if (!facetBy %in% names(colData(object)) || !is.numeric(colData(object)[[facetBy]])) {
+      stop("'facetBy' must be the name of a numeric column of colData(object)")
+    }
+    X <- attr(object, "dispModelMatrix")
+    if (is.null(X)) stop("design matrix not found: DESeq should be run first")
+    v <- colData(object)[[facetBy]]
+    breaks <- unique(quantile(v, seq(0, 1, length.out=nbins + 1), names=FALSE))
+    if (length(breaks) < 3) stop("'facetBy' has too few distinct values for 'nbins'")
+    bin <- cut(v, breaks, include.lowest=TRUE, dig.lab=2)
+  }
+  # the same robust fit and scale as addRobustResiduals(), with the groups
+  # in place of the design matrix, unless facetBy is used
+  fit <- huberRegression(rbind(y), X, asymptoticDispersion(object))
+  center <- fit$fitted[1,]
+  scale <- fit$scale[1,]
+  df <- data.frame(sample=colnames(object), group=group, bin=bin, normalizedCount=nc, y=y,
+                   center=center, scale=scale, deviation=y - center,
+                   outlier=abs(y - center) > k * scale,
+                   row.names=NULL, stringsAsFactors=FALSE)
+  df <- df[order(df$bin, df$group),,drop=FALSE]
+  rownames(df) <- NULL
+  if (returnData) return(if (is.null(facetBy)) df[, names(df) != "bin"] else df)
+
+  df$sample <- factor(df$sample, levels=df$sample)
+  # position of each sample in its panel, with a gap between groups
+  df$x <- ave(seq_len(nrow(df)), df$bin, FUN=seq_along) + as.integer(df$group) - 1
+  # one line and band per group within each panel (mean of the sample fits)
+  bands <- do.call(rbind, lapply(split(df, list(df$bin, df$group), drop=TRUE), function(d) {
+    data.frame(bin=d$bin[1], group=d$group[1], xmin=min(d$x) - .5, xmax=max(d$x) + .5,
+               center=mean(d$center), lo=mean(d$center) - k * mean(d$scale),
+               hi=mean(d$center) + k * mean(d$scale))
+  }))
+  cooksCutoff <- if ("cooks" %in% assayNames(object)) detectOutliers(object)$cooksCutoff else NA
+  maxCooks <- mcols(object)$maxCooks
+  highCooks <- !is.null(maxCooks) && !is.na(cooksCutoff) &&
+    !is.na(maxCooks[geneIdx]) && maxCooks[geneIdx] > cooksCutoff
+  ggplot2::ggplot(df, ggplot2::aes(x=.data[["x"]], y=.data[["y"]])) +
+    ggplot2::geom_rect(data=bands,
+                       ggplot2::aes(xmin=.data[["xmin"]], xmax=.data[["xmax"]],
+                                    ymin=.data[["lo"]], ymax=.data[["hi"]]),
+                       fill="grey85", inherit.aes=FALSE) +
+    ggplot2::geom_segment(data=bands,
+                          ggplot2::aes(x=.data[["xmin"]], xend=.data[["xmax"]],
+                                       y=.data[["center"]], yend=.data[["center"]]),
+                          inherit.aes=FALSE) +
+    ggplot2::geom_point(ggplot2::aes(color=.data[["outlier"]], shape=.data[["group"]]), size=2) +
+    ggplot2::geom_text(data=df[df$outlier,,drop=FALSE],
+                       ggplot2::aes(label=sprintf("%s (%+.1f)", .data[["sample"]], .data[["deviation"]])),
+                       vjust=-1, size=3) +
+    ggplot2::scale_color_manual(values=c("FALSE"="black", "TRUE"="firebrick"),
+                                breaks=c("FALSE","TRUE")) +
+    ggplot2::scale_x_continuous(breaks=NULL) +
+    ggplot2::scale_y_continuous(expand=ggplot2::expansion(mult=c(.12, .12))) +
+    ggplot2::labs(x=if (is.null(facetBy)) "samples" else
+                    paste0("samples, in bins of ", facetBy, ", ordered by ", paste(intgroup, collapse=" : ")),
+                  y="log2(normalized count + 1)", color="outlier",
+                  shape=paste(intgroup, collapse=" : "),
+                  title=paste0(geneName, if (highCooks) " (Cook's distance above cutoff)" else ""),
+                  subtitle=if (is.null(facetBy)) {
+                    paste0("line: robust center, band: +/- ", k,
+                           " robust SDs, labels: sample (log2 deviation)")
+                  } else {
+                    paste0("line, band: approximate, mean of the robust fits of the samples in each group and bin, +/- ", k,
+                           " robust SDs\nlabels: sample (log2 deviation from its own fit), flagged by its own fit, not the drawn band")
+                  }) +
+    (if (is.null(facetBy)) NULL else ggplot2::facet_grid(cols=ggplot2::vars(.data[["bin"]]),
+                                                         scales="free_x", space="free_x"))
+}

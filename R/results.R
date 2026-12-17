@@ -156,7 +156,9 @@
 #' where p is the number of coefficients being fitted and m is the number of samples.
 #' Set to \code{Inf} or \code{FALSE} to disable the resetting of p-values to NA.
 #' Note: this test excludes the Cook's distance of samples belonging to experimental
-#' groups with only 2 samples.
+#' groups with only 2 samples. If no samples belong to groups with 3 or more
+#' samples (e.g. with numeric covariates in the design), p-values are not set to NA
+#' for outliers; see \code{\link{detectOutliers}} and \code{\link{addRobustResiduals}}.
 #' @param independentFiltering logical, whether independent filtering should be
 #' applied automatically
 #' @param alpha the significance cutoff used for optimizing the independent
@@ -595,16 +597,6 @@ of length 3 to 'contrast' instead of using 'name'")
     res$pvalue[which(cooksOutlier)] <- NA
   }
 
-  # if original baseMean was positive, but now zero due to replaced counts, fill in results
-  if ( sum(mcols(object)$replace, na.rm=TRUE) > 0) {
-    nowZero <- which(mcols(object)$replace & mcols(object)$baseMean == 0)
-    res$log2FoldChange[nowZero] <- 0
-    if (addMLE) { res$lfcMLE[nowZero] <- 0 }
-    res$lfcSE[nowZero] <- 0
-    res$stat[nowZero] <- 0
-    res$pvalue[nowZero] <- 1
-  }
-
   # add prior information
   deseq2.version <- packageVersion("DESeq2")
   if (!attr(object,"betaPrior")) {
@@ -807,12 +799,7 @@ getContrast <- function(object, contrast, useT=FALSE, minmu) {
   # convert beta prior variance to log scale
   lambda = 1/(log(2)^2 * attr(object,"betaPriorVar"))
 
-  # check if DESeq() replaced outliers
-  countsMatrix <- if ("replaceCounts" %in% assayNames(object)) {
-    assays(objectNZ)[["replaceCounts"]]
-  } else {
-    counts(objectNZ)
-  }
+  countsMatrix <- counts(objectNZ)
 
   # use weights if they are present in assays(object)
   if ("weights" %in% assayNames(object)) {

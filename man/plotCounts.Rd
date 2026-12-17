@@ -39,7 +39,7 @@ defaults to TRUE}
 \item{returnData}{should the function only return the data.frame of counts and
 covariates for custom plotting (default is FALSE)}
 
-\item{replaced}{use the outlier-replaced counts if they exist}
+\item{replaced}{retained for backward compatibility, see \code{\link{counts}}}
 
 \item{pc}{pseudocount for log transform}
 

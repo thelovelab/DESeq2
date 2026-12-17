@@ -433,3 +433,80 @@ normTransform <- function(object, f=log2, pc=1) {
     metadata = metadata(object))
   DESeqTransform(se)
 }
+
+# Huber M-estimator of location, by iteratively reweighted means,
+# with the scale fixed. used by plotOutlierGene()
+huberLocation <- function(y, scale, k=1.345, maxit=100) {
+  center <- median(y)
+  for (i in seq_len(maxit)) {
+    w <- pmin(1, k / pmax(abs(y - center) / scale, 1e-8))
+    newCenter <- sum(w * y) / sum(w)
+    if (abs(newCenter - center) < 1e-8) break
+    center <- newCenter
+  }
+  center
+}
+
+# Huber M-estimator regression of each row of Y (genes x samples) on the
+# model matrix X (samples x parameters), by iteratively reweighted least
+# squares. The scale of each count is model-based, on the log2 scale:
+# sqrt(1/mu + alpha0)/log(2), with mu the back-transformed fitted value
+# (so it is updated during the iterations). Starts at the least squares fit.
+# Returns the fitted values and the scale (both genes x samples).
+huberRegression <- function(Y, X, alpha0, k=1.345, maxit=50, tol=1e-6, fast=TRUE) {
+  Y <- as.matrix(Y)
+  X <- as.matrix(X)
+  scaleFun <- function(fit) sqrt(1 / pmax(2^fit - 1, 1e-8) + alpha0) / log(2)
+  # block design: as many cells as parameters, so the fit is a location
+  # estimate per cell, with the same IRLS updates in closed form
+  cells <- modelMatrixGroups(X)
+  if (fast && nlevels(cells) == ncol(X)) {
+    fit <- matrix(0, nrow(Y), ncol(Y))
+    for (lvl in levels(cells)) {
+      i <- which(cells == lvl)
+      Yi <- Y[,i,drop=FALSE]
+      center <- rowMeans(Yi)
+      active <- seq_len(nrow(Y))
+      for (it in seq_len(maxit)) {
+        if (length(active) == 0) break
+        Ya <- Yi[active,,drop=FALSE]
+        W <- matrix(pmin(1, k / pmax(abs(Ya - center[active]) / scaleFun(center[active]), 1e-8)), nrow=length(active))
+        newCenter <- rowSums(W * Ya) / rowSums(W)
+        done <- abs(newCenter - center[active]) < tol
+        center[active] <- newCenter
+        active <- active[!done]
+      }
+      fit[,i] <- center
+    }
+    return(list(fitted=fit, scale=scaleFun(fit)))
+  }
+  n <- nrow(Y); m <- ncol(Y); p <- ncol(X)
+  XtXinv <- solve(crossprod(X))
+  beta <- Y %*% X %*% XtXinv                       # genes x p
+  pairs <- which(upper.tri(matrix(0, p, p), diag=TRUE), arr.ind=TRUE)
+  fit <- beta %*% t(X)
+  active <- seq_len(n)
+  for (it in seq_len(maxit)) {
+    if (length(active) == 0) break
+    Ya <- Y[active,,drop=FALSE]
+    fa <- fit[active,,drop=FALSE]
+    W <- matrix(pmin(1, k / pmax(abs(Ya - fa) / scaleFun(fa), 1e-8)), nrow=length(active))
+    A <- matrix(0, length(active), p * p)
+    for (r in seq_len(nrow(pairs))) {
+      a <- pairs[r,1]; b <- pairs[r,2]
+      v <- as.vector(W %*% (X[,a] * X[,b]))
+      A[, (b - 1) * p + a] <- v
+      A[, (a - 1) * p + b] <- v
+    }
+    B <- (W * Ya) %*% X                              # active x p
+    newBeta <- t(vapply(seq_along(active), function(g) {
+      solve(matrix(A[g,], p, p), B[g,])
+    }, numeric(p)))
+    if (p == 1) newBeta <- matrix(newBeta, ncol=1)
+    done <- apply(abs(newBeta - beta[active,,drop=FALSE]), 1, max) < tol
+    beta[active,] <- newBeta
+    fit[active,] <- newBeta %*% t(X)
+    active <- active[!done]
+  }
+  list(fitted=fit, scale=scaleFun(fit))
+}

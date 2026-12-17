@@ -9,7 +9,7 @@ counts.DESeqDataSet <- function(object, normalized=FALSE, replaced=FALSE) {
       cnts <- assays(object)[["replaceCounts"]]
     } else {
       warning("there are no assays named 'replaceCounts', using original.
-calling DESeq() will replace outliers if they are detected and store this assay.")
+outlier replacement is no longer performed by DESeq()")
       cnts <- assays(object)[["counts"]]
     }
   } else {
@@ -40,9 +40,11 @@ calling DESeq() will replace outliers if they are detected and store this assay.
 #' @param normalized logical indicating whether or not to divide the counts by
 #' the size factors or normalization factors before returning
 #' (normalization factors always preempt size factors)
-#' @param replaced after a \code{DESeq} call, this argument will return the counts
-#' with outliers replaced instead of the original counts, and optionally \code{normalized}.
-#' The replaced counts are stored by \code{DESeq} in \code{assays(object)[['replaceCounts']]}.
+#' @param replaced retained for backward compatibility. Outlier replacement
+#' is no longer performed by \code{DESeq}, so there are no replaced counts and
+#' the original counts are returned (with a warning) when \code{TRUE},
+#' unless an assay named \code{replaceCounts} exists, e.g. in an object
+#' created by an older version of DESeq2.
 #' @param value an integer matrix
 #' @author Simon Anders
 #' @seealso \code{\link{sizeFactors}}, \code{\link{normalizationFactors}}

@@ -129,20 +129,14 @@
 #' differential expression analysis. Analysis without replicates was deprecated
 #' in v1.20 and is no longer supported since v1.22.
 #' 
-#' The argument \code{minReplicatesForReplace} is used to decide which samples
-#' are eligible for automatic replacement in the case of extreme Cook's distance.
-#' By default, \code{DESeq} will replace outliers if the Cook's distance is
-#' large for a sample which has 7 or more replicates (including itself).
-#' Outlier replacement is turned off entirely for \code{fitType="glmGamPoi"}.
-#' This replacement is performed by the \code{\link{replaceOutliers}}
-#' function. This default behavior helps to prevent filtering genes
-#' based on Cook's distance when there are many degrees of freedom.
+#' Genes with extreme Cook's distance for a sample (in a group with 3 or more
+#' replicates) are flagged by \code{\link{results}}, which sets their p-values
+#' to \code{NA}. \code{DESeq} calls \code{\link{detectOutliers}} and gives a
+#' warning if many rows have such outliers.
+#' Outlier replacement is no longer performed by \code{DESeq}, see the
+#' \code{minReplicatesForReplace} argument.
 #' See \code{\link{results}} for more information about filtering using
-#' Cook's distance, and the 'Dealing with outliers' section of the vignette.
-#' Unlike the behavior of \code{\link{replaceOutliers}}, here original counts are
-#' kept in the matrix returned by \code{\link{counts}}, original Cook's
-#' distances are kept in \code{assays(dds)[["cooks"]]}, and the replacement
-#' counts used for fitting are kept in \code{assays(dds)[["replaceCounts"]]}.
+#' Cook's distance, and the 'Approach to count outliers' section of the vignette.
 #'
 #' Note that if a log2 fold change prior is used (betaPrior=TRUE)
 #' then expanded model matrices will be used in fitting. These are
@@ -184,12 +178,10 @@
 #' i.e., the full formula with the term(s) of interest removed.
 #' alternatively, it can be a model matrix constructed by the user
 #' @param quiet whether to print messages at each step
-#' @param minReplicatesForReplace the minimum number of replicates required
-#' in order to use \code{\link{replaceOutliers}} on a
-#' sample. If there are samples with so many replicates, the model will
-#' be refit after these replacing outliers, flagged by Cook's distance.
-#' Set to \code{Inf} in order to never replace outliers.
-#' It set to \code{Inf} for \code{fitType="glmGamPoi"}.
+#' @param minReplicatesForReplace outlier replacement is no longer
+#' performed by \code{DESeq}. This argument is retained for backward
+#' compatibility and must be \code{Inf} (the default); any finite value
+#' gives an error.
 #' @param modelMatrixType either "standard" or "expanded", which describe
 #' how the model matrix, X of the GLM formula is formed.
 #' "standard" is as created by \code{model.matrix} using the
@@ -201,11 +193,15 @@
 #' @param useT logical, passed to \code{\link{nbinomWaldTest}}, default is FALSE,
 #' where Wald statistics are assumed to follow a standard Normal
 #' @param warnOutliers numeric, if more than this number of rows have
-#' an outlier count (large Cook's distance), whether or not the outliers
-#' were replaced, \code{DESeq} will give a warning suggesting
+#' an outlier count (large Cook's distance, see \code{\link{detectOutliers}}),
+#' \code{DESeq} will give a warning suggesting
 #' to look for problematic samples or to use a model more robust
 #' to outliers. Set to \code{Inf} to never give this warning
-#' (default is 20)
+#' (default is 20). If no sample is in a group with 3 or more replicates
+#' (e.g. with numeric covariates in the design), p-values are not set to \code{NA}
+#' for outliers, and \code{DESeq} instead gives a message
+#' (unless \code{quiet=TRUE}) if more than this number of rows have a large
+#' Cook's distance in any sample, pointing to \code{\link{addRobustResiduals}}
 #' @param minmu lower bound on the estimated count for fitting gene-wise dispersion
 #' and for use with \code{nbinomWaldTest} and \code{nbinomLRT}.
 #' If \code{fitType="glmGamPoi"}, then 1e-6 will be used
@@ -282,7 +278,7 @@ DESeq <- function(object, test=c("Wald","LRT"),
                   sfType=c("ratio","poscounts","iterate"),
                   betaPrior,
                   full=design(object), reduced, quiet=FALSE,
-                  minReplicatesForReplace=7, modelMatrixType,
+                  minReplicatesForReplace=Inf, modelMatrixType,
                   useT=FALSE, warnOutliers=20,
                   minmu=if (fitType=="glmGamPoi") 1e-6 else 0.5,
                   parallel=FALSE, BPPARAM=bpparam()) {
@@ -295,9 +291,7 @@ DESeq <- function(object, test=c("Wald","LRT"),
   } else {
     "DESeq2"
   }
-  # turn off outlier replacement for glmGamPoi
   if (fitType == "glmGamPoi") {
-    minReplicatesForReplace <- Inf
     if (parallel) {
       stop("parallelization of DESeq() is not implemented for fitType='glmGamPoi'")
     }
@@ -305,7 +299,9 @@ DESeq <- function(object, test=c("Wald","LRT"),
   sfType <- match.arg(sfType, choices=c("ratio","poscounts","iterate"))
   # more check arguments
   stopifnot(is.logical(quiet))
-  stopifnot(is.numeric(minReplicatesForReplace))
+  if (!identical(as.numeric(minReplicatesForReplace), Inf)) {
+    stop("outlier replacement is no longer supported by DESeq(), 'minReplicatesForReplace' must be Inf")
+  }
   stopifnot(is.numeric(warnOutliers) & length(warnOutliers) == 1)
   stopifnot(is.logical(parallel))
   modelAsFormula <- !is.matrix(full) & is(design(object), "formula")
@@ -446,25 +442,31 @@ DESeq <- function(object, test=c("Wald","LRT"),
                             BPPARAM=BPPARAM)
   }
 
-  # if there are sufficient replicates, then pass through to refitting function
-  sufficientReps <- any(nOrMoreInCell(attr(object,"modelMatrix"),minReplicatesForReplace))
-  if (sufficientReps) {
-    object <- refitWithoutOutliers(object, test=test, betaPrior=betaPrior,
-                                   full=full, reduced=reduced, quiet=quiet,
-                                   minReplicatesForReplace=minReplicatesForReplace,
-                                   modelMatrix=modelMatrix,
-                                   modelMatrixType=modelMatrixType)
-  }
-
-  # warn if there are many rows with outliers (replaced or not)
-  nOutlierRows <- countOutlierRows(object)
-  if (nOutlierRows > warnOutliers) {
+  # warn if there are many rows with outliers
+  outliers <- detectOutliers(object)
+  if (outliers$nOutlierRows > warnOutliers) {
     warning(paste0("the software is identifying the data as having many outliers.
-  This dataset has ", nOutlierRows, " rows with large Cook's distance
+  This dataset has ", outliers$nOutlierRows, " rows (", round(100 * outliers$fracOutlierRows, 1),
+  "%) with large Cook's distance
   (more than DESeq argument 'warnOutliers' = ", warnOutliers, ", see vignette for definition).
   You need to either identify issues with particular samples
   (see the 'note on many outliers' in the vignette), or switch
-  to a different statistical model that is more robust to outliers."), call.=FALSE)
+  to a different statistical model that is more robust to outliers.
+  See ?detectOutliers for details."), call.=FALSE)
+  }
+  # no sample is eligible for outlier flagging (e.g. numeric covariates in the
+  # design), so results() will not set p-values to NA: say so if there are
+  # many rows with large Cook's distance
+  if (!quiet && is.finite(warnOutliers) && !any(outliers$samplesEligible) &&
+      outliers$nLargeCooksRows > warnOutliers) {
+    message("-- note: ", outliers$nLargeCooksRows, " rows (",
+            round(100 * outliers$fracLargeCooksRows, 1), "%) have a large Cook's distance
+   (more than 'warnOutliers' = ", warnOutliers, "). As no sample shares its design row with 2 others
+   (e.g. numeric covariates in the design), results() does not set p-values to NA
+   for count outliers. To look at outliers in this dataset, see the vignette
+   'technical-artifacts' (vignette(\"technical-artifacts\", package=\"DESeq2\")),
+   and the functions ?addRobustResiduals, ?detectOutliers, ?plotOutlierECDF
+   and ?plotOutlierGene")
   }
 
   # stash the package version (again, also in construction)
@@ -482,25 +484,104 @@ DESeq <- function(object, test=c("Wald","LRT"),
 #' @param n number of rows
 #' @param m number of columns
 #' @param betaSD the standard deviation for non-intercept betas, i.e. beta ~ N(0,betaSD)
+#' (for the fraction of genes set by \code{deFrac})
 #' @param interceptMean the mean of the intercept betas (log2 scale)
 #' @param interceptSD the standard deviation of the intercept betas (log2 scale)
 #' @param dispMeanRel a function specifying the relationship of the dispersions on
 #' \code{2^trueIntercept}
 #' @param sizeFactors multiplicative factors for each sample
+#' @param deFrac the fraction of genes with a non-zero beta (default 1, i.e.
+#' all genes have beta ~ N(0,betaSD)). If less than 1, exactly
+#' \code{round(deFrac * n)} genes are chosen to have non-zero betas, and
+#' the remaining genes have a beta of zero.
+#' @param batchEffect \code{NULL} (the default) or \code{FALSE} for no batch variable,
+#' \code{TRUE} to add a continuous batch variable using the default parameters below,
+#' or a named list overriding any of these parameters.
+#' The batch variable is added to \code{colData(dds)$batch}, and is associated
+#' with \code{condition}, so that it is a confounder (it is not part of the
+#' design formula, which remains \code{~ condition}).
+#' It has a standard deviation of one within each condition, and
+#' a mean which differs by \code{shift} between the two conditions.
+#' It affects the expected counts of a fraction of the genes:
+#' \itemize{
+#' \item \code{geneFrac} (default 0.8): the fraction of genes affected by batch.
+#' Exactly \code{round(geneFrac * n)} genes are chosen, independently of which
+#' genes are differentially expressed, so some differentially expressed genes
+#' are not affected by batch, and some non-differentially expressed genes are.
+#' \item \code{effectSD} (default 0.25): the standard deviation of the log2 fold
+#' change of the expected count per unit of the batch variable, for the
+#' affected genes (these are normally distributed with mean zero).
+#' \item \code{shift} (default 1): the difference in the mean of the batch
+#' variable between the two conditions.
+#' }
+#' The effects of batch are applied to the expected counts, before outliers are added.
+#' @param outliers \code{NULL} (the default) or \code{FALSE} for no outliers,
+#' \code{TRUE} to add count outliers using the default parameters below,
+#' or a named list overriding any of these parameters
+#' (the defaults resemble outliers seen in a large bulk RNA-seq cohort):
+#' \itemize{
+#' \item \code{geneFrac} (default 0.05): the fraction of genes with outliers.
+#' Exactly \code{round(geneFrac * n)} genes are chosen.
+#' \item \code{meanSamplesGeometric} (default 2): the number of outlier
+#' samples in a gene with outliers is 1 plus a Geometric random variable,
+#' with this mean (at most \code{m}).
+#' \item \code{sizeLog2} (default 4): the median absolute log2 fold change
+#' of the expected count for an outlier, relative to the expected count
+#' without the outlier. Whether the change is an increase (positive
+#' outlier) or a decrease (negative outlier, i.e. a drop-out) depends on the
+#' sample, see \code{positiveFrac}.
+#' \item \code{sizeSD} (default 0.5): the standard deviation of the
+#' natural logarithm of the absolute log2 fold change of outliers,
+#' i.e. sizes are log-normally distributed around \code{sizeLog2}.
+#' \item \code{sampleSD} (default 2): the standard deviation of the log of
+#' the per-sample outlier propensity, which is drawn once for the dataset.
+#' Samples with a higher propensity have outliers in more genes.
+#' Use 0 for equal propensity across samples.
+#' \item \code{positiveFrac} (default 0.5): the probability that a sample
+#' has positive outliers (large counts) instead of negative outliers
+#' (drop-outs, counts that are too small). The type of outlier is drawn
+#' once for each sample, and is the same for all outliers in that sample.
+#' }
 #'
 #' @return a \code{\link{DESeqDataSet}} with true dispersion,
 #' intercept and beta values in the metadata columns.  Note that the true
 #' betas are provided on the log2 scale.
+#' If a \code{batchEffect} is requested, \code{colData(dds)$batch} contains the batch
+#' variable and the metadata column \code{trueBatchBeta} contains the log2 fold
+#' change per unit of batch for each gene.
+#' If \code{outliers} are requested, then
+#' \code{colData(dds)$outlierRate} gives the per-sample probability of having
+#' an outlier in a randomly chosen gene, \code{colData(dds)$outlierType}
+#' gives the type of outlier for each sample ("positive" or "negative"), the assay \code{"trueOutlierLog2FC"}
+#' gives the log2 fold change applied to the expected count of each outlier
+#' (zero if not an outlier), and the assay \code{"originalCounts"} gives the
+#' counts before the outliers were added (these are identical
+#' to \code{counts(dds)} except at the outliers).
 #'
 #' @examples
 #'
 #' dds <- makeExampleDESeqDataSet()
 #' dds
 #'
+#' dds <- makeExampleDESeqDataSet(outliers=TRUE)
+#' dds <- DESeq(dds, quiet=TRUE)
+#' detectOutliers(dds)
+#'
+#' dds <- makeExampleDESeqDataSet(m=20, betaSD=1, deFrac=0.1, batchEffect=TRUE)
+#' dds$batch
+#'
 #' @export
 makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interceptSD=2,
-                                    dispMeanRel=function(x) 4/x + .1,sizeFactors=rep(1,m)) {
+                                    dispMeanRel=function(x) 4/x + .1,sizeFactors=rep(1,m),
+                                    outliers=NULL, deFrac=1, batchEffect=NULL) {
+  outlierParams <- checkOutlierParams(outliers)
+  batchParams <- checkBatchParams(batchEffect)
+  stopifnot(is.numeric(deFrac) && length(deFrac) == 1 && deFrac >= 0 && deFrac <= 1)
   beta <- cbind(rnorm(n,interceptMean,interceptSD),rnorm(n,0,betaSD))
+  if (deFrac < 1) {
+    # only a fraction of the genes have a non-zero beta
+    beta[sample.int(n, n - round(deFrac * n)),2] <- 0
+  }
   dispersion <- dispMeanRel(2^(beta[,1]))
   colData <- DataFrame(condition=factor(rep(c("A","B"),times=c(ceiling(m/2),floor(m/2)))))
   x <- if (m > 1) {
@@ -509,11 +590,28 @@ makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interce
     cbind(rep(1,m),rep(0,m))
   }
   mu <- t(2^(x %*% t(beta)) * sizeFactors)
+
+  # optionally add a continuous batch variable, associated with the condition,
+  # which affects the counts of a fraction of the genes
+  if (!is.null(batchParams)) {
+    batchSim <- addSimulatedBatch(colData$condition, n, batchParams)
+    mu <- mu * 2^outer(batchSim$batchBeta, batchSim$batch)
+    colData$batch <- batchSim$batch
+  }
   countData <- matrix(rnbinom(m*n, mu=mu, size=1/dispersion), ncol=m)
   mode(countData) <- "integer"
   colnames(countData) <- paste("sample",1:m,sep="")
   rowRanges <- GRanges("1",IRanges(start=(1:n - 1) * 100 + 1,width=100))
   names(rowRanges) <- paste0("gene",1:n)
+
+  # optionally add count outliers
+  if (!is.null(outlierParams)) {
+    originalCounts <- countData
+    outlierSim <- addSimulatedOutliers(countData, mu, dispersion, outlierParams)
+    countData <- outlierSim$counts
+    colData$outlierRate <- outlierSim$outlierRate
+    colData$outlierType <- outlierSim$outlierType
+  }
 
   # set environment to global environment,
   # to avoid the formula carrying with it all the objects
@@ -535,8 +633,144 @@ makeExampleDESeqDataSet <- function(n=1000,m=12,betaSD=0,interceptMean=4,interce
                                description=c("simulated intercept values",
                                  "simulated beta values",
                                  "simulated dispersion values"))
+  if (!is.null(batchParams)) {
+    trueVals$trueBatchBeta <- batchSim$batchBeta
+    mcols(trueVals) <- DataFrame(type=rep("input",ncol(trueVals)),
+                                 description=c("simulated intercept values",
+                                               "simulated beta values",
+                                               "simulated dispersion values",
+                                               "simulated log2 fold change per unit of batch"))
+  }
   mcols(object) <- cbind(mcols(object),trueVals)
+  if (!is.null(outlierParams)) {
+    assays(object)[["originalCounts"]] <- `dimnames<-`(originalCounts, dimnames(object))
+    assays(object)[["trueOutlierLog2FC"]] <- `dimnames<-`(outlierSim$log2FC, dimnames(object))
+  }
+  if (!is.null(outlierParams) || !is.null(batchParams)) {
+    colDescription <- c(condition="simulated condition",
+                        batch="simulated batch variable",
+                        outlierRate="simulated probability of an outlier in a random gene",
+                        outlierType="simulated type of outlier, positive or negative")
+    mcols(colData(object)) <- DataFrame(type=rep("input", ncol(colData(object))),
+                                        description=unname(colDescription[names(colData(object))]))
+  }
   return(object)
+}
+
+# the default parameters for a batch variable in makeExampleDESeqDataSet()
+defaultBatchParams <- function() {
+  list(geneFrac=0.8, effectSD=0.25, shift=1)
+}
+
+# check the 'batchEffect' argument of makeExampleDESeqDataSet(),
+# returning NULL (no batch) or a complete list of parameters
+checkBatchParams <- function(batchEffect) {
+  if (is.null(batchEffect) || identical(batchEffect, FALSE)) return(NULL)
+  params <- defaultBatchParams()
+  if (isTRUE(batchEffect)) return(params)
+  if (!is.list(batchEffect) || (length(batchEffect) > 0 && is.null(names(batchEffect)))) {
+    stop("'batchEffect' should be NULL, TRUE or FALSE, or a named list")
+  }
+  unknown <- setdiff(names(batchEffect), names(params))
+  if (length(unknown) > 0) {
+    stop("unknown elements of 'batchEffect': ", paste(unknown, collapse=", "),
+         ". Allowed: ", paste(names(params), collapse=", "))
+  }
+  params[names(batchEffect)] <- batchEffect
+  ok <- vapply(params, function(x) is.numeric(x) && length(x) == 1 && is.finite(x), logical(1))
+  if (!all(ok)) {
+    stop("elements of 'batchEffect' should be single finite numbers: ",
+         paste(names(params)[!ok], collapse=", "))
+  }
+  stopifnot(params$geneFrac >= 0 && params$geneFrac <= 1,
+            params$effectSD >= 0)
+  params
+}
+
+# simulate a continuous batch variable which is associated with the condition,
+# with a mean difference of 'shift' between the two conditions and
+# a standard deviation of 1 within a condition, and per-gene effects (log2 scale
+# per unit of batch) which are non-zero for a fraction of the genes
+addSimulatedBatch <- function(condition, n, params) {
+  m <- length(condition)
+  x <- as.integer(condition) - 1
+  batch <- rnorm(m) + params$shift * (x - mean(x))
+  batchBeta <- rnorm(n, 0, params$effectSD)
+  batchBeta[sample.int(n, n - round(params$geneFrac * n))] <- 0
+  list(batch=batch, batchBeta=batchBeta)
+}
+
+# the default parameters for outliers in makeExampleDESeqDataSet()
+defaultOutlierParams <- function() {
+  list(geneFrac=0.05, meanSamplesGeometric=2, sizeLog2=4, sizeSD=0.5, sampleSD=2,
+       positiveFrac=0.5)
+}
+
+# check the 'outliers' argument of makeExampleDESeqDataSet(),
+# returning NULL (no outliers) or a complete list of parameters
+checkOutlierParams <- function(outliers) {
+  if (is.null(outliers) || identical(outliers, FALSE)) return(NULL)
+  params <- defaultOutlierParams()
+  if (isTRUE(outliers)) return(params)
+  if (!is.list(outliers) || (length(outliers) > 0 && is.null(names(outliers)))) {
+    stop("'outliers' should be NULL, TRUE or FALSE, or a named list")
+  }
+  unknown <- setdiff(names(outliers), names(params))
+  if (length(unknown) > 0) {
+    stop("unknown elements of 'outliers': ", paste(unknown, collapse=", "),
+         ". Allowed: ", paste(names(params), collapse=", "))
+  }
+  params[names(outliers)] <- outliers
+  ok <- vapply(params, function(x) is.numeric(x) && length(x) == 1 && is.finite(x), logical(1))
+  if (!all(ok)) {
+    stop("elements of 'outliers' should be single finite numbers: ",
+         paste(names(params)[!ok], collapse=", "))
+  }
+  stopifnot(params$geneFrac >= 0 && params$geneFrac <= 1,
+            params$meanSamplesGeometric >= 1,
+            params$sizeLog2 > 0,
+            params$sizeSD >= 0,
+            params$sampleSD >= 0,
+            params$positiveFrac >= 0 && params$positiveFrac <= 1)
+  params
+}
+
+# add outliers to simulated counts: a fixed number of genes are chosen, and each
+# gets a Geometric number of outlier samples, drawn using per-sample rates which are
+# fixed for the dataset. each sample has a fixed type of outlier, positive or negative,
+# and the log2 fold change for each outlier is log-normal. outlier counts are redrawn from the modified mean,
+# so all other counts are unchanged.
+addSimulatedOutliers <- function(counts, mu, dispersion, params) {
+  n <- nrow(counts)
+  m <- ncol(counts)
+  dispersion <- rep(dispersion, length.out=n)
+  # per-sample outlier propensity, scaled to be the probability of an outlier in a random gene
+  w <- exp(rnorm(m, 0, params$sampleSD))
+  outlierRate <- w / sum(w) * params$geneFrac * params$meanSamplesGeometric
+  # per-sample type of outlier: positive (large counts) or negative (drop-out)
+  positive <- rbinom(m, 1, params$positiveFrac) == 1
+  direction <- ifelse(positive, 1, -1)
+  log2FC <- matrix(0, nrow=n, ncol=m)
+  nOutlierGenes <- round(params$geneFrac * n)
+  if (nOutlierGenes > 0) {
+    outlierGenes <- sample.int(n, nOutlierGenes)
+    for (i in outlierGenes) {
+      k <- min(m, rgeom(1, prob=1/params$meanSamplesGeometric) + 1)
+      j <- sample.int(m, k, prob=outlierRate)
+      log2FC[i,j] <- direction[j] * exp(rnorm(k, log(params$sizeLog2), params$sizeSD))
+    }
+    idx <- which(log2FC != 0)
+    newCounts <- counts
+    # cap the mean so that counts do not overflow integers
+    newMu <- pmin(mu[idx] * 2^log2FC[idx], 1e7)
+    newCounts[idx] <- rnbinom(length(idx), mu=newMu,
+                              size=1/dispersion[row(counts)[idx]])
+    counts <- newCounts
+  }
+  mode(counts) <- "integer"
+  list(counts=counts, log2FC=log2FC, outlierRate=outlierRate,
+       outlierType=factor(ifelse(positive, "positive", "negative"),
+                          levels=c("positive","negative")))
 }
 
 
@@ -2073,111 +2307,494 @@ nbinomLRT <- function(object, full=design(object), reduced,
 }
 
 
-#' Replace outliers with trimmed mean
+# the dispersion used for the scale of robust residuals: the median of the
+# gene-wise dispersion estimates (dispGeneEst) over the non-zero genes with
+# baseMean above the median. this approximates the dispersion of a typical gene
+# at high counts. the fitted trend (and its asymptDisp coefficient) is not used,
+# as it is a mean over genes and so is inflated by genes with outliers.
+# zero if gene-wise dispersions have not been estimated.
+asymptoticDispersion <- function(object) {
+  gene <- mcols(object)$dispGeneEst
+  bm <- mcols(object)$baseMean
+  if (is.null(gene) || is.null(bm)) return(0)
+  ok <- !is.na(gene) & !is.na(bm) & bm > 0
+  if (!is.null(mcols(object)$allZero)) ok <- ok & !mcols(object)$allZero
+  if (!any(ok)) return(0)
+  ok <- ok & bm >= median(bm[ok])
+  alpha0 <- unname(median(gene[ok]))
+  stopifnot(length(alpha0) == 1, is.finite(alpha0))
+  alpha0
+}
+
+#' Robust Pearson residuals for detecting count outliers
 #'
-#' Note that this function is called within \code{\link{DESeq}}, so is not
-#' necessary to call on top of a \code{DESeq} call. See the \code{minReplicatesForReplace}
-#' argument documented in \code{link{DESeq}}.
-#' 
-#' This function replaces outlier counts flagged by extreme Cook's distances,
-#' as calculated by \code{\link{DESeq}}, \code{\link{nbinomWaldTest}}
-#' or \code{\link{nbinomLRT}}, with values predicted by the trimmed mean
-#' over all samples (and adjusted by size factor or normalization factor).
-#' This function replaces the counts in the matrix returned by \code{counts(dds)}
-#' and the Cook's distances in \code{assays(dds)[["cooks"]]}. Original counts are
-#' preserved in \code{assays(dds)[["originalCounts"]]}.
-#' 
-#' The \code{\link{DESeq}} function calculates a diagnostic measure called
-#' Cook's distance for every gene and every sample. The \code{\link{results}}
-#' function then sets the p-values to \code{NA} for genes which contain
-#' an outlying count as defined by a Cook's distance above a threshold.
-#' With many degrees of freedom, i.e. many more samples than number of parameters to 
-#' be estimated-- it might be undesirable to remove entire genes from the analysis
-#' just because their data include a single count outlier.
-#' An alternate strategy is to replace the outlier counts
-#' with the trimmed mean over all samples, adjusted by the size factor or normalization
-#' factor for that sample. The following simple function performs this replacement
-#' for the user, for samples which have at least \code{minReplicates} number
-#' of replicates (including that sample).
-#' For more information on Cook's distance, please see the two
-#' sections of the vignette: 'Dealing with count outliers' and 'Count outlier detection'.
-#' 
-#' @param object a DESeqDataSet object, which has already been processed by
-#' either DESeq, nbinomWaldTest or nbinomLRT, and therefore contains a matrix
-#' contained in \code{assays(dds)[["cooks"]]}. These are the Cook's distances which will
-#' be used to define outlier counts.
-#' @param trim the fraction (0 to 0.5) of observations to be trimmed from
-#' each end of the normalized counts for a gene before the mean is computed
-#' @param cooksCutoff the threshold for defining an outlier to be replaced.
-#' Defaults to the .99 quantile of the F(p, m - p) distribution, where p is
-#' the number of parameters and m is the number of samples.
-#' @param minReplicates the minimum number of replicate samples necessary to consider
-#' a sample eligible for replacement (including itself). Outlier counts will not be replaced
-#' if the sample is in a cell which has less than minReplicates replicates.
-#' @param whichSamples optional, a numeric or logical index to specify
-#' which samples should have outliers replaced. if missing, this is determined using
-#' minReplicates.
+#' Adds assays with robust Pearson residuals of the log counts, which are
+#' used by \code{\link{detectOutliers}} to summarize, for each sample, how
+#' often it has counts that are much too large or much too small. Cook's
+#' distance is much less sensitive to counts that are too small, and the
+#' fitted values of the GLM are pulled towards outliers. Here, the expected
+#' value is instead a Huber M-estimator regression of
+#' \eqn{\log_2(\textrm{normalized count} + 1)}{log2(normalized count + 1)} on the
+#' design matrix of the model (so numeric covariates, e.g. factors of unwanted
+#' variation, are allowed). For a design with only factors, this is a Huber
+#' M-estimator of location within each group of samples (see
+#' \code{\link{plotOutlierGene}} for a plot of the same quantities for one gene).
+#' The residual is divided by an approximate standard deviation of the
+#' log2 count, \eqn{\sqrt{1/\mu + \alpha_0}/\log(2)}{sqrt(1/mu + alpha0)/log(2)}, where
+#' \eqn{\mu}{mu} is the fitted normalized count of the sample (the back-transformed
+#' M-estimator fit, so the scale varies by sample) and
+#' \eqn{\alpha_0}{alpha0} is a single dispersion for all genes: the median of the
+#' gene-wise dispersion estimates (\code{dispGeneEst} in \code{mcols}) over the genes
+#' with \code{baseMean} above the median, i.e. the dispersion of a typical gene
+#' at high counts. The fitted dispersion trend, including its
+#' \code{asymptDisp} coefficient, is deliberately not used for this purpose: the trend
+#' is a mean over genes, which is inflated by genes with outliers (e.g. about
+#' 0.2 to 0.3 instead of 0.1 in simulations with outliers in 15 to 30\% of genes),
+#' while the median is not, as long as less than half of the genes have outliers.
+#' The gene-wise dispersion of the gene itself is not used as it is inflated by its outliers.
+#' Residuals are \code{NA} for rows with all zero counts, and where the fitted
+#' normalized count is below \code{minCount}, as the log of small counts is
+#' discrete and the asymptotic dispersion underestimates the variance at low counts.
 #'
-#' @seealso \code{\link{DESeq}}
+#' @param object a DESeqDataSet object which has already been processed by
+#' either DESeq, nbinomWaldTest or nbinomLRT (size factors or normalization
+#' factors, the gene-wise dispersion estimates and the design matrix are needed). There must be
+#' more samples than design parameters.
+#' @param minCount the minimum fitted normalized count (back-transformed from
+#' the log2 scale) for a residual to be reported
+#' @param k the tuning constant of the Huber M-estimator
 #'
-#' @aliases replaceOutliersWithTrimmedMean
-#' 
-#' @return a DESeqDataSet with replaced counts in the slot returned by
-#' \code{\link{counts}} and the original counts preserved in
-#' \code{assays(dds)[["originalCounts"]]}
-#' 
+#' @return the object with additional assays: \code{log2Counts}
+#' (log2 of normalized counts plus one), \code{log2FittedMestimator} (the
+#' M-estimator fit on that scale), and \code{robustPearson} (the difference of
+#' the two divided by the scale described above)
+#'
+#' @seealso \code{\link{detectOutliers}}, \code{\link{plotOutlierGene}}
+#'
+#' @examples
+#'
+#' set.seed(1)
+#' dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7,
+#'                                outliers=list(geneFrac=.2))
+#' dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+#' dds <- addRobustResiduals(dds)
+#' out <- detectOutliers(dds)
+#' out$robustPositivePerSample
+#' out$robustNegativePerSample
+#'
 #' @export
-replaceOutliers <- function(object, trim=.2, cooksCutoff, minReplicates=7, whichSamples) {
-  if (is.null(attr(object,"modelMatrix")) | !("cooks" %in% assayNames(object))) {
-    stop("first run DESeq, nbinomWaldTest, or nbinomLRT to identify outliers")
+addRobustResiduals <- function(object, minCount=5, k=1.345) {
+  stopifnot(is(object, "DESeqDataSet"))
+  stopifnot(is.numeric(minCount) && length(minCount) == 1 && minCount >= 0)
+  dmm <- attr(object, "dispModelMatrix")
+  if (is.null(dmm)) {
+    stop("design matrix not found: DESeq, nbinomWaldTest or nbinomLRT should be run first")
   }
-  if (minReplicates < 3) {
-    stop("at least 3 replicates are necessary in order to indentify a sample as a count outlier")
+  if (is.null(mcols(object)$dispGeneEst)) {
+    stop("gene-wise dispersions not found: DESeq should be run first")
   }
-  stopifnot(is.numeric(minReplicates) & length(minReplicates) == 1)
-  p <- ncol(attr(object,"modelMatrix"))
-  m <- ncol(object)
-  if (m <= p) {
-    assays(object, withDimnames=FALSE)[["originalCounts"]] <- counts(object)
-    return(object)
+  alpha0 <- asymptoticDispersion(object)
+  if (nrow(dmm) <= ncol(dmm)) {
+    stop("the number of samples must be larger than the number of design parameters")
   }
-  if (missing(cooksCutoff)) {
-    cooksCutoff <- qf(.99, p, m - p)
+  nc <- counts(object, normalized=TRUE)
+  y <- log2(nc + 1)
+  allZero <- if (!is.null(mcols(object)$allZero)) mcols(object)$allZero else rowSums(counts(object)) == 0
+  fitted <- matrix(NA_real_, nrow(y), ncol(y), dimnames=dimnames(y))
+  resid <- fitted
+  nz <- which(!allZero)
+  if (length(nz) > 0) {
+    fit <- huberRegression(y[nz,,drop=FALSE], dmm, alpha0, k=k)
+    fitted[nz,] <- fit$fitted
+    resid[nz,] <- (y[nz,,drop=FALSE] - fit$fitted) / fit$scale
   }
-  idx <- which(assays(object)[["cooks"]] > cooksCutoff)
-  mcols(object)$replace <- apply(assays(object)[["cooks"]], 1, function(row) any(row > cooksCutoff))
-  mcols(mcols(object),use.names=TRUE)["replace",] <- DataFrame(type="intermediate",description="had counts replaced")
-  trimBaseMean <- apply(counts(object,normalized=TRUE),1,mean,trim=trim)
-  # build a matrix of counts based on the trimmed mean and the size factors
-  replacementCounts <- if (!is.null(normalizationFactors(object))) {
-    as.integer(matrix(rep(trimBaseMean,ncol(object)),ncol=ncol(object)) * 
-               normalizationFactors(object))
-  } else {
-    as.integer(outer(trimBaseMean, sizeFactors(object), "*"))
-  }
-  
-  # replace only those values which fall above the cutoff on Cook's distance
-  newCounts <- counts(object)
-  newCounts[idx] <- replacementCounts[idx]
-  
-  if (missing(whichSamples)) {
-    whichSamples <- nOrMoreInCell(attr(object,"modelMatrix"), n = minReplicates)
-  }
-  stopifnot(is.logical(whichSamples))
-  object$replaceable <- whichSamples
-  mcols(colData(object),use.names=TRUE)["replaceable",] <- DataFrame(type="intermediate",
-                         description="outliers can be replaced")
-  assays(object, withDimnames=FALSE)[["originalCounts"]] <- counts(object)
-  if (sum(whichSamples) == 0) {
-    return(object)
-  }
-  counts(object)[,whichSamples] <- newCounts[,whichSamples,drop=FALSE]
+  resid[!is.na(fitted) & 2^fitted - 1 < minCount] <- NA
+  assays(object, withDimnames=FALSE)[["log2Counts"]] <- y
+  assays(object, withDimnames=FALSE)[["log2FittedMestimator"]] <- fitted
+  assays(object, withDimnames=FALSE)[["robustPearson"]] <- resid
   object
 }
 
+
+#' PCA of robust Pearson residuals
+#'
+#' Principal component analysis of the samples, using the robust Pearson
+#' residuals calculated by \code{\link{addRobustResiduals}}. As the fits
+#' include the effect of the design, the residuals do not contain it, and
+#' what remains is variation not explained by the design. Samples with many
+#' outlier counts, or which are different from what is expected in many genes,
+#' are expected to separate from the rest. Residuals which are \code{NA}
+#' (those for counts with a small fitted value) are set to zero, and the residuals
+#' are clipped at \eqn{\pm\sqrt{m}}{+/- sqrt(m)} for \eqn{m} samples, so that a
+#' few extreme counts do not dominate the PCA, which is done on the samples
+#' (as for Pearson residuals of single-cell counts, Lause et al 2021).
+#'
+#' @param object a \code{DESeqDataSet} which has been processed by
+#' \code{\link{addRobustResiduals}}
+#' @param n the number of principal components to return
+#'
+#' @return a matrix of the first \code{n} principal components (samples
+#' by components, as \code{x} from \code{\link[stats]{prcomp}}), with the attribute
+#' \code{"percentVar"}: the fraction of the variance explained by each
+#' of these components
+#'
+#' @seealso \code{\link{addRobustResiduals}}, \code{\link{detectOutliers}}
+#'
+#' @examples
+#'
+#' set.seed(1)
+#' dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7,
+#'                                outliers=list(geneFrac=.2))
+#' dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+#' dds <- addRobustResiduals(dds)
+#' pc <- pcaRobustResiduals(dds)
+#' attr(pc, "percentVar")
+#' plot(pc[,1], pc[,2], xlab="PC1", ylab="PC2")
+#'
 #' @export
-#' @rdname replaceOutliers
-replaceOutliersWithTrimmedMean <- replaceOutliers
+pcaRobustResiduals <- function(object, n=4) {
+  stopifnot(is(object, "DESeqDataSet"))
+  stopifnot(is.numeric(n) && length(n) == 1 && n >= 1)
+  if (!("robustPearson" %in% assayNames(object))) {
+    stop("robust residuals not found: addRobustResiduals should be run first")
+  }
+  r <- assays(object)[["robustPearson"]]
+  r <- r[rowSums(!is.na(r)) > 0,,drop=FALSE]
+  r[is.na(r)] <- 0
+  m <- ncol(r)
+  r <- pmax(pmin(r, sqrt(m)), -sqrt(m))
+  pc <- prcomp(t(r))
+  n <- min(n, ncol(pc$x))
+  x <- pc$x[,seq_len(n),drop=FALSE]
+  attr(x, "percentVar") <- (pc$sdev^2 / sum(pc$sdev^2))[seq_len(n)]
+  x
+}
+
+#' Detect count outliers
+#'
+#' Summarizes count outliers identified by Cook's distance, as calculated
+#' by \code{\link{DESeq}}, \code{\link{nbinomWaldTest}} or
+#' \code{\link{nbinomLRT}}. This function is called by \code{DESeq}
+#' to give a warning when many rows contain outliers. Rows with an outlier
+#' are assigned a p-value of \code{NA} by \code{\link{results}}
+#' (see its \code{cooksCutoff} argument). Only samples belonging to a group
+#' with 3 or more replicates (including itself) are considered, as it is
+#' difficult to judge which sample might be an outlier with fewer replicates.
+#' Counts are not modified.
+#'
+#' @param object a DESeqDataSet object, which has already been processed by
+#' either DESeq, nbinomWaldTest or nbinomLRT, and therefore contains a matrix
+#' in \code{assays(dds)[["cooks"]]}
+#' @param cooksCutoff the threshold on Cook's distance for defining an outlier.
+#' Defaults to the .99 quantile of the F(p, m - p) distribution, where p is
+#' the number of parameters and m is the number of samples.
+#' @param robustCutoff the threshold on the robust Pearson residuals
+#' (see \code{\link{addRobustResiduals}}) used for the per-sample summary
+#' of positive and negative outliers. Only used if the assay
+#' \code{"robustPearson"} is present.
+#'
+#' @return an object of class \code{DESeqOutliers}, which is a list with elements
+#' (printing it gives a summary, with the samples with the most outliers and their
+#' covariates in the design):
+#' \itemize{
+#' \item \code{cooksCutoff}: the threshold used
+#' \item \code{nOutlierRows}: number of rows with an outlier
+#' \item \code{nTestedRows}: number of rows with non-zero counts
+#' \item \code{fracOutlierRows}: \code{nOutlierRows / nTestedRows}
+#' \item \code{samplesEligible}: logical, samples considered
+#' (in a group with 3 or more replicates)
+#' \item \code{outlierPerSample}: for each eligible sample, the number of
+#' rows in which it has Cook's distance above the cutoff
+#' \item \code{nLargeCooksRows}, \code{fracLargeCooksRows}: the number (and fraction
+#' of \code{nTestedRows}) of rows in which any sample, eligible or not, has Cook's
+#' distance above the cutoff. This differs from \code{nOutlierRows} for designs in
+#' which samples are not eligible, e.g. with numeric covariates, where no
+#' sample is in a group with 3 or more replicates, and so \code{nOutlierRows} is zero
+#' and \code{\link{results}} does not set p-values to \code{NA}
+#' }
+#' \itemize{
+#' \item \code{outlierLargePerSample}, \code{outlierDropoutPerSample}: for each
+#' eligible sample, the split of \code{outlierPerSample} into rows in which the count
+#' is above (large count) or below (drop-out) the fitted value
+#' \item \code{perSample}: a data frame with one row per sample, with the variables
+#' of the design, \code{cooksTotal}, \code{cooksLarge} and \code{cooksDropout}
+#' (\code{NA} for samples which are not eligible), and, if
+#' \code{\link{addRobustResiduals}} has been run, \code{robustTotal},
+#' \code{robustLarge} and \code{robustDropout}
+#' }
+#' If \code{\link{addRobustResiduals}} has been run, the list also contains
+#' \itemize{
+#' \item \code{robustCutoff}: the threshold used on the robust Pearson residuals
+#' \item \code{robustPositivePerSample}, \code{robustNegativePerSample}: for each
+#' sample, the number of rows with a robust Pearson residual above
+#' \code{robustCutoff} (count too large) or below \code{-robustCutoff}
+#' (count too small)
+#' \item \code{robustFractionPositive}, \code{robustFractionNegative}: the
+#' same, as a fraction of the rows with a residual (not \code{NA}) in that sample
+#' \item \code{nRobustOutlierRows}, \code{nRobustTestedRows}: the number of rows
+#' with a robust residual beyond \code{robustCutoff} in any sample, and the number
+#' of rows with a residual
+#' }
+#' If Cook's distances were not calculated, or there are no samples or degrees
+#' of freedom for which to calculate them, \code{nOutlierRows} is zero.
+#'
+#' @seealso \code{\link{DESeq}}, \code{\link{results}}, \code{\link{addRobustResiduals}}
+#'
+#' @examples
+#'
+#' dds <- makeExampleDESeqDataSet(n=200, m=12)
+#' counts(dds)[1:5,1] <- 100000L
+#' dds <- DESeq(dds)
+#' detectOutliers(dds)
+#'
+#' @export
+detectOutliers <- function(object, cooksCutoff, robustCutoff=3) {
+  stopifnot(is(object, "DESeqDataSet"))
+  stopifnot(is.numeric(robustCutoff) && length(robustCutoff) == 1 && robustCutoff > 0)
+  out <- if (missing(cooksCutoff)) {
+    detectOutliersCooks(object)
+  } else {
+    detectOutliersCooks(object, cooksCutoff)
+  }
+  if ("robustPearson" %in% assayNames(object)) {
+    r <- assays(object)[["robustPearson"]]
+    isPos <- !is.na(r) & r > robustCutoff
+    isNeg <- !is.na(r) & r < -robustCutoff
+    nTestedR <- colSums(!is.na(r))
+    out$robustCutoff <- robustCutoff
+    out$robustPositivePerSample <- setNames(as.integer(colSums(isPos)), colnames(object))
+    out$robustNegativePerSample <- setNames(as.integer(colSums(isNeg)), colnames(object))
+    out$robustFractionPositive <- setNames(ifelse(nTestedR > 0, colSums(isPos) / nTestedR, NA_real_), colnames(object))
+    out$robustFractionNegative <- setNames(ifelse(nTestedR > 0, colSums(isNeg) / nTestedR, NA_real_), colnames(object))
+    out$nRobustOutlierRows <- as.integer(sum(rowSums(isPos | isNeg) > 0))
+    out$nRobustTestedRows <- as.integer(sum(rowSums(!is.na(r)) > 0))
+  }
+  out$perSample <- outlierPerSampleTable(object, out)
+  class(out) <- "DESeqOutliers"
+  out
+}
+
+# one row per sample: the variables of the design, and the number of outlier rows
+# according to Cook's distance (NA for samples which are not eligible) and
+# according to the robust residuals, with the split into large counts and drop-outs
+outlierPerSampleTable <- function(object, out) {
+  ns <- ncol(object)
+  sampleNames <- if (is.null(colnames(object))) as.character(seq_len(ns)) else colnames(object)
+  tab <- data.frame(sample=sampleNames, stringsAsFactors=FALSE)
+  des <- design(object)
+  designVars <- if (is(des, "formula")) intersect(all.vars(des), colnames(colData(object))) else character(0)
+  for (v in designVars) {
+    x <- colData(object)[[v]]
+    tab[[v]] <- if (is.numeric(x) || is.logical(x)) x else as.character(x)
+  }
+  full <- function(v) {
+    res <- rep(NA_integer_, ns)
+    names(res) <- colnames(object)
+    if (length(v) > 0) res[names(v)] <- v
+    unname(res)
+  }
+  large <- full(out$outlierLargePerSample)
+  dropout <- full(out$outlierDropoutPerSample)
+  tab$cooksTotal <- full(out$outlierPerSample)
+  tab$cooksLarge <- large
+  tab$cooksDropout <- dropout
+  if (!is.null(out$robustPositivePerSample)) {
+    tab$robustTotal <- out$robustPositivePerSample + out$robustNegativePerSample
+    tab$robustLarge <- unname(out$robustPositivePerSample)
+    tab$robustDropout <- unname(out$robustNegativePerSample)
+    tab$robustTotal <- unname(tab$robustTotal)
+  }
+  tab
+}
+
+#' @param x a \code{DESeqOutliers} object, as returned by \code{detectOutliers}
+#' @param n for the \code{print} method, the number of samples to show for each
+#' of Cook's distance and the robust residuals (the samples with the most rows with outliers)
+#' @param ... not used
+#' @rdname detectOutliers
+#' @export
+print.DESeqOutliers <- function(x, n=5, ...) {
+  cat("DESeq outlier summary\n\n")
+  ps <- x$perSample
+  hasCooks <- !is.na(x$cooksCutoff) && !all(is.na(ps$cooksTotal))
+  hasRobust <- !is.null(x$robustCutoff)
+  if (is.na(x$cooksCutoff)) {
+    cat("Cook's distances not available\n")
+  } else if (hasCooks) {
+    cat(sprintf("Cook's distance cutoff %s: %d of %d rows (%.1f%%) have an outlier count\n",
+                format(signif(x$cooksCutoff, 3)), x$nOutlierRows, x$nTestedRows,
+                100 * x$fracOutlierRows))
+  } else {
+    cat(sprintf("Cook's distance cutoff %s: %d of %d rows (%.1f%%) have a large Cook's distance in some sample,\n",
+                format(signif(x$cooksCutoff, 3)), x$nLargeCooksRows, x$nTestedRows,
+                100 * x$fracLargeCooksRows))
+    cat("but no sample is in a group of 3 or more replicates (e.g. with continuous covariates in\n")
+    cat("the design), so p-values are not set to NA.",
+        if (!hasRobust) " Run addRobustResiduals() for more detail,\nthen detectOutliers() again.",
+        "\n", sep="")
+  }
+  if (hasRobust) {
+    cat(sprintf("Robust residuals beyond +/-%s: %d large counts and %d drop-outs, in %d of %d rows\n",
+                format(x$robustCutoff), sum(ps$robustLarge), sum(ps$robustDropout),
+                x$nRobustOutlierRows, x$nRobustTestedRows))
+  }
+  if (!hasCooks && !hasRobust) return(invisible(x))
+  top <- topOutlierSamples(x, n=n)
+  cooksTot <- if (hasCooks) ifelse(is.na(top$cooksTotal), 0, top$cooksTotal) else rep(0, nrow(top))
+  robustTot <- if (hasRobust) top$robustTotal else rep(0, nrow(top))
+  top <- top[cooksTot > 0 | robustTot > 0,, drop=FALSE]
+  if (nrow(top) == 0) {
+    cat("\nNo outlier counts found\n")
+    return(invisible(x))
+  }
+  designVars <- setdiff(names(top), c("sample", grep("^(cooks|robust)(Total|Large|Dropout)$", names(top), value=TRUE)))
+  shown <- head(designVars, 4)
+  # all columns are right justified, except the sample names. In the columns of
+  # counts, "total (large / drop-out)", the three numbers are padded to a common
+  # width, so that the parentheses and slashes line up
+  cell <- function(tot, l, d) {
+    w <- function(x) max(nchar(x), 1)
+    out <- sprintf("%*d (%*d / %*d)", w(tot), tot, w(l), l, w(d), d)
+    out[is.na(tot)] <- "-"
+    out
+  }
+  cols <- list(sample=list(top$sample, FALSE))
+  for (v in shown) {
+    val <- top[[v]]
+    cols[[v]] <- list(if (is.numeric(val)) format(signif(val, 3)) else as.character(val), TRUE)
+  }
+  if (hasCooks) cols[["Cook's distance"]] <- list(cell(top$cooksTotal, top$cooksLarge, top$cooksDropout), TRUE)
+  if (hasRobust) cols[["robust residual"]] <- list(cell(top$robustTotal, top$robustLarge, top$robustDropout), TRUE)
+  pad <- function(z, w, right) formatC(z, width=w, flag=if (right) "" else "-")
+  widths <- vapply(names(cols), function(nm) max(nchar(nm), nchar(cols[[nm]][[1]])), numeric(1))
+  line <- function(vals) sub("\\s+$", "", paste0("  ", paste(vapply(seq_along(cols), function(i) pad(vals[[i]], widths[i], cols[[i]][[2]]), ""), collapse="  ")))
+  nAll <- nrow(ps)
+  measures <- if (hasCooks && hasRobust) "each of Cook's distance and robust residuals" else
+    if (hasCooks) "Cook's distance" else "robust residuals"
+  cat(if (n >= nAll) {
+        "\nAll samples with outliers"
+      } else {
+        sprintf("\nTop %d of %d samples by %s (all samples: topOutlierSamples())", n, nAll, measures)
+      },
+      "\nNumber of rows with outliers: total (large counts / drop-outs)\n", sep="")
+  cat(line(as.list(names(cols))), "\n", sep="")
+  for (i in seq_len(nrow(top))) cat(line(lapply(cols, function(cc) cc[[1]][i])), "\n", sep="")
+  if (length(designVars) > length(shown)) {
+    cat(sprintf("(%d more design variables not shown, see topOutlierSamples)\n", length(designVars) - length(shown)))
+  }
+  invisible(x)
+}
+
+#' Samples with the most outliers
+#'
+#' Returns a table of the samples with the most outlier rows, according to
+#' Cook's distance and to the robust residuals (see \code{\link{detectOutliers}},
+#' for which this table is shown by \code{print}). The table has one row per
+#' sample, with the variables of the design, and the number of rows with an
+#' outlier count: in total, and split into counts which are too large and
+#' counts which are too small (drop-outs), for Cook's distance (columns
+#' \code{cooksTotal}, \code{cooksLarge}, \code{cooksDropout}, \code{NA} for samples
+#' which are not eligible, see \code{\link{detectOutliers}}) and,
+#' if \code{\link{addRobustResiduals}} has been run, for the robust residuals
+#' (columns \code{robustTotal}, \code{robustLarge}, \code{robustDropout}).
+#'
+#' @param x a \code{DESeqOutliers} object, as returned by \code{\link{detectOutliers}},
+#' or a \code{DESeqDataSet}, for which \code{detectOutliers} is called
+#' @param n the number of samples to return for each of Cook's distance and the
+#' robust residuals (the samples with the largest total number of rows with outliers).
+#' A sample can be among the top \code{n} for both, so up to \code{2 * n} samples
+#' are returned. By default \code{NULL}, all samples are returned.
+#'
+#' @return a data frame, ordered by the number of rows with an outlier by Cook's
+#' distance (or if not available, by the robust residuals)
+#'
+#' @seealso \code{\link{detectOutliers}}, \code{\link{addRobustResiduals}}
+#'
+#' @examples
+#'
+#' set.seed(1)
+#' dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7, outliers=list(geneFrac=.2))
+#' dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+#' topOutlierSamples(dds, n=3)
+#'
+#' @export
+topOutlierSamples <- function(x, n=NULL) {
+  if (is(x, "DESeqDataSet")) x <- detectOutliers(x)
+  stopifnot(inherits(x, "DESeqOutliers"))
+  if (!is.null(n)) stopifnot(is.numeric(n) && length(n) == 1 && n >= 1)
+  ps <- x$perSample
+  hasCooks <- !all(is.na(ps$cooksTotal))
+  hasRobust <- "robustTotal" %in% names(ps)
+  cooksTot <- if (hasCooks) ifelse(is.na(ps$cooksTotal), 0, ps$cooksTotal) else rep(0, nrow(ps))
+  robustTot <- if (hasRobust) ps$robustTotal else rep(0, nrow(ps))
+  ord <- if (hasCooks || !hasRobust) order(-cooksTot, -robustTot) else order(-robustTot, -cooksTot)
+  keep <- if (is.null(n)) ord else {
+    k <- integer(0)
+    if (hasCooks) k <- c(k, head(order(-cooksTot, -robustTot), n))
+    if (hasRobust) k <- c(k, head(order(-robustTot, -cooksTot), n))
+    k <- unique(k)
+    k[order(match(k, ord))]
+  }
+  res <- ps[keep,, drop=FALSE]
+  rownames(res) <- NULL
+  res
+}
+
+# Cook's distance part of detectOutliers
+detectOutliersCooks <- function(object, cooksCutoff) {
+  tested <- if (!is.null(mcols(object)$allZero)) !mcols(object)$allZero else rep(TRUE, nrow(object))
+  nTested <- sum(tested)
+  empty <- list(cooksCutoff=NA_real_, nOutlierRows=0L, nTestedRows=nTested,
+                fracOutlierRows=0, samplesEligible=rep(FALSE, ncol(object)),
+                outlierPerSample=integer(0),
+                nLargeCooksRows=0L, fracLargeCooksRows=0)
+  dmm <- attr(object, "dispModelMatrix")
+  if (is.null(dmm) || !("cooks" %in% assayNames(object))) return(empty)
+  m <- nrow(dmm)
+  p <- ncol(dmm)
+  if (m <= p) return(empty)
+  eligible <- nOrMoreInCell(dmm, n=3)
+  names(eligible) <- colnames(object)
+  empty$samplesEligible <- eligible
+  if (missing(cooksCutoff)) {
+    cooksCutoff <- qf(.99, p, m - p)
+  }
+  stopifnot(is.numeric(cooksCutoff) && length(cooksCutoff) == 1)
+  empty$cooksCutoff <- cooksCutoff
+  # rows with a large Cook's distance in any sample, whether or not the
+  # sample is eligible (this is not what results() uses to set p-values to NA)
+  allCooks <- assays(object)[["cooks"]]
+  nLarge <- sum(rowSums(!is.na(allCooks) & allCooks > cooksCutoff) > 0)
+  empty$nLargeCooksRows <- as.integer(nLarge)
+  empty$fracLargeCooksRows <- if (nTested > 0) nLarge / nTested else 0
+  if (!any(eligible)) return(empty)
+  cooks <- allCooks[, eligible, drop=FALSE]
+  isOut <- !is.na(cooks) & cooks > cooksCutoff
+  outlierRow <- rowSums(isOut) > 0
+  nOut <- sum(outlierRow)
+  perSample <- colSums(isOut[outlierRow, , drop=FALSE])
+  perSample <- setNames(as.integer(perSample), colnames(cooks))
+  # direction of the outlier counts: observed count above (large count) or
+  # below (drop-out) the fitted mean
+  if ("mu" %in% assayNames(object)) {
+    K <- counts(object)[, eligible, drop=FALSE]
+    mu <- assays(object)[["mu"]][, eligible, drop=FALSE]
+    large <- setNames(as.integer(colSums(isOut & !is.na(mu) & K >= mu)), colnames(cooks))
+    dropout <- setNames(as.integer(colSums(isOut & !is.na(mu) & K < mu)), colnames(cooks))
+  } else {
+    large <- dropout <- setNames(rep(NA_integer_, ncol(cooks)), colnames(cooks))
+  }
+  list(cooksCutoff=cooksCutoff,
+       nOutlierRows=as.integer(nOut),
+       nTestedRows=nTested,
+       fracOutlierRows=if (nTested > 0) nOut / nTested else 0,
+       samplesEligible=eligible,
+       outlierPerSample=perSample,
+       outlierLargePerSample=large,
+       outlierDropoutPerSample=dropout,
+       nLargeCooksRows=empty$nLargeCooksRows,
+       fracLargeCooksRows=empty$fracLargeCooksRows)
+}
 
 
 ###########################################################
@@ -2340,13 +2957,9 @@ robustMethodOfMomentsDisp <- function(object, modelMatrix) {
   # if there are 3 or more replicates in any cell
   threeOrMore <- nOrMoreInCell(modelMatrix,n=3)
   v <- if (any(threeOrMore)) {
-    cells <- apply(modelMatrix,1,paste0,collapse="")
-    cells <- unname(factor(cells,levels=unique(cells)))
-    levels(cells) <- seq_along(levels(cells))
-    levelsThreeOrMore <- levels(cells)[table(cells) >= 3]
-    idx <- cells %in% levelsThreeOrMore
-    cntsSub <- cnts[,idx,drop=FALSE]
-    cellsSub <- factor(cells[idx])
+    cells <- modelMatrixGroups(modelMatrix)
+    cntsSub <- cnts[,threeOrMore,drop=FALSE]
+    cellsSub <- factor(cells[threeOrMore])
     trimmedCellVariance(cntsSub, cellsSub)
   } else {
     trimmedVariance(cnts)
@@ -2425,10 +3038,8 @@ recordMaxCooks <- function(design, colData, modelMatrix, cooks, numRow) {
 # so for a 2 x 3 comparison, the returned vector for n = 3 is:
 # FALSE, FALSE, TRUE, TRUE, TRUE
 nOrMoreInCell <- function(modelMatrix, n){
-  row_hash <- apply(modelMatrix, 1, paste0, collapse = "_")
-  hash_table <- table(row_hash)
-  numEqual <- as.vector(unname(hash_table[row_hash]))
-  numEqual >= n
+  cells <- as.integer(modelMatrixGroups(modelMatrix))
+  tabulate(cells)[cells] >= n
 }
 
 
@@ -2508,8 +3119,26 @@ momentsDispEstimate <- function(object) {
   (bv - xim*bm)/bm^2
 }
 
-modelMatrixGroups <- function(x) {
-  factor(unname(apply(x, 1, paste0, collapse="__")))
+# the cell of each sample: samples with the same row of the model matrix
+# (equal after rounding to `digits` decimal places, so that rows which
+# differ by floating point error are in the same cell). returns a factor
+# with levels 1, 2, ... in order of first appearance. this is the single
+# place where cells are defined: used for the linear mu shortcut, the
+# robust dispersion and Cook's distance (nOrMoreInCell), and the robust
+# regression of addRobustResiduals.
+# rows are sorted lexicographically, and a new cell starts wherever a row
+# differs from the previous one: numeric, no pasting of strings
+modelMatrixGroups <- function(x, digits=8) {
+  x <- round(as.matrix(x), digits)
+  m <- nrow(x)
+  if (m <= 1 || ncol(x) == 0) return(factor(rep(1L, m)))
+  o <- do.call(order, unname(lapply(seq_len(ncol(x)), function(j) x[,j])))
+  xs <- x[o,,drop=FALSE]
+  newCell <- c(TRUE, rowSums(xs[-1,,drop=FALSE] != xs[-m,,drop=FALSE]) > 0)
+  id <- integer(m)
+  id[o] <- cumsum(newCell)
+  id <- match(id, unique(id))
+  factor(id, levels=seq_len(max(id)))
 }
 
 linearModelMu <- function(y, x) {
@@ -2539,109 +3168,6 @@ checkLRT <- function(full, reduced) {
     stop(paste("the following variables in the reduced formula not in the full formula:",
                paste(all.vars(reduced)[reducedNotInFull],collapse=", ")))
   }
-}
-
-# count the number of rows with an outlier according to Cook's distance,
-# either replaced during refitting, or flagged via maxCooks (as in results())
-countOutlierRows <- function(object) {
-  dmm <- attr(object, "dispModelMatrix")
-  if (is.null(dmm)) return(0)
-  m <- nrow(dmm)
-  p <- ncol(dmm)
-  if (m <= p) return(0)
-  cooksCutoff <- qf(.99, p, m - p)
-  outlierRow <- rep(FALSE, nrow(object))
-  if (!is.null(mcols(object)$maxCooks)) {
-    outlierRow <- outlierRow | (!is.na(mcols(object)$maxCooks) &
-                                mcols(object)$maxCooks > cooksCutoff)
-  }
-  if (!is.null(mcols(object)$replace)) {
-    outlierRow <- outlierRow | (!is.na(mcols(object)$replace) &
-                                mcols(object)$replace)
-  }
-  sum(outlierRow)
-}
-
-# bulky code separated from DESeq()
-refitWithoutOutliers <- function(object, test, betaPrior, full, reduced,
-                                 quiet, minReplicatesForReplace, modelMatrix, modelMatrixType) {
-  cooks <- assays(object)[["cooks"]]
-  object <- replaceOutliers(object, minReplicates=minReplicatesForReplace)
-
-  # refit without outliers, if there were any replacements
-  nrefit <- sum(mcols(object)$replace, na.rm=TRUE)
-  if ( nrefit > 0 ) {
-    object <- getBaseMeansAndVariances(object)
-    newAllZero <- which(mcols(object)$replace & mcols(object)$allZero)
-  }
-  # only refit if some of the replacements don't result in all zero counts
-  # otherwise, these cases are handled by results()
-  if ( nrefit > 0 && nrefit > length(newAllZero) ) {
-    if (!quiet) message(paste("-- replacing outliers and refitting for", nrefit,"genes
--- DESeq argument 'minReplicatesForReplace' =",minReplicatesForReplace,"
--- original counts are preserved in counts(dds)"))
-    
-    # refit on those rows which had replacement
-    refitReplace <- which(mcols(object)$replace & !mcols(object)$allZero)
-    objectSub <- object[refitReplace,]
-    intermediateOrResults <- which(mcols(mcols(objectSub))$type %in% c("intermediate","results"))
-    mcols(objectSub) <- mcols(objectSub)[,-intermediateOrResults,drop=FALSE]
-
-    # estimate gene-wise dispersion
-    if (!quiet) message("estimating dispersions")
-    objectSub <- estimateDispersionsGeneEst(objectSub, quiet=quiet, modelMatrix=modelMatrix)
-    
-    # need to redo fitted dispersion due to changes in base mean
-    mcols(objectSub)$dispFit <- dispersionFunction(objectSub)(mcols(objectSub)$baseMean)
-    mcols(mcols(objectSub),use.names=TRUE)["dispFit",] <- DataFrame(type="intermediate",
-                             description="fitted values of dispersion")
-    dispPriorVar <- attr( dispersionFunction(object), "dispPriorVar" )
-
-    # estimate dispersion MAP
-    objectSub <- estimateDispersionsMAP(objectSub, quiet=quiet,
-                                        dispPriorVar=dispPriorVar, modelMatrix=modelMatrix)
-
-    # fit GLM
-    if (!quiet) message("fitting model and testing")
-    if (test == "Wald") {
-      betaPriorVar <- attr(object, "betaPriorVar")
-      objectSub <- nbinomWaldTest(objectSub, betaPrior=betaPrior,
-                                  betaPriorVar=betaPriorVar, quiet=quiet,
-                                  modelMatrix=modelMatrix,
-                                  modelMatrixType=modelMatrixType)
-    } else if (test == "LRT") {
-      objectSub <- nbinomLRT(objectSub, full=full, reduced=reduced, quiet=quiet)
-    }
-    
-    idx <- match(names(mcols(objectSub)), names(mcols(object)))
-    mcols(object)[refitReplace, idx] <- mcols(objectSub)
-    mcols(object)[newAllZero, mcols(mcols(object))$type == "results"] <- NA
-    
-    # continue to flag if some conditions have less than minReplicatesForReplace
-    if (all(object$replaceable)) {
-      mcols(object)$maxCooks <- NA
-    } else {
-      replaceCooks <- assays(object)[["cooks"]]
-      replaceCooks[,object$replaceable] <- 0
-      mcols(object)$maxCooks <- recordMaxCooks(design(object), colData(object),
-                                               attr(object,"dispModelMatrix"), replaceCooks, nrow(object))
-    }
-  }
-  
-  if ( nrefit > 0 ) {
-    # save the counts used for fitting as replaceCounts
-    assays(object, withDimnames=FALSE)[["replaceCounts"]] <- counts(object)
-    assays(object, withDimnames=FALSE)[["replaceCooks"]] <- assays(object)[["cooks"]]
-
-    # preserve original counts and Cook's distances
-    counts(object) <- assays(object)[["originalCounts"]]
-    assays(object, withDimnames=FALSE)[["cooks"]] <- cooks
-    
-    # no longer need this assay slot
-    assays(object)[["originalCounts"]] <- NULL
-  }
-  
-  object
 }
 
 sanitizeRowRanges <- function(object) {
