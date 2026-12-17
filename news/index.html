@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,6 +34,22 @@
       <small>Source: <a href="https://github.com/thelovelab/DESeq2/blob/devel/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.55.6" id="deseq2-1556">DESeq2 1.55.6<a class="anchor" aria-label="anchor" href="#deseq2-1556"></a></h2>
+<ul><li>the wrapper function DESeq() no longer replaces outlier counts, and outlier replacement is removed, in lieu of new diagnostic functions, a vignette, and a skills file, providing guidance on both unmeasured batch effects and what to do when data have an abundance of count outliers. DESeq() continues to warn when many rows have large Cook’s distance, using warnOutliers.</li>
+<li>
+<code>vignettes/technical-artifacts.Rmd</code>: diagnostics for confounding and outliers</li>
+<li>
+<code>inst/skills/technical-artifacts/SKILL.md</code>: condensed vignette as an AI assistant skill</li>
+<li>
+<code><a href="../reference/addRobustResiduals.html">addRobustResiduals()</a></code>: robust residuals, including drop-outs and covariates</li>
+<li>
+<code><a href="../reference/pcaRobustResiduals.html">pcaRobustResiduals()</a></code>: PCA of the robust residuals</li>
+<li>
+<code><a href="../reference/topOutlierSamples.html">topOutlierSamples()</a></code>: per-sample outlier count table</li>
+<li>
+<code><a href="../reference/plotOutlierECDF.html">plotOutlierECDF()</a></code>: per-sample ECDFs with automatic labels</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.55.5" id="deseq2-1555">DESeq2 1.55.5<a class="anchor" aria-label="anchor" href="#deseq2-1555"></a></h2>
 <ul><li>Adding GitHub Actions and pkgdown</li>

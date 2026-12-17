@@ -1,5 +1,26 @@
 # Changelog
 
+## DESeq2 1.55.6
+
+- the wrapper function DESeq() no longer replaces outlier counts, and
+  outlier replacement is removed, in lieu of new diagnostic functions, a
+  vignette, and a skills file, providing guidance on both unmeasured
+  batch effects and what to do when data have an abundance of count
+  outliers. DESeq() continues to warn when many rows have large Cook’s
+  distance, using warnOutliers.
+- `vignettes/technical-artifacts.Rmd`: diagnostics for confounding and
+  outliers
+- `inst/skills/technical-artifacts/SKILL.md`: condensed vignette as an
+  AI assistant skill
+- [`addRobustResiduals()`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md):
+  robust residuals, including drop-outs and covariates
+- [`pcaRobustResiduals()`](https://thelovelab.github.io/DESeq2/reference/pcaRobustResiduals.md):
+  PCA of the robust residuals
+- [`topOutlierSamples()`](https://thelovelab.github.io/DESeq2/reference/topOutlierSamples.md):
+  per-sample outlier count table
+- [`plotOutlierECDF()`](https://thelovelab.github.io/DESeq2/reference/plotOutlierECDF.md):
+  per-sample ECDFs with automatic labels
+
 ## DESeq2 1.55.5
 
 - Adding GitHub Actions and pkgdown
