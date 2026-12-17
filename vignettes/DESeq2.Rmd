@@ -1925,7 +1925,8 @@ The Cook's distances are stored as a matrix available in
 `assays(dds)[["cooks"]]`.
 
 The *results* function automatically flags genes which contain a 
-Cook's distance above a cutoff for samples which have 3 or more replicates. 
+Cook's distance above a cutoff for samples which belong to a group of
+3 or more replicates (samples with an identical row in the design matrix). 
 The *p* values and adjusted *p* values for these genes are set to `NA`. 
 At least 3 replicates are required for flagging, as it is difficult to judge
 which sample might be an outlier with only 2 replicates.
@@ -1943,28 +1944,29 @@ for each sample the number of rows in which it has a large Cook's
 distance (printing the result shows a summary with the samples with the
 most outliers).
 
-Note that the flagging of outliers by *results* only considers samples
-belonging to a group of 3 or more replicates (samples with an identical
-row in the design matrix), as it is difficult to judge which sample is an
-outlier with fewer replicates. With continuous variables in the design, e.g.
-factors of unwanted variation, no sample belongs to such a group, so
+With continuous variables in the design, e.g.
+factors of unwanted variation, no sample belongs to a group of 3 or more replicates, so
 *results* does not set *p* values to `NA` for outliers. The Cook's distances
 are still calculated and can be examined in `assays(dds)[["cooks"]]`, and
 *DESeq* will give a message if many rows have a large Cook's distance. The
 function *addRobustResiduals* computes robust residuals for designs with
 continuous variables, which *detectOutliers* then summarizes per sample; see
-the vignette on technical artifacts.
+the vignette *Diagnostics for unmeasured confounding and count outliers*,
+`vignette("technical-artifacts")`.
 
 **Note on many outliers:** if more than 20 rows have an outlier count,
 i.e. a Cook's distance above the cutoff described above, *DESeq*
 will give a warning (based on *detectOutliers*) that
 the software is identifying the data as having many outliers. This
 threshold can be changed with the `warnOutliers` argument of *DESeq*
-(use `warnOutliers=Inf` to turn off the warning).
+(use `warnOutliers=Inf` to turn off the warning, and the message
+for designs with continuous variables).
 If there are very many outliers (e.g. many
 hundreds or thousands) reported by `summary(res)`, one might consider
-further exploration to see if a single sample or a few samples should
-be removed due to low quality.  The automatic outlier
+further exploration to see if a single sample or a few samples have
+low quality. Removing a sample should be based on quality control evidence
+that is independent of the outlier counts, as described in the vignette
+on technical artifacts.  The automatic outlier
 filtering is most useful in situations which the number of
 outliers is limited. When there are thousands of reported outliers, it
 might make more sense to turn off the outlier filtering
@@ -1980,9 +1982,11 @@ boxplot(log10(assays(dds)[["cooks"]]), range=0, las=2)
 ```
 
 The vignette *Diagnostics for unmeasured confounding and count outliers* uses simulated data
-with outliers to demonstrate *detectOutliers* and additional plots for
-exploring outliers: ECDFs of Cook's distance and of robust residuals, plots of individual genes
-with a robust estimate of the expected count, and PCA of robust residuals.
+with outliers to demonstrate *detectOutliers* and additional functions for
+exploring outliers: *plotOutlierECDF* for ECDFs of Cook's distance and of robust residuals,
+*plotOutlierGene* for individual genes with a robust estimate of the expected count,
+and *pcaRobustResiduals* for PCA of robust residuals. It also describes what to do
+when outliers are widespread.
 
 ## Dispersion plot and fitting alternatives
 

@@ -790,3 +790,6 @@ plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=
     (if (is.null(facetBy)) NULL else ggplot2::facet_grid(cols=ggplot2::vars(.data[["bin"]]),
                                                          scales="free_x", space="free_x"))
 }
+
+# .data is the ggplot2/rlang pronoun, used inside aes()
+utils::globalVariables(".data")

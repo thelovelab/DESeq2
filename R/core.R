@@ -240,7 +240,7 @@
 #'
 #' @importFrom locfit locfit
 #' @importFrom graphics axis hist plot points
-#' @importFrom stats Gamma as.formula coefficients df dnbinom dnorm formula glm loess lowess model.matrix optim p.adjust pchisq pnorm prcomp predict pt qf qnorm rchisq relevel rnbinom rnorm runif splinefun terms terms.formula approx
+#' @importFrom stats Gamma as.formula coefficients df dnbinom dnorm formula glm loess lowess model.matrix optim p.adjust pchisq pnorm prcomp predict pt qf qnorm rchisq relevel rnbinom rnorm runif splinefun terms terms.formula approx ave rbinom rgeom setNames
 #' @importFrom utils read.table read.csv askYesNo menu
 #' @importFrom stats4 summary
 #' @importFrom matrixStats rowVars
