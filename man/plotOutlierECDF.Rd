@@ -86,7 +86,7 @@ robust residuals also detect counts which are too small (drop-outs).
 
 set.seed(1)
 dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7, outliers=list(geneFrac=.2))
-dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
 plotOutlierECDF(dds)
 dds <- addRobustResiduals(dds)
 plotOutlierECDF(dds, type="robust", nLabel=3)

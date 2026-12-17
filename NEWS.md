@@ -1,4 +1,9 @@
-<!-- Add new entries at the top under a new "# DESeq2 x.y.z" heading, one "- " bullet per item. -->
+# DESeq2 1.55.9
+
+- DESeq() has a new argument 'warnOutliersFraction' (default 0.01):
+  DESeq() warns when more than this fraction of non-zero rows have an outlier
+  count. Set to 1 to turn off the warning, and the message for designs where no
+  sample is eligible for outlier flagging.
 
 # DESeq2 1.55.6
 
@@ -22,14 +27,6 @@
 
 # DESeq2 1.55.2
 
-- DESeq() gains 'warnOutliers' (default 20): warn if more than
-  this many rows have an outlier count (large Cook's distance),
-  whether or not they were replaced, pointing to problematic
-  samples or more outlier-robust models. Set to Inf to disable.
-- DESeq() now messages when a dataset has more than 50 samples
-  but a design with only 1-2 coefficients, pointing to the
-  vignette section on experiments with many samples
-  (GitHub issue #139).
 - lfcShrink() with type="apeglm" or "normal" warns if any row
   with padj < alpha had counts replaced by DESeq() and has a
   shrunken LFC of opposite sign to the MLE, since the retained

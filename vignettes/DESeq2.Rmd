@@ -1937,9 +1937,10 @@ the design, no sample belongs to such a group, so *p* values are not set to
 `NA`, and *DESeq* instead gives a message if many rows have a large Cook's
 distance. 
 
-If more than 20 rows have an outlier count, *DESeq* gives a warning, based on
-*detectOutliers*. The threshold can be changed with the `warnOutliers` argument
-(`warnOutliers=Inf` turns off the warning and the message). *detectOutliers* returns the number
+If more than 1% of the rows that are not all zero have an outlier count, *DESeq*
+gives a warning, based on *detectOutliers*. The threshold can be changed with the
+`warnOutliersFraction` argument (`warnOutliersFraction=1` turns off the warning
+and the message). *detectOutliers* returns the number
 of rows with an outlier and, for each sample, the number of rows in which it has
 a large Cook's distance. A quick look at whether a single sample is 
 consistently higher than the others (here this is not the case):

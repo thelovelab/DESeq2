@@ -81,7 +81,7 @@ are ordered by group.
 
 set.seed(1)
 dds <- makeExampleDESeqDataSet(n=200, m=20, interceptMean=7, outliers=list(geneFrac=.2))
-dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
 truth <- assays(dds)[["trueOutlierLog2FC"]]
 gene <- rownames(dds)[which(rowSums(truth != 0) > 0)[1]]
 plotOutlierGene(dds, gene)

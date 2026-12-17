@@ -5,7 +5,7 @@ test_that("outlier filtering works as expected", {
   counts(dds)[1,] <- rep(0L, 12)
   counts(dds)[2,] <- c(100000L, rep(10L, 11))
   counts(dds)[3,] <- c(100000L, rep(0L, 11))
-  dds0 <- DESeq(dds)
+  dds0 <- DESeq(dds, warnOutliersFraction=1)
   pval0 <- results(dds0)[1:3,"pvalue"]
   # filtered, including with 6 replicates per group
   expect_true(all(is.na(pval0)))
@@ -15,7 +15,7 @@ test_that("outlier filtering works as expected", {
   # outlier replacement is no longer supported
   expect_error(DESeq(dds, minReplicatesForReplace=6), "no longer supported")
   expect_error(DESeq(dds, minReplicatesForReplace=7), "no longer supported")
-  expect_silent(DESeq(dds, minReplicatesForReplace=Inf, quiet=TRUE))
+  expect_silent(DESeq(dds, minReplicatesForReplace=Inf, quiet=TRUE, warnOutliersFraction=1))
 
   # check that outlier filtering catches throughout range of mu
   beta0 <- seq(from=1,to=16,length.out=100)
@@ -27,7 +27,7 @@ test_that("outlier filtering works as expected", {
       dds <- makeExampleDESeqDataSet(n=100, m=m, interceptMean=beta0, interceptSD=0,
                                      dispMeanRel=function(x) disp0)
       counts(dds)[idx,1] <- as.integer(1000 * 2^beta0[idx])
-      dds <- DESeq(dds, quiet=TRUE, fitType="mean")
+      dds <- DESeq(dds, quiet=TRUE, fitType="mean", warnOutliersFraction=1)
       res <- results(dds)
       cutoff <- qf(.99, 2, m-2)
       outlierCooks <- assays(dds)[["cooks"]][idx,1] > cutoff
@@ -45,13 +45,13 @@ test_that("outlier filtering works as expected", {
 
   dds <- makeExampleDESeqDataSet(n=100)
   counts(dds)[1,1] <- 1000000L
-  dds <- DESeq(dds, test="LRT", reduced=~1)
+  dds <- DESeq(dds, test="LRT", reduced=~1, warnOutliersFraction=1)
 
   # check model matrix standard bug
   set.seed(1)
   dds <- makeExampleDESeqDataSet(n=100, m=20)
   counts(dds)[1,] <- c(100000L, rep(0L, 19))
-  dds <- DESeq(dds, modelMatrixType="standard")
+  dds <- DESeq(dds, modelMatrixType="standard", warnOutliersFraction=1)
 })
 
 test_that("outlier filtering doesn't flag small counts", {
@@ -60,7 +60,7 @@ test_that("outlier filtering doesn't flag small counts", {
   counts(dds)[1,] <- c(0L, 0L, 0L, 100L, 2100L, 2200L, 2300L, 2400L)
   counts(dds)[2:3,1] <- 100000L
   counts(dds)[4,] <- rep(0L, 8)
-  dds <- DESeq(dds, fitType="mean")
+  dds <- DESeq(dds, fitType="mean", warnOutliersFraction=1)
   res <- results(dds)
   expect_true(!is.na(res$pvalue[1]))
   expect_true(all(is.na(res$pvalue[2:3])))
@@ -72,7 +72,10 @@ test_that("DESeq warns when many rows have outliers", {
   # add outliers to 30 rows
   counts(dds)[1:30,1] <- 100000L
   expect_warning(DESeq(dds, quiet=TRUE), "many outliers")
-  expect_warning(DESeq(dds, warnOutliers=50, quiet=TRUE), NA)
+  expect_warning(DESeq(dds, warnOutliersFraction=0.5, quiet=TRUE), NA)
+  expect_warning(DESeq(dds, warnOutliersFraction=1, quiet=TRUE), NA)
+  expect_error(DESeq(dds, warnOutliersFraction=1.5, quiet=TRUE))
+  expect_error(DESeq(dds, warnOutliersFraction=-0.1, quiet=TRUE))
 })
 
 test_that("DESeq messages when many samples and few covariates", {
@@ -96,7 +99,7 @@ test_that("detectOutliers returns outlier statistics", {
   dds <- makeExampleDESeqDataSet(n=100, m=12)
   counts(dds)[1:10,3] <- 100000L
   counts(dds)[11,] <- 0L
-  dds <- DESeq(dds, quiet=TRUE)
+  dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
   out <- detectOutliers(dds)
   expect_true(is.list(out))
   expect_equal(out$cooksCutoff, qf(.99, 2, 10))
@@ -120,7 +123,7 @@ test_that("detectOutliers returns outlier statistics", {
   for (m in c(6, 14, 20)) {
     dds3 <- makeExampleDESeqDataSet(n=100, m=m)
     counts(dds3)[1,1] <- 100000L
-    dds3 <- DESeq(dds3, quiet=TRUE)
+    dds3 <- DESeq(dds3, quiet=TRUE, warnOutliersFraction=1)
     expect_true(is.na(results(dds3)$pvalue[1]))
   }
 
@@ -215,7 +218,7 @@ test_that("makeExampleDESeqDataSet simulates outliers", {
   dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=8, interceptSD=1,
                                  dispMeanRel=function(x) 0.05,
                                  outliers=list(geneFrac=.1, sizeLog2=6, sampleSD=0, positiveFrac=1))
-  dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+  dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
   tr <- assays(dds)[["trueOutlierLog2FC"]]
   isOut <- rowSums(tr != 0) > 0
   flagged <- mcols(dds)$maxCooks > detectOutliers(dds)$cooksCutoff
@@ -227,7 +230,7 @@ test_that("makeExampleDESeqDataSet simulates outliers", {
   dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=8, interceptSD=1,
                                  dispMeanRel=function(x) 0.05,
                                  outliers=list(geneFrac=.1, sizeLog2=6, sampleSD=0, positiveFrac=0))
-  dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+  dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
   isOut <- rowSums(assays(dds)[["trueOutlierLog2FC"]] != 0) > 0
   flagged <- mcols(dds)$maxCooks > detectOutliers(dds)$cooksCutoff
   expect_true(mean(flagged[isOut], na.rm=TRUE) < .2)
@@ -296,7 +299,7 @@ test_that("plotOutlierGene with facetBy uses the design-based fit", {
                                  batchEffect=list(effectSD=1))
   counts(dds)[1,7] <- 200000L
   design(dds) <- ~batch + condition
-  dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+  dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
   d <- plotOutlierGene(dds, 1, facetBy="batch", returnData=TRUE)
   expect_equal(nrow(d), 40)
   expect_equal(nlevels(d$bin), 4)
@@ -373,7 +376,7 @@ test_that("addRobustResiduals finds positive and negative outliers", {
   set.seed(36)
   dds <- makeExampleDESeqDataSet(n=1000, m=30, interceptMean=7, interceptSD=1.5,
                                  outliers=list(geneFrac=.2, sampleSD=1.5))
-  dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+  dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
   expect_false("robustPearson" %in% names(detectOutliers(dds)))
   ddsR <- addRobustResiduals(dds)
   expect_true(all(c("log2Counts","log2FittedMestimator","robustPearson") %in% assayNames(ddsR)))
@@ -471,7 +474,7 @@ test_that("the dispersion for robust residuals is the median gene-wise estimate 
   set.seed(36)
   dds <- makeExampleDESeqDataSet(n=1000, m=30, interceptMean=7, interceptSD=1.5,
                                  outliers=list(geneFrac=.3))
-  dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+  dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
   bm <- mcols(dds)$baseMean
   expect_equal(asymptoticDispersion(dds),
                median(mcols(dds)$dispGeneEst[bm >= median(bm)]))
@@ -479,6 +482,20 @@ test_that("the dispersion for robust residuals is the median gene-wise estimate 
   expect_lt(asymptoticDispersion(dds), .2)
   expect_equal(asymptoticDispersion(makeExampleDESeqDataSet(n=10, m=6)), 0)
   expect_error(addRobustResiduals(estimateSizeFactors(makeExampleDESeqDataSet(n=10, m=6))), "not found")
+})
+
+test_that("DESeq warns above warnOutliersFraction, with no message below", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=500, m=12)
+  counts(dds)[1:3,1] <- 50000L
+  # below the default fraction: no warning and no message about outliers
+  msgs <- testthat::capture_messages(DESeq(dds))
+  expect_false(any(grepl("outlier", msgs)))
+  # the warning is given only when the fraction is above warnOutliersFraction
+  frac <- detectOutliers(DESeq(dds, quiet=TRUE))$fracOutlierRows
+  expect_true(frac > 0)
+  expect_silent(DESeq(dds, warnOutliersFraction=frac, quiet=TRUE))
+  expect_warning(DESeq(dds, warnOutliersFraction=0.99 * frac, quiet=TRUE), "many outliers")
 })
 
 test_that("DESeq gives a message for many large Cook's distances when no sample is eligible", {
@@ -493,12 +510,12 @@ test_that("DESeq gives a message for many large Cook's distances when no sample 
   }
   hasNote <- function(expr) any(grepl("addRobustResiduals", testthat::capture_messages(suppressWarnings(expr))))
   many <- mk(.5)
-  expect_true(hasNote(DESeq(many, warnOutliers=20)))
-  expect_false(hasNote(DESeq(many, warnOutliers=20, quiet=TRUE)))
-  expect_false(hasNote(DESeq(many, warnOutliers=Inf)))
-  expect_false(hasNote(DESeq(mk(0), warnOutliers=20)))
+  expect_true(hasNote(DESeq(many)))
+  expect_false(hasNote(DESeq(many, quiet=TRUE)))
+  expect_false(hasNote(DESeq(many, warnOutliersFraction=1)))
+  expect_false(hasNote(DESeq(mk(0))))
   # block design: Cook's flagging is used, no message
-  expect_false(hasNote(DESeq(mk(.5, numeric=FALSE), warnOutliers=20)))
+  expect_false(hasNote(DESeq(mk(.5, numeric=FALSE))))
   ddsMany <- suppressWarnings(DESeq(many, quiet=TRUE))
   out <- detectOutliers(ddsMany)
   expect_equal(out$nOutlierRows, 0)

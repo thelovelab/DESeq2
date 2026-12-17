@@ -375,8 +375,8 @@ the outliers inflate the gene-wise dispersion estimates of many genes, so
 the parametric trend of dispersion on the mean is not well captured, and
 *DESeq* would otherwise try the parametric fit first and then switch to the local fit, with a message.
 (For data without many outliers, the default `fitType="parametric"` is usually fine.)
-As the number of rows with outliers is above the default
-of `warnOutliers=20`, we receive a warning, which is based on the output
+As more than 1% of the rows have outliers (the default
+`warnOutliersFraction=0.01`), we receive a warning, which is based on the output
 of *detectOutliers*.
 
 ```{r deseq}
@@ -790,7 +790,7 @@ a batch variable, no sample is in such a group, so *p* values are not set to `NA
 In that case *DESeq* gives a message if many rows have a large Cook's distance,
 and the robust residuals above can be used to look at the outliers, as
 *addRobustResiduals* allows continuous covariates. The threshold for giving the
-warning or message in *DESeq* can be changed with the `warnOutliers` argument.
+warning or message in *DESeq* can be changed with the `warnOutliersFraction` argument.
 
 If *detectOutliers* and the plots above show that outliers are widespread, so
 that setting the *p* values of many genes to `NA` is not satisfactory, there are

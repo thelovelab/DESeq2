@@ -34,8 +34,8 @@ Look for structure in the data that the design does not explain.
 
 Workflow:
 
-1. `dds <- DESeq(dds)`. It warns if more than `warnOutliers` (default 20)
-   rows have an outlier by Cook's distance. With numeric covariates in the design it gives
+1. `dds <- DESeq(dds)`. It warns if more than `warnOutliersFraction`
+   (default 0.01) of the non-zero rows have an outlier by Cook's distance. With numeric covariates in the design it gives
    a message instead (see below).
 2. `out <- detectOutliers(dds)`: prints the number of rows with outliers and the
    samples with the most. `topOutlierSamples(out, n=10)` returns the table
@@ -84,8 +84,8 @@ replicates. Consequences and what to do:
 - `results()` does **not** set p-values to `NA` for outliers, and `detectOutliers()`
   reports `nOutlierRows` as zero. `nLargeCooksRows` counts the rows with a large
   Cook's distance in any sample.
-- `DESeq()` gives a message instead of the warning if `nLargeCooksRows` is above
-  `warnOutliers`. The printed `detectOutliers()` summary says to run
+- `DESeq()` gives a message instead of the warning if `fracLargeCooksRows` is
+  more than `warnOutliersFraction`. The printed `detectOutliers()` summary says to run
   `addRobustResiduals()` for more detail.
 - Run `addRobustResiduals(dds)`: the robust fit uses the full design matrix, so it does not depend on
   groups of replicates, then `detectOutliers(dds)`, `plotOutlierECDF(dds, type="robust")`
