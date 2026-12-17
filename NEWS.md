@@ -1,5 +1,19 @@
 <!-- Add new entries at the top under a new "# DESeq2 x.y.z" heading, one "- " bullet per item. -->
 
+# DESeq2 1.55.6
+
+- the wrapper function DESeq() no longer replaces outlier counts, and outlier
+  replacement is removed, in lieu of new diagnostic functions, a vignette, and a
+  skills file, providing guidance on both unmeasured batch effects and what to
+  do when data have an abundance of count outliers. DESeq() continues to warn
+  when many rows have large Cook's distance, using warnOutliers.
+- `vignettes/technical-artifacts.Rmd`: diagnostics for confounding and outliers
+- `inst/skills/technical-artifacts/SKILL.md`: condensed vignette as an AI assistant skill
+- `addRobustResiduals()`: robust residuals, including drop-outs and covariates
+- `pcaRobustResiduals()`: PCA of the robust residuals
+- `topOutlierSamples()`: per-sample outlier count table
+- `plotOutlierECDF()`: per-sample ECDFs with automatic labels
+
 # DESeq2 1.55.5
 
 - Adding GitHub Actions and pkgdown
