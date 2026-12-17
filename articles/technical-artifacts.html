@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,7 +81,7 @@ Love</h4>
       summarizes them. We visualize the output with ECDF plots of Cook’s
       distance and of the robust residuals, plots of individual genes
       using a robust estimate of the expected count, and PCA of robust
-      residuals. DESeq2 package version: 1.55.8</p>
+      residuals. DESeq2 package version: 1.55.9</p>
     </div>
     
 <div class="section level2">
@@ -436,10 +436,10 @@ dispersion estimates of many genes, so the parametric trend of
 dispersion on the mean is not well captured, and <em>DESeq</em> would
 otherwise try the parametric fit first and then switch to the local fit,
 with a message. (For data without many outliers, the default
-<code>fitType="parametric"</code> is usually fine.) As the number of
-rows with outliers is above the default of <code>warnOutliers=20</code>,
-we receive a warning, which is based on the output of
-<em>detectOutliers</em>.</p>
+<code>fitType="parametric"</code> is usually fine.) As more than 1% of
+the rows have outliers (the default
+<code>warnOutliersFraction=0.01</code>), we receive a warning, which is
+based on the output of <em>detectOutliers</em>.</p>
 <div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/DESeq.html">DESeq</a></span><span class="op">(</span><span class="va">dds</span>, fitType<span class="op">=</span><span class="st">"local"</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## estimating size factors</span></span></code></pre>
@@ -449,8 +449,8 @@ we receive a warning, which is based on the output of
 <pre><code><span><span class="co">## final dispersion estimates</span></span></code></pre>
 <pre><code><span><span class="co">## fitting model and testing</span></span></code></pre>
 <pre><code><span><span class="co">## Warning: the software is identifying the data as having many outliers.</span></span>
-<span><span class="co">##   This dataset has 188 rows (9.4%) with large Cook's distance</span></span>
-<span><span class="co">##   (more than DESeq argument 'warnOutliers' = 20, see vignette for definition).</span></span>
+<span><span class="co">##   This dataset has 188 of 2000 non-zero rows (9.4%) with large Cook's distance</span></span>
+<span><span class="co">##   (more than DESeq argument 'warnOutliersFraction' = 0.01, see vignette for definition).</span></span>
 <span><span class="co">##   You need to either identify issues with particular samples</span></span>
 <span><span class="co">##   (see the 'note on many outliers' in the vignette), or switch</span></span>
 <span><span class="co">##   to a different statistical model that is more robust to outliers.</span></span>
@@ -885,8 +885,8 @@ large Cook’s distance:</p>
 <pre><code><span><span class="co">## mean-dispersion relationship</span></span></code></pre>
 <pre><code><span><span class="co">## final dispersion estimates</span></span></code></pre>
 <pre><code><span><span class="co">## fitting model and testing</span></span></code></pre>
-<pre><code><span><span class="co">## -- note: 174 rows (8.7%) have a large Cook's distance</span></span>
-<span><span class="co">##    (more than 'warnOutliers' = 20). As no sample shares its design row with 2 others</span></span>
+<pre><code><span><span class="co">## -- note: 174 of 2000 non-zero rows (8.7%) have a large Cook's distance</span></span>
+<span><span class="co">##    (more than 'warnOutliersFraction' = 0.01). As no sample shares its design row with 2 others</span></span>
 <span><span class="co">##    (e.g. numeric covariates in the design), results() does not set p-values to NA</span></span>
 <span><span class="co">##    for count outliers. To look at outliers in this dataset, see the vignette</span></span>
 <span><span class="co">##    'technical-artifacts' (vignette("technical-artifacts", package="DESeq2")),</span></span>
@@ -992,7 +992,7 @@ group, so <em>p</em> values are not set to <code>NA</code>. In that case
 distance, and the robust residuals above can be used to look at the
 outliers, as <em>addRobustResiduals</em> allows continuous covariates.
 The threshold for giving the warning or message in <em>DESeq</em> can be
-changed with the <code>warnOutliers</code> argument.</p>
+changed with the <code>warnOutliersFraction</code> argument.</p>
 <p>If <em>detectOutliers</em> and the plots above show that outliers are
 widespread, so that setting the <em>p</em> values of many genes to
 <code>NA</code> is not satisfactory, there are several options. The
@@ -1362,7 +1362,7 @@ Using Observation Weights.”</span> <em>Nucleic Acids Research</em> 42
 <span><span class="co">##  [5] ShortRead_1.70.0            GenomicAlignments_1.48.0   </span></span>
 <span><span class="co">##  [7] Rsamtools_2.28.0            Biostrings_2.80.2          </span></span>
 <span><span class="co">##  [9] XVector_0.52.0              BiocParallel_1.48.0.1      </span></span>
-<span><span class="co">## [11] ggplot2_4.0.5               DESeq2_1.55.8              </span></span>
+<span><span class="co">## [11] ggplot2_4.0.5               DESeq2_1.55.9              </span></span>
 <span><span class="co">## [13] SummarizedExperiment_1.42.0 Biobase_2.72.0             </span></span>
 <span><span class="co">## [15] MatrixGenerics_1.24.0       matrixStats_1.6.0          </span></span>
 <span><span class="co">## [17] GenomicRanges_1.64.0        Seqinfo_1.2.0              </span></span>

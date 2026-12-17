@@ -27,7 +27,7 @@ support site: http://support.bioconductor.org."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,7 +82,7 @@ support site: <a href="http://support.bioconductor.org" class="external-link">ht
 <span>  minReplicatesForReplace <span class="op">=</span> <span class="cn">Inf</span>,</span>
 <span>  <span class="va">modelMatrixType</span>,</span>
 <span>  useT <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  warnOutliers <span class="op">=</span> <span class="fl">20</span>,</span>
+<span>  warnOutliersFraction <span class="op">=</span> <span class="fl">0.01</span>,</span>
 <span>  minmu <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">fitType</span> <span class="op">==</span> <span class="st">"glmGamPoi"</span><span class="op">)</span> <span class="fl">1e-06</span> <span class="kw">else</span> <span class="fl">0.5</span>,</span>
 <span>  parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  BPPARAM <span class="op">=</span> <span class="fu">bpparam</span><span class="op">(</span><span class="op">)</span></span>
@@ -168,16 +168,17 @@ to be fit.</p></dd>
 where Wald statistics are assumed to follow a standard Normal</p></dd>
 
 
-<dt id="arg-warnoutliers">warnOutliers<a class="anchor" aria-label="anchor" href="#arg-warnoutliers"></a></dt>
-<dd><p>numeric, if more than this number of rows have
-an outlier count (large Cook's distance, see <code><a href="detectOutliers.html">detectOutliers</a></code>),
+<dt id="arg-warnoutliersfraction">warnOutliersFraction<a class="anchor" aria-label="anchor" href="#arg-warnoutliersfraction"></a></dt>
+<dd><p>numeric, if more than this fraction of
+rows (among rows that are not all zero) have an outlier count
+(large Cook's distance, see <code><a href="detectOutliers.html">detectOutliers</a></code>),
 <code>DESeq</code> will give a warning suggesting
 to look for problematic samples or to use a model more robust
-to outliers. Set to <code>Inf</code> to never give this warning
-(default is 20). If no sample is in a group with 3 or more replicates
+to outliers. Must be between 0 and 1; set to 1 to never give this warning
+(default is 0.01). If no sample is in a group with 3 or more replicates
 (e.g. with numeric covariates in the design), p-values are not set to <code>NA</code>
 for outliers, and <code>DESeq</code> instead gives a message
-(unless <code>quiet=TRUE</code>) if more than this number of rows have a large
+(unless <code>quiet=TRUE</code>) if more than this fraction of rows have a large
 Cook's distance in any sample, pointing to <code><a href="addRobustResiduals.html">addRobustResiduals</a></code></p></dd>
 
 

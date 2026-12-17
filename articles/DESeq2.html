@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,7 +83,7 @@ Love, Simon Anders, and Wolfgang Huber</h4>
       RNA-seq workflow</a> on the Bioconductor website covers similar
       material to this vignette but at a slower pace, including the
       generation of count matrices from FASTQ files. DESeq2 package
-      version: 1.55.8</p>
+      version: 1.55.9</p>
     </div>
     
 <div class="section level2">
@@ -1116,8 +1116,8 @@ followed by the <em>write.csv</em> function.</p>
 <span><span class="co">##                     padj</span></span>
 <span><span class="co">##                &lt;numeric&gt;</span></span>
 <span><span class="co">## FBgn0039155 9.25981e-165</span></span>
-<span><span class="co">## FBgn0025111 2.09052e-113</span></span>
-<span><span class="co">## FBgn0029167 7.27919e-113</span></span>
+<span><span class="co">## FBgn0025111 2.09053e-113</span></span>
+<span><span class="co">## FBgn0029167 7.27920e-113</span></span>
 <span><span class="co">## FBgn0003360 3.85649e-108</span></span>
 <span><span class="co">## FBgn0035085  1.00775e-75</span></span>
 <span><span class="co">## ...                  ...</span></span>
@@ -2123,14 +2123,14 @@ the number of samples, and can be changed with the
 continuous variables in the design, no sample belongs to such a group,
 so <em>p</em> values are not set to <code>NA</code>, and <em>DESeq</em>
 instead gives a message if many rows have a large Cook’s distance.</p>
-<p>If more than 20 rows have an outlier count, <em>DESeq</em> gives a
-warning, based on <em>detectOutliers</em>. The threshold can be changed
-with the <code>warnOutliers</code> argument
-(<code>warnOutliers=Inf</code> turns off the warning and the message).
-<em>detectOutliers</em> returns the number of rows with an outlier and,
-for each sample, the number of rows in which it has a large Cook’s
-distance. A quick look at whether a single sample is consistently higher
-than the others (here this is not the case):</p>
+<p>If more than 1% of the rows that are not all zero have an outlier
+count, <em>DESeq</em> gives a warning, based on <em>detectOutliers</em>.
+The threshold can be changed with the <code>warnOutliersFraction</code>
+argument (<code>warnOutliersFraction=1</code> turns off the warning and
+the message). <em>detectOutliers</em> returns the number of rows with an
+outlier and, for each sample, the number of rows in which it has a large
+Cook’s distance. A quick look at whether a single sample is consistently
+higher than the others (here this is not the case):</p>
 <div class="sourceCode" id="cb112"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">8</span>,<span class="fl">5</span>,<span class="fl">2</span>,<span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/boxplot.html" class="external-link">boxplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">assays</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[[</span><span class="st">"cooks"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, range<span class="op">=</span><span class="fl">0</span>, las<span class="op">=</span><span class="fl">2</span><span class="op">)</span></span></code></pre></div>
@@ -2468,7 +2468,7 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## [1] "DESeq2"</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $version</span></span>
-<span><span class="co">## [1] '1.55.8'</span></span>
+<span><span class="co">## [1] '1.55.9'</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $betaPriorVar</span></span>
 <span><span class="co">##        Intercept conditiontreated </span></span>
@@ -2486,9 +2486,9 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## </span></span>
 <span><span class="co">## $fitted_g</span></span>
 <span><span class="co">## $pi</span></span>
-<span><span class="co">##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392438</span></span>
-<span><span class="co">##  [7] 0.000000000 0.452702234 0.057818570 0.000000000 0.176425296 0.000000000</span></span>
-<span><span class="co">## [13] 0.120967243 0.027145673 0.005428354 0.018807789 0.012312402 0.000000000</span></span>
+<span><span class="co">##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392368</span></span>
+<span><span class="co">##  [7] 0.000000000 0.452702458 0.057818377 0.000000000 0.176425358 0.000000000</span></span>
+<span><span class="co">## [13] 0.120967167 0.027145784 0.005428256 0.018807845 0.012312387 0.000000000</span></span>
 <span><span class="co">## [19] 0.000000000 0.000000000 0.000000000 0.000000000</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $mean</span></span>
@@ -2511,8 +2511,8 @@ is stored as an attribute of the dispersion function:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/dispersionFunction.html">dispersionFunction</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## function (q) </span></span>
 <span><span class="co">## coefs[1] + coefs[2]/q</span></span>
-<span><span class="co">## &lt;bytecode: 0x5b58e934dab8&gt;</span></span>
-<span><span class="co">## &lt;environment: 0x5b58e934d460&gt;</span></span>
+<span><span class="co">## &lt;bytecode: 0x565c4609c9f8&gt;</span></span>
+<span><span class="co">## &lt;environment: 0x565c4609c3a0&gt;</span></span>
 <span><span class="co">## attr(,"coefficients")</span></span>
 <span><span class="co">## asymptDisp  extraPois </span></span>
 <span><span class="co">## 0.01377513 2.88413303 </span></span>
@@ -2530,7 +2530,7 @@ is stored as an attribute of the dispersion function:</p>
 was run, is stored here:</p>
 <div class="sourceCode" id="cb153"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Annotated-class.html" class="external-link">metadata</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[[</span><span class="st">"version"</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] '1.55.8'</span></span></code></pre>
+<pre><code><span><span class="co">## [1] '1.55.9'</span></span></code></pre>
 </div>
 <div class="section level3">
 <h3 id="sample-gene-dependent-normalization-factors">Sample-/gene-dependent normalization factors<a class="anchor" aria-label="anchor" href="#sample-gene-dependent-normalization-factors"></a>
@@ -3497,7 +3497,7 @@ your standard package manager, e.g. <code>sudo apt-get install</code> or
 <span><span class="co">##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            </span></span>
 <span><span class="co">##  [3] vsn_3.80.0                  ggplot2_4.0.5              </span></span>
 <span><span class="co">##  [5] airway_1.32.0               tximeta_1.30.1             </span></span>
-<span><span class="co">##  [7] DESeq2_1.55.8               SummarizedExperiment_1.42.0</span></span>
+<span><span class="co">##  [7] DESeq2_1.55.9               SummarizedExperiment_1.42.0</span></span>
 <span><span class="co">##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      </span></span>
 <span><span class="co">## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       </span></span>
 <span><span class="co">## [13] Seqinfo_1.2.0               IRanges_2.46.0             </span></span>

@@ -53,7 +53,7 @@ distance (or if not available, by the robust residuals)
 
 set.seed(1)
 dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7, outliers=list(geneFrac=.2))
-dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
 topOutlierSamples(dds, n=3)
 #>     sample condition cooksTotal cooksLarge cooksDropout
 #> 1  sample1         A          2          2            0

@@ -18,7 +18,7 @@ demonstrates typical workflows. [An RNA-seq
 workflow](http://www.bioconductor.org/help/workflows/rnaseqGene/) on the
 Bioconductor website covers similar material to this vignette but at a
 slower pace, including the generation of count matrices from FASTQ
-files. DESeq2 package version: 1.55.8
+files. DESeq2 package version: 1.55.9
 
 ## Standard workflow
 
@@ -1197,8 +1197,8 @@ resSig
     ##                     padj
     ##                <numeric>
     ## FBgn0039155 9.25981e-165
-    ## FBgn0025111 2.09052e-113
-    ## FBgn0029167 7.27919e-113
+    ## FBgn0025111 2.09053e-113
+    ## FBgn0029167 7.27920e-113
     ## FBgn0003360 3.85649e-108
     ## FBgn0035085  1.00775e-75
     ## ...                  ...
@@ -2268,13 +2268,14 @@ With continuous variables in the design, no sample belongs to such a
 group, so *p* values are not set to `NA`, and *DESeq* instead gives a
 message if many rows have a large Cook’s distance.
 
-If more than 20 rows have an outlier count, *DESeq* gives a warning,
-based on *detectOutliers*. The threshold can be changed with the
-`warnOutliers` argument (`warnOutliers=Inf` turns off the warning and
-the message). *detectOutliers* returns the number of rows with an
-outlier and, for each sample, the number of rows in which it has a large
-Cook’s distance. A quick look at whether a single sample is consistently
-higher than the others (here this is not the case):
+If more than 1% of the rows that are not all zero have an outlier count,
+*DESeq* gives a warning, based on *detectOutliers*. The threshold can be
+changed with the `warnOutliersFraction` argument
+(`warnOutliersFraction=1` turns off the warning and the message).
+*detectOutliers* returns the number of rows with an outlier and, for
+each sample, the number of rows in which it has a large Cook’s distance.
+A quick look at whether a single sample is consistently higher than the
+others (here this is not the case):
 
 ``` r
 
@@ -2664,7 +2665,7 @@ priorInfo(resNorm)
     ## [1] "DESeq2"
     ## 
     ## $version
-    ## [1] '1.55.8'
+    ## [1] '1.55.9'
     ## 
     ## $betaPriorVar
     ##        Intercept conditiontreated 
@@ -2686,9 +2687,9 @@ priorInfo(resAsh)
     ## 
     ## $fitted_g
     ## $pi
-    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392438
-    ##  [7] 0.000000000 0.452702234 0.057818570 0.000000000 0.176425296 0.000000000
-    ## [13] 0.120967243 0.027145673 0.005428354 0.018807789 0.012312402 0.000000000
+    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392368
+    ##  [7] 0.000000000 0.452702458 0.057818377 0.000000000 0.176425358 0.000000000
+    ## [13] 0.120967167 0.027145784 0.005428256 0.018807845 0.012312387 0.000000000
     ## [19] 0.000000000 0.000000000 0.000000000 0.000000000
     ## 
     ## $mean
@@ -2715,8 +2716,8 @@ dispersionFunction(dds)
 
     ## function (q) 
     ## coefs[1] + coefs[2]/q
-    ## <bytecode: 0x5b58e934dab8>
-    ## <environment: 0x5b58e934d460>
+    ## <bytecode: 0x565c4609c9f8>
+    ## <environment: 0x565c4609c3a0>
     ## attr(,"coefficients")
     ## asymptDisp  extraPois 
     ## 0.01377513 2.88413303 
@@ -2742,7 +2743,7 @@ object, or the version used when *DESeq* was run, is stored here:
 metadata(dds)[["version"]]
 ```
 
-    ## [1] '1.55.8'
+    ## [1] '1.55.9'
 
 ### Sample-/gene-dependent normalization factors
 
@@ -3752,7 +3753,7 @@ sessionInfo()
     ##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            
     ##  [3] vsn_3.80.0                  ggplot2_4.0.5              
     ##  [5] airway_1.32.0               tximeta_1.30.1             
-    ##  [7] DESeq2_1.55.8               SummarizedExperiment_1.42.0
+    ##  [7] DESeq2_1.55.9               SummarizedExperiment_1.42.0
     ##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      
     ## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       
     ## [13] Seqinfo_1.2.0               IRanges_2.46.0             

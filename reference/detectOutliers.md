@@ -137,6 +137,13 @@ dds <- DESeq(dds)
 #> mean-dispersion relationship
 #> final dispersion estimates
 #> fitting model and testing
+#> Warning: the software is identifying the data as having many outliers.
+#>   This dataset has 5 of 200 non-zero rows (2.5%) with large Cook's distance
+#>   (more than DESeq argument 'warnOutliersFraction' = 0.01, see vignette for definition).
+#>   You need to either identify issues with particular samples
+#>   (see the 'note on many outliers' in the vignette), or switch
+#>   to a different statistical model that is more robust to outliers.
+#>   See ?detectOutliers for details.
 detectOutliers(dds)
 #> DESeq outlier summary
 #> 

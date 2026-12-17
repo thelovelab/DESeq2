@@ -16,7 +16,7 @@ distance, and the function *detectOutliers* summarizes them. We
 visualize the output with ECDF plots of Cook’s distance and of the
 robust residuals, plots of individual genes using a robust estimate of
 the expected count, and PCA of robust residuals. DESeq2 package version:
-1.55.8
+1.55.9
 
 ## Introduction
 
@@ -463,9 +463,10 @@ section: the outliers inflate the gene-wise dispersion estimates of many
 genes, so the parametric trend of dispersion on the mean is not well
 captured, and *DESeq* would otherwise try the parametric fit first and
 then switch to the local fit, with a message. (For data without many
-outliers, the default `fitType="parametric"` is usually fine.) As the
-number of rows with outliers is above the default of `warnOutliers=20`,
-we receive a warning, which is based on the output of *detectOutliers*.
+outliers, the default `fitType="parametric"` is usually fine.) As more
+than 1% of the rows have outliers (the default
+`warnOutliersFraction=0.01`), we receive a warning, which is based on
+the output of *detectOutliers*.
 
 ``` r
 
@@ -485,8 +486,8 @@ dds <- DESeq(dds, fitType="local")
     ## fitting model and testing
 
     ## Warning: the software is identifying the data as having many outliers.
-    ##   This dataset has 188 rows (9.4%) with large Cook's distance
-    ##   (more than DESeq argument 'warnOutliers' = 20, see vignette for definition).
+    ##   This dataset has 188 of 2000 non-zero rows (9.4%) with large Cook's distance
+    ##   (more than DESeq argument 'warnOutliersFraction' = 0.01, see vignette for definition).
     ##   You need to either identify issues with particular samples
     ##   (see the 'note on many outliers' in the vignette), or switch
     ##   to a different statistical model that is more robust to outliers.
@@ -998,8 +999,8 @@ ddsB <- DESeq(ddsB, fitType="local")
 
     ## fitting model and testing
 
-    ## -- note: 174 rows (8.7%) have a large Cook's distance
-    ##    (more than 'warnOutliers' = 20). As no sample shares its design row with 2 others
+    ## -- note: 174 of 2000 non-zero rows (8.7%) have a large Cook's distance
+    ##    (more than 'warnOutliersFraction' = 0.01). As no sample shares its design row with 2 others
     ##    (e.g. numeric covariates in the design), results() does not set p-values to NA
     ##    for count outliers. To look at outliers in this dataset, see the vignette
     ##    'technical-artifacts' (vignette("technical-artifacts", package="DESeq2")),
@@ -1126,7 +1127,7 @@ case *DESeq* gives a message if many rows have a large Cook’s distance,
 and the robust residuals above can be used to look at the outliers, as
 *addRobustResiduals* allows continuous covariates. The threshold for
 giving the warning or message in *DESeq* can be changed with the
-`warnOutliers` argument.
+`warnOutliersFraction` argument.
 
 If *detectOutliers* and the plots above show that outliers are
 widespread, so that setting the *p* values of many genes to `NA` is not
@@ -1477,7 +1478,7 @@ sessionInfo()
     ##  [5] ShortRead_1.70.0            GenomicAlignments_1.48.0   
     ##  [7] Rsamtools_2.28.0            Biostrings_2.80.2          
     ##  [9] XVector_0.52.0              BiocParallel_1.48.0.1      
-    ## [11] ggplot2_4.0.5               DESeq2_1.55.8              
+    ## [11] ggplot2_4.0.5               DESeq2_1.55.9              
     ## [13] SummarizedExperiment_1.42.0 Biobase_2.72.0             
     ## [15] MatrixGenerics_1.24.0       matrixStats_1.6.0          
     ## [17] GenomicRanges_1.64.0        Seqinfo_1.2.0              

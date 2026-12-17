@@ -23,7 +23,7 @@ Counts are not modified."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -163,6 +163,13 @@ of freedom for which to calculate them, <code>nOutlierRows</code> is zero.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> mean-dispersion relationship</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> final dispersion estimates</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> fitting model and testing</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>the software is identifying the data as having many outliers.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   This dataset has 5 of 200 non-zero rows (2.5%) with large Cook's distance</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   (more than DESeq argument 'warnOutliersFraction' = 0.01, see vignette for definition).</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   You need to either identify issues with particular samples</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   (see the 'note on many outliers' in the vignette), or switch</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   to a different statistical model that is more robust to outliers.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   See ?detectOutliers for details.</span>
 <span class="r-in"><span><span class="fu">detectOutliers</span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> DESeq outlier summary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

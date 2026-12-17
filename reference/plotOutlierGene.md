@@ -106,7 +106,7 @@ the normalized count plus one), `center`, `scale`, `deviation`
 
 set.seed(1)
 dds <- makeExampleDESeqDataSet(n=200, m=20, interceptMean=7, outliers=list(geneFrac=.2))
-dds <- DESeq(dds, quiet=TRUE, warnOutliers=Inf)
+dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
 #> -- note: fitType='parametric', but the dispersion trend was not well captured by the
 #>    function: y = a/x + b, and a local regression fit was automatically substituted.
 #>    specify fitType='local' or 'mean' to avoid this message next time.
