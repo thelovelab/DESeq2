@@ -1,3 +1,13 @@
+# DESeq2 1.55.11
+
+- Gene-wise dispersion estimation: genes whose rough/moments starting value
+  was <= 0 started the line search at minDisp, where the gradient on the log
+  scale is ~0, and were left at dispGeneEst = 1e-8 even when the Cox-Reid
+  adjusted likelihood has its maximum above it. These genes are now refit
+  with the grid search. This mostly affects low dispersion data with few
+  samples, where the stuck genes were left out of the trend fit, biasing the
+  trend upward. Thanks to Jaret Arnold (@musharna) for the report.
+
 # DESeq2 1.55.9
 
 - DESeq() has a new argument 'warnOutliersFraction' (default 0.01):

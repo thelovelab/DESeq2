@@ -1110,7 +1110,10 @@ estimateDispersionsGeneEst <- function(object, minDisp=1e-8, kappa_0=1,
   dispGeneEstConv <- dispIter < maxit & !(dispIter == 1)
 
   # if lacking convergence from fitDisp() (C++)...
-  refitDisp <- !dispGeneEstConv & dispGeneEst > minDisp*10
+  # also refit rows whose line search started at minDisp (rough/moments
+  # estimate <= 0): there the gradient wrt log(alpha) is ~0, so the line
+  # search stalls at minDisp even if the CR-adjusted likelihood peaks above it
+  refitDisp <- !dispGeneEstConv & (dispGeneEst > minDisp*10 | alpha_init == minDisp)
   if (sum(refitDisp) > 0) {
     dispGrid <- fitDispGridWrapper(y = counts(objectNZ)[refitDisp,,drop=FALSE],
                                    x = modelMatrix,
