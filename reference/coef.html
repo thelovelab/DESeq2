@@ -21,6 +21,7 @@ function is designed for advanced users who wish to inspect all model coefficien
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/DESeq2.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/index.html">Articles</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -93,10 +94,10 @@ The columns correspond to columns of the model matrix for final GLM fitting, i.e
 <span class="r-msg co"><span class="r-pr">#&gt;</span> fitting model and testing</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span>,<span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        Intercept condition_B_vs_A </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         0.940429        -1.964476 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -1.059135         2.368713 </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">dds</span>, SE<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span>,<span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        SE_Intercept SE_condition_B_vs_A </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            2.413666            3.633761 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            2.578103            3.411044 </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

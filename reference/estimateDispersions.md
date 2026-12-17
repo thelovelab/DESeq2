@@ -165,5 +165,5 @@ dds <- estimateDispersions(dds)
 #> mean-dispersion relationship
 #> final dispersion estimates
 head(dispersions(dds))
-#> [1]  1.59948224  0.72692246  0.26717258 11.85613968  0.07725681  0.10332799
+#> [1] 0.3746090 0.2889160 0.3305970 0.3382858 0.1234942 0.1443653
 ```

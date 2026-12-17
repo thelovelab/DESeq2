@@ -28,10 +28,11 @@ counts(object) <- value
 
 - replaced:
 
-  after a `DESeq` call, this argument will return the counts with
-  outliers replaced instead of the original counts, and optionally
-  `normalized`. The replaced counts are stored by `DESeq` in
-  `assays(object)[['replaceCounts']]`.
+  retained for backward compatibility. Outlier replacement is no longer
+  performed by `DESeq`, so there are no replaced counts and the original
+  counts are returned (with a warning) when `TRUE`, unless an assay
+  named `replaceCounts` exists, e.g. in an object created by an older
+  version of DESeq2.
 
 - value:
 
@@ -53,20 +54,20 @@ Simon Anders
 dds <- makeExampleDESeqDataSet(m=4)
 head(counts(dds))
 #>       sample1 sample2 sample3 sample4
-#> gene1       0       1       1       0
-#> gene2     309     270     322     231
-#> gene3      23      22       7      33
-#> gene4       8      21       5      12
-#> gene5       6      11       1       4
-#> gene6       3       0       0       0
+#> gene1       2       8       0       7
+#> gene2       4       1       0       2
+#> gene3       5       7       1      11
+#> gene4      46       6      46      20
+#> gene5     354     643     432     476
+#> gene6       2       8       2       6
 
 dds <- estimateSizeFactors(dds) # run this or DESeq() first
 head(counts(dds, normalized=TRUE))
 #>          sample1     sample2     sample3    sample4
-#> gene1   0.000000   0.9856343   0.9423731   0.000000
-#> gene2 305.812017 266.1212532 303.4441427 226.029352
-#> gene3  22.762707  21.6839540   6.5966118  32.289907
-#> gene4   7.917463  20.6983197   4.7118656  11.741785
-#> gene5   5.938097  10.8419770   0.9423731   3.913928
-#> gene6   2.969049   0.0000000   0.0000000   0.000000
+#> gene1   1.934336   7.5815577   0.0000000   6.902728
+#> gene2   3.868673   0.9476947   0.0000000   1.972208
+#> gene3   4.835841   6.6338630   0.9622845  10.847145
+#> gene4  44.489738   5.6861683  44.2650869  19.722081
+#> gene5 342.377546 609.3677031 415.7069029 469.385535
+#> gene6   1.934336   7.5815577   1.9245690   5.916624
 ```

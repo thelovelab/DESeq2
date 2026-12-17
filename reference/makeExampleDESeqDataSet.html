@@ -21,6 +21,7 @@ the two conditions, but this can be adjusted with the betaSD argument."></head><
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/DESeq2.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/index.html">Articles</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -53,7 +54,10 @@ the two conditions, but this can be adjusted with the <code>betaSD</code> argume
 <span>  interceptMean <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>  interceptSD <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  dispMeanRel <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fl">4</span><span class="op">/</span><span class="va">x</span> <span class="op">+</span> <span class="fl">0.1</span>,</span>
-<span>  sizeFactors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">m</span><span class="op">)</span></span>
+<span>  sizeFactors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">m</span><span class="op">)</span>,</span>
+<span>  outliers <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  deFrac <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  batchEffect <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -70,7 +74,8 @@ the two conditions, but this can be adjusted with the <code>betaSD</code> argume
 
 
 <dt id="arg-betasd">betaSD<a class="anchor" aria-label="anchor" href="#arg-betasd"></a></dt>
-<dd><p>the standard deviation for non-intercept betas, i.e. beta ~ N(0,betaSD)</p></dd>
+<dd><p>the standard deviation for non-intercept betas, i.e. beta ~ N(0,betaSD)
+(for the fraction of genes set by <code>deFrac</code>)</p></dd>
 
 
 <dt id="arg-interceptmean">interceptMean<a class="anchor" aria-label="anchor" href="#arg-interceptmean"></a></dt>
@@ -89,12 +94,79 @@ the two conditions, but this can be adjusted with the <code>betaSD</code> argume
 <dt id="arg-sizefactors">sizeFactors<a class="anchor" aria-label="anchor" href="#arg-sizefactors"></a></dt>
 <dd><p>multiplicative factors for each sample</p></dd>
 
+
+<dt id="arg-outliers">outliers<a class="anchor" aria-label="anchor" href="#arg-outliers"></a></dt>
+<dd><p><code>NULL</code> (the default) or <code>FALSE</code> for no outliers,
+<code>TRUE</code> to add count outliers using the default parameters below,
+or a named list overriding any of these parameters
+(the defaults resemble outliers seen in a large bulk RNA-seq cohort):</p><ul><li><p><code>geneFrac</code> (default 0.05): the fraction of genes with outliers.
+Exactly <code>round(geneFrac * n)</code> genes are chosen.</p></li>
+<li><p><code>meanSamplesGeometric</code> (default 2): the number of outlier
+samples in a gene with outliers is 1 plus a Geometric random variable,
+with this mean (at most <code>m</code>).</p></li>
+<li><p><code>sizeLog2</code> (default 4): the median absolute log2 fold change
+of the expected count for an outlier, relative to the expected count
+without the outlier. Whether the change is an increase (positive
+outlier) or a decrease (negative outlier, i.e. a drop-out) depends on the
+sample, see <code>positiveFrac</code>.</p></li>
+<li><p><code>sizeSD</code> (default 0.5): the standard deviation of the
+natural logarithm of the absolute log2 fold change of outliers,
+i.e. sizes are log-normally distributed around <code>sizeLog2</code>.</p></li>
+<li><p><code>sampleSD</code> (default 2): the standard deviation of the log of
+the per-sample outlier propensity, which is drawn once for the dataset.
+Samples with a higher propensity have outliers in more genes.
+Use 0 for equal propensity across samples.</p></li>
+<li><p><code>positiveFrac</code> (default 0.5): the probability that a sample
+has positive outliers (large counts) instead of negative outliers
+(drop-outs, counts that are too small). The type of outlier is drawn
+once for each sample, and is the same for all outliers in that sample.</p></li>
+</ul></dd>
+
+
+<dt id="arg-defrac">deFrac<a class="anchor" aria-label="anchor" href="#arg-defrac"></a></dt>
+<dd><p>the fraction of genes with a non-zero beta (default 1, i.e.
+all genes have beta ~ N(0,betaSD)). If less than 1, exactly
+<code>round(deFrac * n)</code> genes are chosen to have non-zero betas, and
+the remaining genes have a beta of zero.</p></dd>
+
+
+<dt id="arg-batcheffect">batchEffect<a class="anchor" aria-label="anchor" href="#arg-batcheffect"></a></dt>
+<dd><p><code>NULL</code> (the default) or <code>FALSE</code> for no batch variable,
+<code>TRUE</code> to add a continuous batch variable using the default parameters below,
+or a named list overriding any of these parameters.
+The batch variable is added to <code>colData(dds)$batch</code>, and is associated
+with <code>condition</code>, so that it is a confounder (it is not part of the
+design formula, which remains <code>~ condition</code>).
+It has a standard deviation of one within each condition, and
+a mean which differs by <code>shift</code> between the two conditions.
+It affects the expected counts of a fraction of the genes:</p><ul><li><p><code>geneFrac</code> (default 0.8): the fraction of genes affected by batch.
+Exactly <code>round(geneFrac * n)</code> genes are chosen, independently of which
+genes are differentially expressed, so some differentially expressed genes
+are not affected by batch, and some non-differentially expressed genes are.</p></li>
+<li><p><code>effectSD</code> (default 0.25): the standard deviation of the log2 fold
+change of the expected count per unit of the batch variable, for the
+affected genes (these are normally distributed with mean zero).</p></li>
+<li><p><code>shift</code> (default 1): the difference in the mean of the batch
+variable between the two conditions.</p></li>
+</ul><p>The effects of batch are applied to the expected counts, before outliers are added.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>a <code><a href="DESeqDataSet.html">DESeqDataSet</a></code> with true dispersion,
 intercept and beta values in the metadata columns.  Note that the true
-betas are provided on the log2 scale.</p>
+betas are provided on the log2 scale.
+If a <code>batchEffect</code> is requested, <code>colData(dds)$batch</code> contains the batch
+variable and the metadata column <code>trueBatchBeta</code> contains the log2 fold
+change per unit of batch for each gene.
+If <code>outliers</code> are requested, then
+<code>colData(dds)$outlierRate</code> gives the per-sample probability of having
+an outlier in a randomly chosen gene, <code>colData(dds)$outlierType</code>
+gives the type of outlier for each sample ("positive" or "negative"), the assay <code>"trueOutlierLog2FC"</code>
+gives the log2 fold change applied to the expected count of each outlier
+(zero if not an outlier), and the assay <code>"originalCounts"</code> gives the
+counts before the outliers were added (these are identical
+to <code>counts(dds)</code> except at the outliers).</p>
     </div>
 
     <div class="section level2">
@@ -110,6 +182,29 @@ betas are provided on the log2 scale.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> rowData names(3): trueIntercept trueBeta trueDisp</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> colnames(12): sample1 sample2 ... sample11 sample12</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> colData names(1): condition</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu">makeExampleDESeqDataSet</span><span class="op">(</span>outliers<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu"><a href="DESeq.html">DESeq</a></span><span class="op">(</span><span class="va">dds</span>, quiet<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="detectOutliers.html">detectOutliers</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DESeq outlier summary</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cook's distance cutoff 7.56: 14 of 1000 rows (1.4%) have an outlier count</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Top 5 of 12 samples by Cook's distance (all samples: topOutlierSamples())</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Number of rows with outliers: total (large counts / drop-outs)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sample    condition  Cook's distance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sample6           A        9 (9 / 0)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sample8           B        3 (3 / 0)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sample4           A        1 (1 / 0)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sample9           B        1 (1 / 0)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sample10          B        1 (1 / 0)</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu">makeExampleDESeqDataSet</span><span class="op">(</span>m<span class="op">=</span><span class="fl">20</span>, betaSD<span class="op">=</span><span class="fl">1</span>, deFrac<span class="op">=</span><span class="fl">0.1</span>, batchEffect<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">dds</span><span class="op">$</span><span class="va">batch</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] -1.46564075 -0.10610122 -2.71959450 -0.19612329 -1.64952273  0.36747734</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7] -0.65490730 -1.79390967 -0.99700184 -0.86845058  0.02186621  1.16902684</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [13]  0.56718525  0.40775939  0.17068721  0.55856817  0.07261280  0.18966044</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [19]  0.22679485 -0.11640880</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

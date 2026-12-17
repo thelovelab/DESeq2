@@ -52,17 +52,17 @@ counts(dds)[4:10,] <- 2e5L
 # in this robust version, the counts are comparable across samples
 round(head(fpm(dds), 3))
 #>       sample1 sample2 sample3 sample4
-#> gene1     369     390     400     375
-#> gene2     353     380     399     252
-#> gene3     466     410     422     393
+#> gene1     432     470     348     403
+#> gene2     390     445     406     372
+#> gene3     411     432     371     380
 
 # in this column sum version, the counts are still skewed:
 # sample1 < sample2 & 3 < sample 4
 round(head(fpm(dds, robust=FALSE), 3))
 #>       sample1 sample2 sample3 sample4
-#> gene1     241     402     412     546
-#> gene2     230     392     411     368
-#> gene3     304     422     434     573
+#> gene1     282     484     359     586
+#> gene2     255     458     418     540
+#> gene3     269     444     383     552
 
 # the column sums of the robust version
 # are not equal to 1e6, but the
@@ -71,7 +71,7 @@ round(head(fpm(dds, robust=FALSE), 3))
 
 colSums(fpm(dds))/1e6
 #>   sample1   sample2   sample3   sample4 
-#> 1.5346794 0.9706267 0.9708688 0.6858350 
+#> 1.5281941 0.9709075 0.9710999 0.6886089 
 colSums(fpm(dds, robust=FALSE))/1e6
 #> sample1 sample2 sample3 sample4 
 #>       1       1       1       1 

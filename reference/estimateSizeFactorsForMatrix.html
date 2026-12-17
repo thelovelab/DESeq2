@@ -27,6 +27,7 @@ estimateSizeFactors."></head><body>
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/DESeq2.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/index.html">Articles</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -115,16 +116,16 @@ geometric mean is only calculated over positive counts per row
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu"><a href="makeExampleDESeqDataSet.html">makeExampleDESeqDataSet</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">estimateSizeFactorsForMatrix</span><span class="op">(</span><span class="fu">counts</span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   sample1   sample2   sample3   sample4   sample5   sample6   sample7   sample8 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1.0661696 1.0620014 1.0191166 1.0218910 1.0483554 1.0537344 0.9868394 1.0712739 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   sample9  sample10  sample11  sample12 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.9971917 1.0209944 1.0412567 1.0820559 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  sample1  sample2  sample3  sample4  sample5  sample6  sample7  sample8 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.040663 1.065417 1.045971 1.069239 1.081952 1.063184 1.026516 1.069719 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  sample9 sample10 sample11 sample12 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.026289 1.066488 1.047190 1.064224 </span>
 <span class="r-in"><span><span class="va">geoMeans</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowMeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu">counts</span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">estimateSizeFactorsForMatrix</span><span class="op">(</span><span class="fu">counts</span><span class="op">(</span><span class="va">dds</span><span class="op">)</span>,geoMeans<span class="op">=</span><span class="va">geoMeans</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   sample1   sample2   sample3   sample4   sample5   sample6   sample7   sample8 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1.0263094 1.0222970 0.9810155 0.9836861 1.0091611 1.0143390 0.9499450 1.0312228 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.9860073 1.0094615 0.9910361 1.0130827 1.0251280 1.0073452 0.9726031 1.0135373 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   sample9  sample10  sample11  sample12 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.9599103 0.9828231 1.0023279 1.0416018 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.9723882 1.0104760 0.9921909 1.0083309 </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

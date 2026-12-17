@@ -69,15 +69,15 @@ colData(ddsColl)
 #> DataFrame with 9 rows and 4 columns
 #>         condition   sample         run runsCollapsed
 #>          <factor> <factor> <character>   <character>
-#> sample1         A  sample1        run2     run2,run9
-#> sample2         A  sample2        run4          run4
-#> sample3         B  sample3        run7          run7
-#> sample4         A  sample4        run3     run3,run8
-#> sample5         A  sample5        run5          run5
-#> sample6         A  sample6        run1          run1
-#> sample7         A  sample7        run6    run6,run10
-#> sample8         B  sample8       run11         run11
-#> sample9         B  sample9       run12         run12
+#> sample1         A  sample1        run4     run4,run5
+#> sample2         A  sample2        run3          run3
+#> sample3         B  sample3       run11         run11
+#> sample4         A  sample4        run1    run1,run10
+#> sample5         A  sample5        run6          run6
+#> sample6         A  sample6        run2          run2
+#> sample7         B  sample7        run8     run8,run9
+#> sample8         B  sample8       run12         run12
+#> sample9         B  sample9        run7          run7
 colnames(ddsColl)
 #> [1] "sample1" "sample2" "sample3" "sample4" "sample5" "sample6" "sample7"
 #> [8] "sample8" "sample9"

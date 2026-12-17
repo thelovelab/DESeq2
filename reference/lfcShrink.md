@@ -26,7 +26,6 @@ lfcShrink(
   apeMethod = "nbinomCR",
   parallel = FALSE,
   BPPARAM = bpparam(),
-  useReplaced = FALSE,
   quiet = FALSE,
   ...
 )
@@ -126,14 +125,6 @@ lfcShrink(
   see same argument of
   [`DESeq`](https://thelovelab.github.io/DESeq2/reference/DESeq.md)
 
-- useReplaced:
-
-  logical, for `type="apeglm"` or `type="normal"`, whether to fit on the
-  outlier-replaced counts, `assays(dds)[["replaceCounts"]]`, if these
-  exist. The `dds` object passed in is not modified. Default is `FALSE`,
-  which fits on the original counts, `counts(dds)`. Has no effect if
-  `DESeq` did not replace any counts
-
 - quiet:
 
   whether to print messages
@@ -158,28 +149,6 @@ shrinkage procedure, relevant to the various methods specified by
 See vignette for a comparison of shrinkage estimators on an example
 dataset. For all shrinkage methods, details on the prior is included in
 `priorInfo(res)`, including the `fitted_g` mixture for ashr.
-
-Note that if outlier counts were replaced by `DESeq` (see
-`minReplicatesForReplace`), by default the replaced counts are not used
-by `lfcShrink` for `type="apeglm"` or `type="normal"`: fitting is
-performed on the original counts, while parameter estimates and p-values
-come from the fit on the replaced counts. A message is printed in this
-case (unless `quiet=TRUE`). To fit on the replaced counts, stored in
-`assays(dds)[["replaceCounts"]]`, set `useReplaced=TRUE` (added in
-DESeq2 version 1.55.1).
-
-As the retained p-values then come from different count data than the
-shrunken LFC, `lfcShrink` additionally warns if any row with `padj` less
-than `metadata(res)$alpha` (0.1 by default) had counts replaced and has
-a shrunken LFC of opposite sign to the MLE. Shrinkage pulls LFC toward
-zero and so does not flip signs on its own, and such a flip indicates
-that the p-value, which came from the fit on the replaced counts, may be
-misleading for that row. The warning is not suppressed by `quiet=TRUE`.
-It can be addressed by setting `useReplaced=TRUE` here, by re-running
-`DESeq` with `minReplicatesForReplace=Inf` to avoid outlier replacement
-entirely (dealing with the outliers manually instead), or, for
-`type="apeglm"`, by setting `svalue=TRUE` so that the p-values are
-replaced with s-values computed from the apeglm fit.
 
 **For type="apeglm":** Specifying `apeglm` passes along DESeq2 MLE log2
 fold changes and standard errors to the `apeglm` function in the apeglm

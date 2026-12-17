@@ -17,6 +17,7 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/DESeq2.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/index.html">Articles</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -278,6 +279,20 @@
 
         <dt>
 
+          <code><a href="plotOutlierGene.html">plotOutlierGene()</a></code>
+
+        </dt>
+        <dd>Plot counts for a gene with a robust estimate of the expected value</dd>
+
+        <dt>
+
+          <code><a href="plotOutlierECDF.html">plotOutlierECDF()</a></code>
+
+        </dt>
+        <dd>Plot the ECDF of outlier measures for each sample</dd>
+
+        <dt>
+
           <code><a href="plotDispEsts.html">plotDispEsts(<i>&lt;DESeqDataSet&gt;</i>)</a></code>
 
         </dt>
@@ -329,7 +344,7 @@
       </dl></div><div class="section level2">
       <h2 id="estimation">Estimation<a class="anchor" aria-label="anchor" href="#estimation"></a></h2>
 
-      <div class="section-desc"><p>The standard steps of <code><a href="../reference/DESeq.html">DESeq()</a></code> are, in order: <code>estimateSizeFactors()</code>, <code>estimateDispersions()</code>, and <code><a href="../reference/nbinomWaldTest.html">nbinomWaldTest()</a></code> (or <code><a href="../reference/nbinomLRT.html">nbinomLRT()</a></code>, see Testing above). These are user-facing, but users often don’t need to call them manually. <code>estimateSizeFactors()</code> uses <code><a href="../reference/estimateSizeFactorsForMatrix.html">estimateSizeFactorsForMatrix()</a></code> to compute the size factors. <code>estimateDispersions()</code> is composed of three steps: gene-wise estimates (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsGeneEst()</a></code>), a fitted dispersion trend (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsFit()</a></code>), and shrinkage of the gene-wise estimates towards the trend to give the final MAP estimates (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsMAP()</a></code>). The last two, and the prior variance used for the shrinkage, are documented on the same help page as <code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsGeneEst()</a></code>. <code><a href="../reference/estimateBetaPriorVar.html">estimateBetaPriorVar()</a></code> is used by <code><a href="../reference/nbinomWaldTest.html">nbinomWaldTest()</a></code> when a prior on the log2 fold changes is requested (<code>betaPrior=TRUE</code>). <code><a href="../reference/replaceOutliers.html">replaceOutliers()</a></code> is a separate step, applied by <code><a href="../reference/DESeq.html">DESeq()</a></code> when there are enough replicates, to replace counts with extreme Cook’s distance before refitting.</p></div>
+      <div class="section-desc"><p>The standard steps of <code><a href="../reference/DESeq.html">DESeq()</a></code> are, in order: <code>estimateSizeFactors()</code>, <code>estimateDispersions()</code>, and <code><a href="../reference/nbinomWaldTest.html">nbinomWaldTest()</a></code> (or <code><a href="../reference/nbinomLRT.html">nbinomLRT()</a></code>, see Testing above). These are user-facing, but users often don’t need to call them manually. <code>estimateSizeFactors()</code> uses <code><a href="../reference/estimateSizeFactorsForMatrix.html">estimateSizeFactorsForMatrix()</a></code> to compute the size factors. <code>estimateDispersions()</code> is composed of three steps: gene-wise estimates (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsGeneEst()</a></code>), a fitted dispersion trend (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsFit()</a></code>), and shrinkage of the gene-wise estimates towards the trend to give the final MAP estimates (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsMAP()</a></code>). The last two, and the prior variance used for the shrinkage, are documented on the same help page as <code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsGeneEst()</a></code>. <code><a href="../reference/estimateBetaPriorVar.html">estimateBetaPriorVar()</a></code> is used by <code><a href="../reference/nbinomWaldTest.html">nbinomWaldTest()</a></code> when a prior on the log2 fold changes is requested (<code>betaPrior=TRUE</code>). <code><a href="../reference/detectOutliers.html">detectOutliers()</a></code> summarizes count outliers identified by Cook’s distance, and is used by <code><a href="../reference/DESeq.html">DESeq()</a></code> to warn when many rows have outliers. <code><a href="../reference/addRobustResiduals.html">addRobustResiduals()</a></code> adds robust Pearson residuals on the log scale, which <code><a href="../reference/detectOutliers.html">detectOutliers()</a></code> then summarizes per sample for counts that are too large or too small.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -373,10 +388,31 @@
 
         <dt>
 
-          <code><a href="replaceOutliers.html">replaceOutliers()</a></code> <code><a href="replaceOutliers.html">replaceOutliersWithTrimmedMean()</a></code>
+          <code><a href="detectOutliers.html">detectOutliers()</a></code> <code><a href="detectOutliers.html">print(<i>&lt;DESeqOutliers&gt;</i>)</a></code>
 
         </dt>
-        <dd>Replace outliers with trimmed mean</dd>
+        <dd>Detect count outliers</dd>
+
+        <dt>
+
+          <code><a href="topOutlierSamples.html">topOutlierSamples()</a></code>
+
+        </dt>
+        <dd>Samples with the most outliers</dd>
+
+        <dt>
+
+          <code><a href="addRobustResiduals.html">addRobustResiduals()</a></code>
+
+        </dt>
+        <dd>Robust Pearson residuals for detecting count outliers</dd>
+
+        <dt>
+
+          <code><a href="pcaRobustResiduals.html">pcaRobustResiduals()</a></code>
+
+        </dt>
+        <dd>PCA of robust Pearson residuals</dd>
       </dl></div><div class="section level2">
       <h2 id="deconvolution">Deconvolution<a class="anchor" aria-label="anchor" href="#deconvolution"></a></h2>
 

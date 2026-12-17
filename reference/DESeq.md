@@ -31,7 +31,7 @@ DESeq(
   full = design(object),
   reduced,
   quiet = FALSE,
-  minReplicatesForReplace = 7,
+  minReplicatesForReplace = Inf,
   modelMatrixType,
   useT = FALSE,
   warnOutliers = 20,
@@ -98,12 +98,9 @@ DESeq(
 
 - minReplicatesForReplace:
 
-  the minimum number of replicates required in order to use
-  [`replaceOutliers`](https://thelovelab.github.io/DESeq2/reference/replaceOutliers.md)
-  on a sample. If there are samples with so many replicates, the model
-  will be refit after these replacing outliers, flagged by Cook's
-  distance. Set to `Inf` in order to never replace outliers. It set to
-  `Inf` for `fitType="glmGamPoi"`.
+  outlier replacement is no longer performed by `DESeq`. This argument
+  is retained for backward compatibility and must be `Inf` (the
+  default); any finite value gives an error.
 
 - modelMatrixType:
 
@@ -126,10 +123,16 @@ DESeq(
 - warnOutliers:
 
   numeric, if more than this number of rows have an outlier count (large
-  Cook's distance), whether or not the outliers were replaced, `DESeq`
-  will give a warning suggesting to look for problematic samples or to
-  use a model more robust to outliers. Set to `Inf` to never give this
-  warning (default is 20)
+  Cook's distance, see
+  [`detectOutliers`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)),
+  `DESeq` will give a warning suggesting to look for problematic samples
+  or to use a model more robust to outliers. Set to `Inf` to never give
+  this warning (default is 20). If no sample is in a group with 3 or
+  more replicates (e.g. with numeric covariates in the design), p-values
+  are not set to `NA` for outliers, and `DESeq` instead gives a message
+  (unless `quiet=TRUE`) if more than this number of rows have a large
+  Cook's distance in any sample, pointing to
+  [`addRobustResiduals`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md)
 
 - minmu:
 
@@ -203,23 +206,17 @@ critical for differential expression analysis. Analysis without
 replicates was deprecated in v1.20 and is no longer supported since
 v1.22.
 
-The argument `minReplicatesForReplace` is used to decide which samples
-are eligible for automatic replacement in the case of extreme Cook's
-distance. By default, `DESeq` will replace outliers if the Cook's
-distance is large for a sample which has 7 or more replicates (including
-itself). Outlier replacement is turned off entirely for
-`fitType="glmGamPoi"`. This replacement is performed by the
-[`replaceOutliers`](https://thelovelab.github.io/DESeq2/reference/replaceOutliers.md)
-function. This default behavior helps to prevent filtering genes based
-on Cook's distance when there are many degrees of freedom. See
+Genes with extreme Cook's distance for a sample (in a group with 3 or
+more replicates) are flagged by
+[`results`](https://thelovelab.github.io/DESeq2/reference/results.md),
+which sets their p-values to `NA`. `DESeq` calls
+[`detectOutliers`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
+and gives a warning if many rows have such outliers. Outlier replacement
+is no longer performed by `DESeq`, see the `minReplicatesForReplace`
+argument. See
 [`results`](https://thelovelab.github.io/DESeq2/reference/results.md)
 for more information about filtering using Cook's distance, and the
-'Dealing with outliers' section of the vignette. Unlike the behavior of
-[`replaceOutliers`](https://thelovelab.github.io/DESeq2/reference/replaceOutliers.md),
-here original counts are kept in the matrix returned by `counts`,
-original Cook's distances are kept in `assays(dds)[["cooks"]]`, and the
-replacement counts used for fitting are kept in
-`assays(dds)[["replaceCounts"]]`.
+'Approach to count outliers' section of the vignette.
 
 Note that if a log2 fold change prior is used (betaPrior=TRUE) then
 expanded model matrices will be used in fitting. These are described in

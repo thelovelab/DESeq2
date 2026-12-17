@@ -129,7 +129,7 @@ dds <- makeExampleDESeqDataSet(n=1000, m=4)
 dds <- estimateSizeFactors(dds)
 sizeFactors(dds)
 #>  sample1  sample2  sample3  sample4 
-#> 1.036843 1.053631 1.005168 1.009215 
+#> 1.054750 1.011821 1.040898 1.003165 
 
 dds <- estimateSizeFactors(dds, controlGenes=1:200)
 
@@ -137,14 +137,14 @@ m <- matrix(runif(1000 * 4, .5, 1.5), ncol=4)
 dds <- estimateSizeFactors(dds, normMatrix=m)
 #> using 'normMatrix', adding normalization factors which correct for library size
 normalizationFactors(dds)[1:3,]
-#>         sample1   sample2   sample3   sample4
-#> gene1 1.4209472 0.9786190 0.7952110 0.9043281
-#> gene2 1.2408481 1.2945227 1.0690579 0.5823317
-#> gene3 0.9636625 0.9300288 0.7403497 1.5070989
+#>        sample1   sample2   sample3   sample4
+#> gene1 1.458162 0.9170952 0.9815152 0.7618731
+#> gene2 1.147788 1.1733575 0.6413475 1.1577495
+#> gene3 1.553854 1.1540186 0.9588743 0.5815878
 
 geoMeans <- exp(rowMeans(log(counts(dds))))
 dds <- estimateSizeFactors(dds,geoMeans=geoMeans)
 sizeFactors(dds)
 #>   sample1   sample2   sample3   sample4 
-#> 1.0105483 1.0269104 0.9796765 0.9836208 
+#> 1.0265760 0.9847935 1.0130938 0.9763692 
 ```

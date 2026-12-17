@@ -27,6 +27,7 @@ This function will issue a warning if there are other assays other than
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/DESeq2.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/index.html">Articles</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -118,15 +119,15 @@ can be easily altered to produce other behavior by examining the source code.</p
 <span class="r-out co"><span class="r-pr">#&gt;</span> DataFrame with 9 rows and 4 columns</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         condition   sample         run runsCollapsed</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          &lt;factor&gt; &lt;factor&gt; &lt;character&gt;   &lt;character&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sample1         A  sample1        run2     run2,run9</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sample2         A  sample2        run4          run4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sample3         B  sample3        run7          run7</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sample4         A  sample4        run3     run3,run8</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sample5         A  sample5        run5          run5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sample6         A  sample6        run1          run1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sample7         A  sample7        run6    run6,run10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sample8         B  sample8       run11         run11</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sample9         B  sample9       run12         run12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sample1         A  sample1        run4     run4,run5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sample2         A  sample2        run3          run3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sample3         B  sample3       run11         run11</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sample4         A  sample4        run1    run1,run10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sample5         A  sample5        run6          run6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sample6         A  sample6        run2          run2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sample7         B  sample7        run8     run8,run9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sample8         B  sample8       run12         run12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sample9         B  sample9        run7          run7</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">ddsColl</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "sample1" "sample2" "sample3" "sample4" "sample5" "sample6" "sample7"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [8] "sample8" "sample9"</span>

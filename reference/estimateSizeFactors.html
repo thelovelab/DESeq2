@@ -25,6 +25,7 @@ using the assignment function sizeFactors&amp;lt;-.'></head><body>
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/DESeq2.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/index.html">Articles</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -164,7 +165,7 @@ Genome Biology 2010, 11:106. <a href="http://dx.doi.org/10.1186/gb-2010-11-10-r1
 <span class="r-in"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu">estimateSizeFactors</span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">sizeFactors</span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  sample1  sample2  sample3  sample4 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1.036843 1.053631 1.005168 1.009215 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.054750 1.011821 1.040898 1.003165 </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu">estimateSizeFactors</span><span class="op">(</span><span class="va">dds</span>, controlGenes<span class="op">=</span><span class="fl">1</span><span class="op">:</span><span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
@@ -172,16 +173,16 @@ Genome Biology 2010, 11:106. <a href="http://dx.doi.org/10.1186/gb-2010-11-10-r1
 <span class="r-in"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu">estimateSizeFactors</span><span class="op">(</span><span class="va">dds</span>, normMatrix<span class="op">=</span><span class="va">m</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> using 'normMatrix', adding normalization factors which correct for library size</span>
 <span class="r-in"><span><span class="fu"><a href="normalizationFactors.html">normalizationFactors</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>,<span class="op">]</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         sample1   sample2   sample3   sample4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene1 1.4209472 0.9786190 0.7952110 0.9043281</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene2 1.2408481 1.2945227 1.0690579 0.5823317</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene3 0.9636625 0.9300288 0.7403497 1.5070989</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        sample1   sample2   sample3   sample4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene1 1.458162 0.9170952 0.9815152 0.7618731</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene2 1.147788 1.1733575 0.6413475 1.1577495</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene3 1.553854 1.1540186 0.9588743 0.5815878</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">geoMeans</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowMeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu">counts</span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu">estimateSizeFactors</span><span class="op">(</span><span class="va">dds</span>,geoMeans<span class="op">=</span><span class="va">geoMeans</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">sizeFactors</span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   sample1   sample2   sample3   sample4 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1.0105483 1.0269104 0.9796765 0.9836208 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.0265760 0.9847935 1.0130938 0.9763692 </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

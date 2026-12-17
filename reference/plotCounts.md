@@ -60,7 +60,7 @@ plotCounts(
 
 - replaced:
 
-  use the outlier-replaced counts if they exist
+  retained for backward compatibility, see `counts`
 
 - pc:
 

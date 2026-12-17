@@ -48,7 +48,7 @@ dds <- DESeq(dds)
 res <- results(dds)
 summary(res)
 #> 
-#> out of 989 with nonzero total read count
+#> out of 987 with nonzero total read count
 #> adjusted p-value < 0.1
 #> LFC > 0 (up)       : 0, 0%
 #> LFC < 0 (down)     : 0, 0%

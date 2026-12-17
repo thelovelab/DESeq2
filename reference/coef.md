@@ -57,8 +57,8 @@ dds <- DESeq(dds)
 #> fitting model and testing
 coef(dds)[1,]
 #>        Intercept condition_B_vs_A 
-#>         0.940429        -1.964476 
+#>        -1.059135         2.368713 
 coef(dds, SE=TRUE)[1,]
 #>        SE_Intercept SE_condition_B_vs_A 
-#>            2.413666            3.633761 
+#>            2.578103            3.411044 
 ```

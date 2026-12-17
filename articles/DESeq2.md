@@ -1104,8 +1104,7 @@ set to `NA` for one of the following reasons:
 - If a row contains a sample with an extreme count outlier then the *p*
   value and adjusted *p* value will be set to `NA`. These outlier counts
   are detected by Cook’s distance. Customization of this outlier
-  filtering and description of functionality for replacement of outlier
-  counts and refitting is described [below](#outlier)
+  filtering is described [below](#outlier)
 - If a row is filtered by automatic independent filtering, for having a
   low mean normalized count, then only the adjusted *p* value will be
   set to `NA`. Description and customization of independent filtering is
@@ -1198,8 +1197,8 @@ resSig
     ##                     padj
     ##                <numeric>
     ## FBgn0039155 9.25981e-165
-    ## FBgn0025111 2.09052e-113
-    ## FBgn0029167 7.27919e-113
+    ## FBgn0025111 2.09053e-113
+    ## FBgn0029167 7.27920e-113
     ## FBgn0003360 3.85649e-108
     ## FBgn0035085  1.00775e-75
     ## ...                  ...
@@ -2205,10 +2204,9 @@ Ahlmann-Eltze and Huber (2020).
 - Use `test="LRT"` for significance testing, rather than the Wald test.
   This has been observed to perform better across multiple single-cell
   benchmarks.
-- Set the `DESeq` arguments `useT=TRUE`, `minmu=1e-6`, and
-  `minReplicatesForReplace=Inf`. The default `minmu` was benchmarked on
-  bulk RNA-seq and is not appropriate for single-cell data, where the
-  expected count is often much less than 1.
+- Set the `DESeq` arguments `useT=TRUE` and `minmu=1e-6`. The default
+  `minmu` was benchmarked on bulk RNA-seq and is not appropriate for
+  single-cell data, where the expected count is often much less than 1.
 - Set `sizeFactors` from `scran::computeSumFactors`. The default size
   factors are not optimal for single-cell count matrices.
 - Set `fitType="glmGamPoi"` for large datasets. *DESeq2* provides an
@@ -2246,9 +2244,7 @@ mapping problems in the case of genetically differing samples, and
 genuine, but rare biological events. In many cases, users appear
 primarily interested in genes that show a consistent behavior, and this
 is the reason why by default, genes that are affected by such outliers
-are set aside by DESeq2, or if there are sufficient samples, outlier
-counts are replaced for model fitting. These two behaviors are described
-below.
+are set aside by DESeq2.
 
 The *DESeq* function calculates, for every gene and for every sample, a
 diagnostic test for outliers called *Cook’s distance*. Cook’s distance
@@ -2264,69 +2260,42 @@ least 3 replicates are required for flagging, as it is difficult to
 judge which sample might be an outlier with only 2 replicates. This
 filtering can be turned off with `results(dds, cooksCutoff=FALSE)`.
 
-With many degrees of freedom – i.,e., many more samples than number of
-parameters to be estimated – it is undesirable to remove entire genes
-from the analysis just because their data include a single count
-outlier. When there are 7 or more replicates for a given sample, the
-*DESeq* function will automatically replace counts with large Cook’s
-distance with the trimmed mean over all samples, scaled up by the size
-factor or normalization factor for that sample. This approach is
-conservative, it will not lead to false positives, as it replaces the
-outlier value with the value predicted by the null hypothesis. This
-outlier replacement only occurs when there are 7 or more replicates, and
-can be turned off with `DESeq(dds, minReplicatesForReplace=Inf)`.
+The default Cook’s distance cutoff depends on the sample size and number
+of parameters to be estimated. The default is to use the 99% quantile of
+the F(p,m-p) distribution (with *p* the number of parameters including
+the intercept and *m* number of samples). The default for gene flagging
+can be modified using the `cooksCutoff` argument to the *results*
+function. The function *detectOutliers* returns a summary of the
+outliers in a dataset after running *DESeq*: the number of rows with an
+outlier, and for each sample the number of rows in which it has a large
+Cook’s distance (printing the result shows a summary with the samples
+with the most outliers).
 
-The default Cook’s distance cutoff for the two behaviors described above
-depends on the sample size and number of parameters to be estimated. The
-default is to use the 99% quantile of the F(p,m-p) distribution (with
-*p* the number of parameters including the intercept and *m* number of
-samples). The default for gene flagging can be modified using the
-`cooksCutoff` argument to the *results* function. For outlier
-replacement, *DESeq* preserves the original counts in `counts(dds)`
-saving the replacement counts as a matrix named `replaceCounts` in
-`assays(dds)`. **Outlier replacement and `lfcShrink`:** for
-`type="apeglm"` and `type="normal"`, `lfcShrink` by default fits on the
-original counts in `counts(dds)`, while the parameter estimates and *p*
-values come from the fit on the replaced counts. If any counts were
-replaced, a message is printed (suppressed with `quiet=TRUE`). As of
-DESeq2 version 1.55.1, `lfcShrink(dds, ..., useReplaced=TRUE)` fits on
-`assays(dds)[["replaceCounts"]]` instead, so the shrunken LFCs are
-consistent with the rest of the outlier-replaced fit. The `dds` object
-passed in is not modified. `type="ashr"` works only from the results
-table and so is not affected. Outlier replacement can also be turned off
-entirely with `DESeq(dds, minReplicatesForReplace=Inf)`.
-
-Because the default mixes the provenance of the columns, `lfcShrink`
-also warns if any row with `padj` below `alpha` (0.1 by default) had
-counts replaced and has a shrunken LFC of *opposite sign* to the MLE.
-Shrinkage pulls LFC toward zero and does not flip signs on its own, so
-such a flip indicates that the retained *p* value, which came from the
-fit on the replaced counts, may be misleading for that row. This warning
-is not suppressed by `quiet=TRUE`. It can be addressed with
-`useReplaced=TRUE`, with `DESeq(dds, minReplicatesForReplace=Inf)` in
-the previous call, or, for `type="apeglm"`, with `svalue=TRUE`, which
-replaces the *p* values with s-values from the apeglm fit.
-
-Note that with continuous variables in the design, outlier detection and
-replacement is not automatically performed, as our current methods
-involve a robust estimation of within-group variance which does not
-extend easily to continuous covariates. However, users can examine the
-Cook’s distances in `assays(dds)[["cooks"]]`, in order to perform manual
-visualization and filtering if necessary.
+Note that the flagging of outliers by *results* only considers samples
+belonging to a group of 3 or more replicates (samples with an identical
+row in the design matrix), as it is difficult to judge which sample is
+an outlier with fewer replicates. With continuous variables in the
+design, e.g. factors of unwanted variation, no sample belongs to such a
+group, so *results* does not set *p* values to `NA` for outliers. The
+Cook’s distances are still calculated and can be examined in
+`assays(dds)[["cooks"]]`, and *DESeq* will give a message if many rows
+have a large Cook’s distance. The function *addRobustResiduals* computes
+robust residuals for designs with continuous variables, which
+*detectOutliers* then summarizes per sample; see the vignette on
+technical artifacts.
 
 **Note on many outliers:** if more than 20 rows have an outlier count,
-i.e. a Cook’s distance above the cutoff described above (whether or not
-the outliers were replaced), *DESeq* will give a warning that the
-software is identifying the data as having many outliers. This threshold
-can be changed with the `warnOutliers` argument of *DESeq* (use
+i.e. a Cook’s distance above the cutoff described above, *DESeq* will
+give a warning (based on *detectOutliers*) that the software is
+identifying the data as having many outliers. This threshold can be
+changed with the `warnOutliers` argument of *DESeq* (use
 `warnOutliers=Inf` to turn off the warning). If there are very many
 outliers (e.g. many hundreds or thousands) reported by `summary(res)`,
 one might consider further exploration to see if a single sample or a
 few samples should be removed due to low quality. The automatic outlier
-filtering/replacement is most useful in situations which the number of
-outliers is limited. When there are thousands of reported outliers, it
-might make more sense to turn off the outlier filtering/replacement
-(*DESeq* with `minReplicatesForReplace=Inf` and *results* with
+filtering is most useful in situations which the number of outliers is
+limited. When there are thousands of reported outliers, it might make
+more sense to turn off the outlier filtering (*results* with
 `cooksCutoff=FALSE`) and perform manual inspection: First it would be
 advantageous to make a PCA plot as described above to spot individual
 sample outliers; Second, one can make a boxplot of the Cook’s distances
@@ -2340,6 +2309,12 @@ boxplot(log10(assays(dds)[["cooks"]]), range=0, las=2)
 ```
 
 ![](DESeq2_files/figure-html/boxplotCooks-1.png)
+
+The vignette *Diagnostics for unmeasured confounding and count outliers*
+uses simulated data with outliers to demonstrate *detectOutliers* and
+additional plots for exploring outliers: ECDFs of Cook’s distance and of
+robust residuals, plots of individual genes with a robust estimate of
+the expected count, and PCA of robust residuals.
 
 ### Dispersion plot and fitting alternatives
 
@@ -2726,9 +2701,9 @@ priorInfo(resAsh)
     ## 
     ## $fitted_g
     ## $pi
-    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392438
-    ##  [7] 0.000000000 0.452702234 0.057818570 0.000000000 0.176425296 0.000000000
-    ## [13] 0.120967243 0.027145673 0.005428354 0.018807789 0.012312402 0.000000000
+    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392368
+    ##  [7] 0.000000000 0.452702458 0.057818377 0.000000000 0.176425358 0.000000000
+    ## [13] 0.120967167 0.027145784 0.005428256 0.018807845 0.012312387 0.000000000
     ## [19] 0.000000000 0.000000000 0.000000000 0.000000000
     ## 
     ## $mean
@@ -2755,8 +2730,8 @@ dispersionFunction(dds)
 
     ## function (q) 
     ## coefs[1] + coefs[2]/q
-    ## <bytecode: 0x5aef90ed6360>
-    ## <environment: 0x5aef90ed69b8>
+    ## <bytecode: 0x64bc99f429e8>
+    ## <environment: 0x64bc99f42390>
     ## attr(,"coefficients")
     ## asymptDisp  extraPois 
     ## 0.01377513 2.88413303 
@@ -3293,7 +3268,7 @@ version *DESeq*, are as follows:
 - It is possible to provide a matrix of sample-/gene-dependent
   normalization factors.
 - Automatic independent filtering on the mean of normalized counts.
-- Automatic outlier detection and handling.
+- Automatic outlier detection.
 
 ### Methods changes since the 2014 DESeq2 paper
 
@@ -3525,7 +3500,7 @@ independent filtering with the following call:
 
 ``` r
 
-dds <- DESeq(dds, minReplicatesForReplace=Inf)
+dds <- DESeq(dds)
 res <- results(dds, cooksCutoff=FALSE, independentFiltering=FALSE)
 ```
 
@@ -3817,7 +3792,7 @@ sessionInfo()
     ##  [40] RSQLite_3.54.1           labeling_0.4.3           invgamma_1.2            
     ##  [43] filelock_1.0.3           httr_1.4.9               abind_1.4-8             
     ##  [46] compiler_4.6.1           withr_3.0.3              bit64_4.8.6             
-    ##  [49] S7_1.0.1                 BiocParallel_1.46.0      DBI_1.4.0               
+    ##  [49] S7_1.0.1                 BiocParallel_1.48.0.1    DBI_1.4.0               
     ##  [52] biomaRt_2.68.6           MASS_7.3-66              rappdirs_0.3.4          
     ##  [55] DelayedArray_0.38.2      rjson_0.2.23             tools_4.6.1             
     ##  [58] otel_0.3.0               glue_1.8.1               restfulr_0.0.17         
@@ -3829,12 +3804,12 @@ sessionInfo()
     ##  [76] lattice_0.23-1           rtracklayer_1.72.0       bit_4.6.0               
     ##  [79] tidyselect_1.2.1         locfit_1.5-9.12          Biostrings_2.80.2       
     ##  [82] knitr_1.52               ProtGenerics_1.44.0      xfun_0.63               
-    ##  [85] statmod_1.5.2            stringi_1.8.9            UCSC.utils_1.8.0        
+    ##  [85] statmod_1.5.3            stringi_1.8.9            UCSC.utils_1.8.0        
     ##  [88] lazyeval_0.2.3           yaml_2.3.12              evaluate_1.0.5          
     ##  [91] codetools_0.2-20         cigarillo_1.2.1          bbmle_1.0.26            
     ##  [94] tibble_3.3.1             BiocManager_1.30.27      affyio_1.82.0           
     ##  [97] cli_3.6.6                systemfonts_1.3.6        jquerylib_0.1.4         
-    ## [100] Rcpp_1.1.2               GenomeInfoDb_1.48.0      dbplyr_2.6.0            
+    ## [100] Rcpp_1.1.2               GenomeInfoDb_1.48.0      dbplyr_2.6.1            
     ## [103] coda_0.19-4.1            png_0.1-9                bdsmatrix_1.3-7         
     ## [106] XML_3.99-0.25            parallel_4.6.1           pkgdown_2.2.1           
     ## [109] blob_1.3.0               prettyunits_1.2.0        AnnotationFilter_1.36.0 
@@ -3902,9 +3877,9 @@ Junttila, Sini, Johannes Smolander, and Laura L. Elo. 2022.
 conditions from multi-subject single-cell RNA-seq data.” *Briefings in
 Bioinformatics* 23 (5): bbac286. <https://doi.org/10.1093/bib/bbac286>.
 
-Leek, Jeffrey T. 2014. “svaseq: removing batch effects and other
-unwanted noise from sequencing data.” *Nucleic Acids Research* 42.
-<http://dx.doi.org/10.1093/nar/gku864>.
+Leek, Jeffrey T. 2014. “Svaseq: Removing Batch Effects and Other
+Unwanted Noise from Sequencing Data.” *Nucleic Acids Research* 42 (21):
+e161. <https://doi.org/10.1093/nar/gku864>.
 
 Li, Bo, and Colin N. Dewey. 2011. “RSEM: accurate transcript
 quantification from RNA-Seq data with or without a reference genome.”

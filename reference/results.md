@@ -134,7 +134,13 @@ removeResults(object)
   where p is the number of coefficients being fitted and m is the number
   of samples. Set to `Inf` or `FALSE` to disable the resetting of
   p-values to NA. Note: this test excludes the Cook's distance of
-  samples belonging to experimental groups with only 2 samples.
+  samples belonging to experimental groups with only 2 samples. If no
+  samples belong to groups with 3 or more samples (e.g. with numeric
+  covariates in the design), p-values are not set to NA for outliers;
+  see
+  [`detectOutliers`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
+  and
+  [`addRobustResiduals`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md).
 
 - independentFiltering:
 
@@ -382,19 +388,19 @@ results(dds, contrast=c("condition","B","A"))
 #> log2 fold change (MLE): condition B vs A 
 #> Wald test p-value: condition B vs A 
 #> DataFrame with 100 rows and 6 columns
-#>          baseMean log2FoldChange     lfcSE      stat    pvalue      padj
-#>         <numeric>      <numeric> <numeric> <numeric> <numeric> <numeric>
-#> gene1    15.67827      -0.206912  0.806127 -0.256674  0.797431  0.994245
-#> gene2    18.01236       0.970123  0.690351  1.405259  0.159944  0.994245
-#> gene3    51.34399       0.219630  0.518965  0.423209  0.672143  0.994245
-#> gene4     3.36442       1.244949  1.749825  0.711471  0.476793  0.994245
-#> gene5     7.38279       0.172904  1.223715  0.141294  0.887638  0.994245
-#> ...           ...            ...       ...       ...       ...       ...
-#> gene96  142.81327       0.225844  0.365285  0.618269 0.5363980  0.994245
-#> gene97  124.29457      -0.964733  0.484199 -1.992430 0.0463239  0.994245
-#> gene98    6.89232       0.130006  1.125552  0.115504 0.9080456  0.994245
-#> gene99   15.63189      -1.539001  0.816619 -1.884602 0.0594836  0.994245
-#> gene100  18.34095      -0.342580  0.677865 -0.505381 0.6132910  0.994245
+#>          baseMean log2FoldChange     lfcSE       stat    pvalue      padj
+#>         <numeric>      <numeric> <numeric>  <numeric> <numeric> <numeric>
+#> gene1    60.66457     0.00961558  0.546691  0.0175887  0.985967  0.985967
+#> gene2    46.42846    -0.56710787  0.656165 -0.8642767  0.387436  0.935104
+#> gene3     2.83093     1.78074970  1.738992  1.0240128  0.305829  0.935104
+#> gene4     1.70580    -1.59573342  2.502261 -0.6377165  0.523658  0.935104
+#> gene5     1.03672     0.64901627  2.242736  0.2893859  0.772286  0.965456
+#> ...           ...            ...       ...        ...       ...       ...
+#> gene96  59.306772       0.363150  0.529747   0.685516 0.4930187  0.935104
+#> gene97  54.493652       0.930125  0.550049   1.690984 0.0908399  0.795863
+#> gene98   0.728395       3.640379  3.868973   0.940916 0.3467479  0.935104
+#> gene99  31.115426      -0.425963  0.570675  -0.746419 0.4554141  0.935104
+#> gene100  3.494589       1.083758  1.611985   0.672313 0.5013847  0.935104
 
 # the condition effect for genotype II
 # this is, by definition, the main effect *plus* the interaction term
@@ -403,38 +409,38 @@ results(dds, list( c("condition_B_vs_A","genotypeII.conditionB") ))
 #> log2 fold change (MLE): condition_B_vs_A+genotypeII.conditionB effect 
 #> Wald test p-value: condition_B_vs_A+genotypeII.conditionB effect 
 #> DataFrame with 100 rows and 6 columns
-#>          baseMean log2FoldChange     lfcSE      stat    pvalue      padj
-#>         <numeric>      <numeric> <numeric> <numeric> <numeric> <numeric>
-#> gene1    15.67827      -1.000128  0.808829 -1.236514  0.216267  0.849326
-#> gene2    18.01236       1.168560  0.704291  1.659202  0.097075  0.849326
-#> gene3    51.34399      -0.652374  0.519604 -1.255522  0.209289  0.849326
-#> gene4     3.36442       4.601440  1.976594  2.327965  0.019914  0.497849
-#> gene5     7.38279      -1.094739  1.184915 -0.923897  0.355540  0.985940
-#> ...           ...            ...       ...       ...       ...       ...
-#> gene96  142.81327       0.165392  0.365443  0.452580  0.650851   0.98594
-#> gene97  124.29457       0.161624  0.485365  0.332995  0.739138   0.98594
-#> gene98    6.89232      -0.450210  1.157227 -0.389042  0.697245   0.98594
-#> gene99   15.63189      -0.535801  0.822846 -0.651156  0.514946   0.98594
-#> gene100  18.34095       0.155472  0.704165  0.220790  0.825256   0.98594
+#>          baseMean log2FoldChange     lfcSE       stat    pvalue      padj
+#>         <numeric>      <numeric> <numeric>  <numeric> <numeric> <numeric>
+#> gene1    60.66457      0.0628376  0.548996   0.114459  0.908874  0.956396
+#> gene2    46.42846     -0.0679072  0.660722  -0.102777  0.918140  0.956396
+#> gene3     2.83093      1.0175397  1.705627   0.596578  0.550789  0.956396
+#> gene4     1.70580     -1.4341128  2.205218  -0.650327  0.515481  0.956396
+#> gene5     1.03672     -1.7211987  2.414724  -0.712793  0.475974  0.956396
+#> ...           ...            ...       ...        ...       ...       ...
+#> gene96  59.306772      0.0331538  0.527316  0.0628728  0.949868  0.959012
+#> gene97  54.493652      0.0891298  0.549369  0.1622403  0.871117  0.956396
+#> gene98   0.728395      1.8981854  3.976918  0.4773006  0.633148  0.956396
+#> gene99  31.115426     -0.7306721  0.586017 -1.2468452  0.212454  0.956396
+#> gene100  3.494589      0.4184536  1.574771  0.2657234  0.790452  0.956396
 
 # the interaction term, answering: is the condition effect *different* across genotypes?
 results(dds, name="genotypeII.conditionB")
 #> log2 fold change (MLE): genotypeII.conditionB 
 #> Wald test p-value: genotypeII.conditionB 
 #> DataFrame with 100 rows and 6 columns
-#>          baseMean log2FoldChange     lfcSE      stat    pvalue      padj
-#>         <numeric>      <numeric> <numeric> <numeric> <numeric> <numeric>
-#> gene1    15.67827      -0.793217  1.141947 -0.694618  0.487295  0.943505
-#> gene2    18.01236       0.198438  0.986210  0.201212  0.840533  0.973066
-#> gene3    51.34399      -0.872004  0.734379 -1.187404  0.235068  0.943505
-#> gene4     3.36442       3.356491  2.639838  1.271476  0.203559  0.943505
-#> gene5     7.38279      -1.267643  1.703376 -0.744195  0.456759  0.943505
-#> ...           ...            ...       ...       ...       ...       ...
-#> gene96  142.81327     -0.0604521  0.516702 -0.116996  0.906863  0.973066
-#> gene97  124.29457      1.1263577  0.685586  1.642912  0.100401  0.888587
-#> gene98    6.89232     -0.5802161  1.614321 -0.359418  0.719282  0.973066
-#> gene99   15.63189      1.0032002  1.159284  0.865362  0.386840  0.943505
-#> gene100  18.34095      0.4980525  0.977419  0.509559  0.610361  0.973066
+#>          baseMean log2FoldChange     lfcSE       stat    pvalue      padj
+#>         <numeric>      <numeric> <numeric>  <numeric> <numeric> <numeric>
+#> gene1    60.66457       0.053222  0.774769  0.0686941  0.945233  0.987801
+#> gene2    46.42846       0.499201  0.931184  0.5360923  0.591895  0.987801
+#> gene3     2.83093      -0.763210  2.435818 -0.3133280  0.754031  0.987801
+#> gene4     1.70580       0.161621  3.335289  0.0484578  0.961351  0.987801
+#> gene5     1.03672      -2.370215  3.295544 -0.7192181  0.472007  0.984642
+#> ...           ...            ...       ...        ...       ...       ...
+#> gene96  59.306772      -0.329996  0.747458  -0.441491  0.658857  0.987801
+#> gene97  54.493652      -0.840995  0.777406  -1.081796  0.279343  0.849662
+#> gene98   0.728395      -1.742194  5.548299  -0.314005  0.753517  0.987801
+#> gene99  31.115426      -0.304709  0.817976  -0.372516  0.709509  0.987801
+#> gene100  3.494589      -0.665304  2.253523  -0.295228  0.767819  0.987801
  
 ## Example 3: two conditions, three genotypes
 
@@ -459,19 +465,19 @@ results(dds, contrast=c("condition","B","A"))
 #> log2 fold change (MLE): condition B vs A 
 #> Wald test p-value: condition B vs A 
 #> DataFrame with 100 rows and 6 columns
-#>            baseMean log2FoldChange     lfcSE      stat    pvalue      padj
-#>           <numeric>      <numeric> <numeric> <numeric> <numeric> <numeric>
-#> gene1       7.05315      -0.600876  1.103792 -0.544375 0.5861836  0.880894
-#> gene2      91.27850      -0.545025  0.491031 -1.109961 0.2670157  0.872762
-#> gene3      12.90580      -1.738390  0.713207 -2.437428 0.0147921  0.556783
-#> gene4       4.22158       1.208355  1.534747  0.787332 0.4310878  0.872762
-#> gene5       3.99093       1.224273  1.389889  0.880842 0.3784033  0.872762
-#> ...             ...            ...       ...       ...       ...       ...
-#> gene96     5.488508      -0.385089   1.35935 -0.283288 0.7769560  0.971882
-#> gene97     0.849433       3.706067   2.92123  1.268668 0.2045593  0.872762
-#> gene98  1581.569782      -0.235548   0.41578 -0.566521 0.5710394  0.880894
-#> gene99     1.341875      -1.904745   2.10636 -0.904283 0.3658456  0.872762
-#> gene100   11.659920      -1.444832   0.80075 -1.804349 0.0711766  0.844212
+#>          baseMean log2FoldChange     lfcSE       stat    pvalue      padj
+#>         <numeric>      <numeric> <numeric>  <numeric> <numeric> <numeric>
+#> gene1     33.7676      0.0900864  0.520765  0.1729885  0.862660  0.996572
+#> gene2      7.0751     -0.6560680  1.189119 -0.5517261  0.581136  0.996572
+#> gene3     42.3946      0.6366210  0.569515  1.1178296  0.263640  0.953397
+#> gene4     10.5910     -1.3734604  0.848271 -1.6191291  0.105419  0.953397
+#> gene5     33.9236      0.0424699  0.648314  0.0655082  0.947769  0.996572
+#> ...           ...            ...       ...        ...       ...       ...
+#> gene96    30.2104      0.1519730  0.566110  0.2684513  0.788352  0.996572
+#> gene97    12.2665     -0.6235840  1.035895 -0.6019760  0.547190  0.961010
+#> gene98    13.9592      0.1618105  0.863444  0.1874012  0.851346  0.996572
+#> gene99   194.1464      0.6032269  0.485468  1.2425685  0.214027  0.953397
+#> gene100   11.4140     -0.0556023  1.054621 -0.0527225  0.957953  0.996572
 
 # the condition effect for genotype III.
 # this is the main effect *plus* the interaction term
@@ -480,19 +486,19 @@ results(dds, contrast=list( c("condition_B_vs_A","genotypeIII.conditionB") ))
 #> log2 fold change (MLE): condition_B_vs_A+genotypeIII.conditionB effect 
 #> Wald test p-value: condition_B_vs_A+genotypeIII.conditionB effect 
 #> DataFrame with 100 rows and 6 columns
-#>            baseMean log2FoldChange     lfcSE        stat    pvalue      padj
-#>           <numeric>      <numeric> <numeric>   <numeric> <numeric> <numeric>
-#> gene1       7.05315     -0.8932961  1.072899   -0.832600  0.405070  0.968351
-#> gene2      91.27850     -0.0911589  0.488875   -0.186467  0.852079  0.968351
-#> gene3      12.90580      0.6524169  0.707561    0.922065  0.356495  0.968351
-#> gene4       4.22158      0.7495823  1.297328    0.577790  0.563406  0.968351
-#> gene5       3.99093     -2.6769634  1.698240   -1.576317  0.114953  0.968351
-#> ...             ...            ...       ...         ...       ...       ...
-#> gene96     5.488508     -1.6119906  1.386148 -1.16292822  0.244859  0.968351
-#> gene97     0.849433      0.0264122  3.104165  0.00850864  0.993211  0.993211
-#> gene98  1581.569782      0.1109594  0.415774  0.26687410  0.789566  0.968351
-#> gene99     1.341875      0.3923922  1.748924  0.22436213  0.822476  0.968351
-#> gene100   11.659920     -0.0824335  0.798094 -0.10328792  0.917734  0.988647
+#>          baseMean log2FoldChange     lfcSE      stat    pvalue      padj
+#>         <numeric>      <numeric> <numeric> <numeric> <numeric> <numeric>
+#> gene1     33.7676      -0.114463  0.523772 -0.218536  0.827011  0.935496
+#> gene2      7.0751       0.430013  1.133829  0.379257  0.704497  0.935496
+#> gene3     42.3946      -0.440165  0.574801 -0.765771  0.443813  0.839745
+#> gene4     10.5910       0.441037  0.859737  0.512991  0.607958  0.894056
+#> gene5     33.9236       0.128760  0.639475  0.201353  0.840423  0.935496
+#> ...           ...            ...       ...       ...       ...       ...
+#> gene96    30.2104      -0.397949  0.551130 -0.722060  0.470257  0.839745
+#> gene97    12.2665      -1.507446  1.051606 -1.433470  0.151724  0.746940
+#> gene98    13.9592      -0.616765  0.844495 -0.730335  0.465185  0.839745
+#> gene99   194.1464       0.132432  0.486274  0.272340  0.785361  0.935496
+#> gene100   11.4140       0.827568  1.042681  0.793692  0.427375  0.839745
  
 # the interaction term for condition effect in genotype III vs genotype I.
 # this tests if the condition effect is different in III compared to I
@@ -500,19 +506,19 @@ results(dds, name="genotypeIII.conditionB")
 #> log2 fold change (MLE): genotypeIII.conditionB 
 #> Wald test p-value: genotypeIII.conditionB 
 #> DataFrame with 100 rows and 6 columns
-#>            baseMean log2FoldChange     lfcSE      stat    pvalue      padj
-#>           <numeric>      <numeric> <numeric> <numeric> <numeric> <numeric>
-#> gene1       7.05315      -0.292420   1.53931 -0.189969 0.8493336  0.961581
-#> gene2      91.27850       0.453866   0.69290  0.655024 0.5124522  0.895245
-#> gene3      12.90580       2.390807   1.00464  2.379761 0.0173239  0.453029
-#> gene4       4.22158      -0.458772   2.00960 -0.228291 0.8194203  0.954384
-#> gene5       3.99093      -3.901236   2.19449 -1.777742 0.0754462  0.777934
-#> ...             ...            ...       ...       ...       ...       ...
-#> gene96     5.488508      -1.226902  1.941451 -0.631951  0.527419  0.895245
-#> gene97     0.849433      -3.679655  4.262509 -0.863260  0.387994  0.873716
-#> gene98  1581.569782       0.346508  0.587998  0.589301  0.555659  0.895245
-#> gene99     1.341875       2.297137  2.737777  0.839052  0.401440  0.873716
-#> gene100   11.659920       1.362398  1.130554  1.205071  0.228176  0.778945
+#>          baseMean log2FoldChange     lfcSE       stat    pvalue      padj
+#>         <numeric>      <numeric> <numeric>  <numeric> <numeric> <numeric>
+#> gene1     33.7676     -0.2045495  0.738602 -0.2769413  0.781825  0.963001
+#> gene2      7.0751      1.0860805  1.643035  0.6610211  0.508599  0.910280
+#> gene3     42.3946     -1.0767863  0.809162 -1.3307429  0.183274  0.774706
+#> gene4     10.5910      1.8144976  1.207770  1.5023531  0.133006  0.774706
+#> gene5     33.9236      0.0862904  0.910626  0.0947595  0.924506  0.971023
+#> ...           ...            ...       ...        ...       ...       ...
+#> gene96    30.2104      -0.549922  0.790079  -0.696034  0.486407   0.91028
+#> gene97    12.2665      -0.883862  1.476126  -0.598771  0.549326   0.91028
+#> gene98    13.9592      -0.778575  1.207769  -0.644639  0.519161   0.91028
+#> gene99   194.1464      -0.470795  0.687126  -0.685166  0.493239   0.91028
+#> gene100   11.4140       0.883171  1.483039   0.595514  0.551500   0.91028
 
 # the interaction term for condition effect in genotype III vs genotype II.
 # this tests if the condition effect is different in III compared to II
@@ -520,19 +526,19 @@ results(dds, contrast=list("genotypeIII.conditionB", "genotypeII.conditionB"))
 #> log2 fold change (MLE): genotypeIII.conditionB vs genotypeII.conditionB 
 #> Wald test p-value: genotypeIII.conditionB vs genotypeII.conditionB 
 #> DataFrame with 100 rows and 6 columns
-#>            baseMean log2FoldChange     lfcSE       stat    pvalue      padj
-#>           <numeric>      <numeric> <numeric>  <numeric> <numeric> <numeric>
-#> gene1       7.05315      1.7913044  1.565377  1.1443278  0.252488  0.868200
-#> gene2      91.27850      0.3501515  0.692582  0.5055745  0.613155  0.868200
-#> gene3      12.90580      1.1362578  0.991553  1.1459371  0.251821  0.868200
-#> gene4       4.22158      0.0413141  1.811401  0.0228078  0.981804  0.998985
-#> gene5       3.99093     -2.1818166  2.239609 -0.9741954  0.329960  0.868200
-#> ...             ...            ...       ...        ...       ...       ...
-#> gene96     5.488508      -1.561315  1.883181  -0.829084  0.407057  0.868200
-#> gene97     0.849433      -3.462113  4.264993  -0.811751  0.416935  0.868200
-#> gene98  1581.569782       0.363416  0.587885   0.618175  0.536460  0.868200
-#> gene99     1.341875       2.436446  2.736458   0.890365  0.373270  0.868200
-#> gene100   11.659920      -0.520708  1.124178  -0.463191  0.643228  0.872323
+#>          baseMean log2FoldChange     lfcSE       stat    pvalue      padj
+#>         <numeric>      <numeric> <numeric>  <numeric> <numeric> <numeric>
+#> gene1     33.7676      -0.910574  0.740545  -1.229600  0.218847  0.859576
+#> gene2      7.0751       1.223210  1.602041   0.763532  0.445146  0.863492
+#> gene3     42.3946       0.422152  0.823338   0.512733  0.608138  0.894321
+#> gene4     10.5910       0.783671  1.238017   0.633006  0.526730  0.863492
+#> gene5     33.9236       0.727595  0.903366   0.805427  0.420574  0.863492
+#> ...           ...            ...       ...        ...       ...       ...
+#> gene96    30.2104     -0.7290284  0.793569 -0.9186705  0.358268  0.863492
+#> gene97    12.2665     -1.3163327  1.465457 -0.8982404  0.369057  0.863492
+#> gene98    13.9592     -1.7248584  1.215929 -1.4185520  0.156030  0.859576
+#> gene99   194.1464     -0.0382106  0.686020 -0.0556989  0.955582  1.000000
+#> gene100   11.4140      1.1766714  1.508428  0.7800645  0.435353  0.863492
 
 # Note that a likelihood ratio could be used to test if there are any
 # differences in the condition effect between the three genotypes.
@@ -561,17 +567,17 @@ results(dds, contrast=c("group", "IIIB", "IIIA"))
 #> log2 fold change (MLE): group IIIB vs IIIA 
 #> Wald test p-value: group IIIB vs IIIA 
 #> DataFrame with 100 rows and 6 columns
-#>            baseMean log2FoldChange     lfcSE        stat    pvalue      padj
-#>           <numeric>      <numeric> <numeric>   <numeric> <numeric> <numeric>
-#> gene1       7.05315     -0.8932962  1.072900   -0.832600  0.405071  0.968351
-#> gene2      91.27850     -0.0911588  0.488875   -0.186466  0.852079  0.968351
-#> gene3      12.90580      0.6524183  0.707561    0.922067  0.356494  0.968351
-#> gene4       4.22158      0.7495795  1.297329    0.577787  0.563408  0.968351
-#> gene5       3.99093     -2.6769696  1.698243   -1.576317  0.114953  0.968351
-#> ...             ...            ...       ...         ...       ...       ...
-#> gene96     5.488508     -1.6119917  1.386150 -1.16292750  0.244859  0.968351
-#> gene97     0.849433      0.0263728  3.104188  0.00849586  0.993221  0.993221
-#> gene98  1581.569782      0.1109594  0.415774  0.26687425  0.789566  0.968351
-#> gene99     1.341875      0.3923977  1.748928  0.22436471  0.822474  0.968351
-#> gene100   11.659920     -0.0824323  0.798095 -0.10328637  0.917736  0.988647
+#>          baseMean log2FoldChange     lfcSE      stat    pvalue      padj
+#>         <numeric>      <numeric> <numeric> <numeric> <numeric> <numeric>
+#> gene1     33.7676      -0.114463  0.523772 -0.218536  0.827011  0.935496
+#> gene2      7.0751       0.430014  1.133830  0.379258  0.704497  0.935496
+#> gene3     42.3946      -0.440166  0.574801 -0.765771  0.443813  0.839745
+#> gene4     10.5910       0.441039  0.859738  0.512992  0.607957  0.894054
+#> gene5     33.9236       0.128760  0.639476  0.201353  0.840423  0.935496
+#> ...           ...            ...       ...       ...       ...       ...
+#> gene96    30.2104      -0.397949  0.551130 -0.722061  0.470257  0.839745
+#> gene97    12.2665      -1.507446  1.051607 -1.433469  0.151724  0.746940
+#> gene98    13.9592      -0.616765  0.844496 -0.730336  0.465185  0.839745
+#> gene99   194.1464       0.132432  0.486275  0.272339  0.785361  0.935496
+#> gene100   11.4140       0.827569  1.042682  0.793692  0.427375  0.839745
 ```

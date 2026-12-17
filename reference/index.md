@@ -100,6 +100,10 @@ Get and set slots of DESeq2 objects.
 
 - [`plotCounts()`](https://thelovelab.github.io/DESeq2/reference/plotCounts.md)
   : Plot of normalized counts for a single gene
+- [`plotOutlierGene()`](https://thelovelab.github.io/DESeq2/reference/plotOutlierGene.md)
+  : Plot counts for a gene with a robust estimate of the expected value
+- [`plotOutlierECDF()`](https://thelovelab.github.io/DESeq2/reference/plotOutlierECDF.md)
+  : Plot the ECDF of outlier measures for each sample
 - [`plotDispEsts(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/plotDispEsts.md)
   : Plot dispersion estimates
 - [`plotMA(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/plotMA.md)
@@ -156,11 +160,14 @@ documented on the same help page as
 is used by
 [`nbinomWaldTest()`](https://thelovelab.github.io/DESeq2/reference/nbinomWaldTest.md)
 when a prior on the log2 fold changes is requested (`betaPrior=TRUE`).
-[`replaceOutliers()`](https://thelovelab.github.io/DESeq2/reference/replaceOutliers.md)
-is a separate step, applied by
-[`DESeq()`](https://thelovelab.github.io/DESeq2/reference/DESeq.md) when
-there are enough replicates, to replace counts with extreme Cook’s
-distance before refitting.
+[`detectOutliers()`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
+summarizes count outliers identified by Cook’s distance, and is used by
+[`DESeq()`](https://thelovelab.github.io/DESeq2/reference/DESeq.md) to
+warn when many rows have outliers.
+[`addRobustResiduals()`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md)
+adds robust Pearson residuals on the log scale, which
+[`detectOutliers()`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
+then summarizes per sample for counts that are too large or too small.
 
 - [`estimateSizeFactors(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/estimateSizeFactors.md)
   :
@@ -183,9 +190,18 @@ distance before refitting.
   [`estimateMLEForBetaPriorVar()`](https://thelovelab.github.io/DESeq2/reference/estimateBetaPriorVar.md)
   : Steps for estimating the beta prior variance
 
-- [`replaceOutliers()`](https://thelovelab.github.io/DESeq2/reference/replaceOutliers.md)
-  [`replaceOutliersWithTrimmedMean()`](https://thelovelab.github.io/DESeq2/reference/replaceOutliers.md)
-  : Replace outliers with trimmed mean
+- [`detectOutliers()`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
+  [`print(`*`<DESeqOutliers>`*`)`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
+  : Detect count outliers
+
+- [`topOutlierSamples()`](https://thelovelab.github.io/DESeq2/reference/topOutlierSamples.md)
+  : Samples with the most outliers
+
+- [`addRobustResiduals()`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md)
+  : Robust Pearson residuals for detecting count outliers
+
+- [`pcaRobustResiduals()`](https://thelovelab.github.io/DESeq2/reference/pcaRobustResiduals.md)
+  : PCA of robust Pearson residuals
 
 ## Deconvolution
 

@@ -21,6 +21,7 @@ column for each sample."></head><body>
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/DESeq2.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/index.html">Articles</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -68,9 +69,11 @@ the size factors or normalization factors before returning
 
 
 <dt id="arg-replaced">replaced<a class="anchor" aria-label="anchor" href="#arg-replaced"></a></dt>
-<dd><p>after a <code>DESeq</code> call, this argument will return the counts
-with outliers replaced instead of the original counts, and optionally <code>normalized</code>.
-The replaced counts are stored by <code>DESeq</code> in <code>assays(object)[['replaceCounts']]</code>.</p></dd>
+<dd><p>retained for backward compatibility. Outlier replacement
+is no longer performed by <code>DESeq</code>, so there are no replaced counts and
+the original counts are returned (with a warning) when <code>TRUE</code>,
+unless an assay named <code>replaceCounts</code> exists, e.g. in an object
+created by an older version of DESeq2.</p></dd>
 
 
 <dt id="arg-value">value<a class="anchor" aria-label="anchor" href="#arg-value"></a></dt>
@@ -92,22 +95,22 @@ The replaced counts are stored by <code>DESeq</code> in <code>assays(object)[['r
 <span class="r-in"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu"><a href="makeExampleDESeqDataSet.html">makeExampleDESeqDataSet</a></span><span class="op">(</span>m<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">counts</span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       sample1 sample2 sample3 sample4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene1       0       1       1       0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene2     309     270     322     231</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene3      23      22       7      33</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene4       8      21       5      12</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene5       6      11       1       4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene6       3       0       0       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene1       2       8       0       7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene2       4       1       0       2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene3       5       7       1      11</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene4      46       6      46      20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene5     354     643     432     476</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene6       2       8       2       6</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu">estimateSizeFactors</span><span class="op">(</span><span class="va">dds</span><span class="op">)</span> <span class="co"># run this or DESeq() first</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">counts</span><span class="op">(</span><span class="va">dds</span>, normalized<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          sample1     sample2     sample3    sample4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene1   0.000000   0.9856343   0.9423731   0.000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene2 305.812017 266.1212532 303.4441427 226.029352</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene3  22.762707  21.6839540   6.5966118  32.289907</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene4   7.917463  20.6983197   4.7118656  11.741785</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene5   5.938097  10.8419770   0.9423731   3.913928</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> gene6   2.969049   0.0000000   0.0000000   0.000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene1   1.934336   7.5815577   0.0000000   6.902728</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene2   3.868673   0.9476947   0.0000000   1.972208</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene3   4.835841   6.6338630   0.9622845  10.847145</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene4  44.489738   5.6861683  44.2650869  19.722081</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene5 342.377546 609.3677031 415.7069029 469.385535</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gene6   1.934336   7.5815577   1.9245690   5.916624</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

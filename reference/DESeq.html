@@ -37,6 +37,7 @@ support site: http://support.bioconductor.org."></head><body>
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/DESeq2.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/index.html">Articles</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -78,7 +79,7 @@ support site: <a href="http://support.bioconductor.org" class="external-link">ht
 <span>  full <span class="op">=</span> <span class="fu">design</span><span class="op">(</span><span class="va">object</span><span class="op">)</span>,</span>
 <span>  <span class="va">reduced</span>,</span>
 <span>  quiet <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  minReplicatesForReplace <span class="op">=</span> <span class="fl">7</span>,</span>
+<span>  minReplicatesForReplace <span class="op">=</span> <span class="cn">Inf</span>,</span>
 <span>  <span class="va">modelMatrixType</span>,</span>
 <span>  useT <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  warnOutliers <span class="op">=</span> <span class="fl">20</span>,</span>
@@ -145,12 +146,10 @@ alternatively, it can be a model matrix constructed by the user</p></dd>
 
 
 <dt id="arg-minreplicatesforreplace">minReplicatesForReplace<a class="anchor" aria-label="anchor" href="#arg-minreplicatesforreplace"></a></dt>
-<dd><p>the minimum number of replicates required
-in order to use <code><a href="replaceOutliers.html">replaceOutliers</a></code> on a
-sample. If there are samples with so many replicates, the model will
-be refit after these replacing outliers, flagged by Cook's distance.
-Set to <code>Inf</code> in order to never replace outliers.
-It set to <code>Inf</code> for <code>fitType="glmGamPoi"</code>.</p></dd>
+<dd><p>outlier replacement is no longer
+performed by <code>DESeq</code>. This argument is retained for backward
+compatibility and must be <code>Inf</code> (the default); any finite value
+gives an error.</p></dd>
 
 
 <dt id="arg-modelmatrixtype">modelMatrixType<a class="anchor" aria-label="anchor" href="#arg-modelmatrixtype"></a></dt>
@@ -171,11 +170,15 @@ where Wald statistics are assumed to follow a standard Normal</p></dd>
 
 <dt id="arg-warnoutliers">warnOutliers<a class="anchor" aria-label="anchor" href="#arg-warnoutliers"></a></dt>
 <dd><p>numeric, if more than this number of rows have
-an outlier count (large Cook's distance), whether or not the outliers
-were replaced, <code>DESeq</code> will give a warning suggesting
+an outlier count (large Cook's distance, see <code><a href="detectOutliers.html">detectOutliers</a></code>),
+<code>DESeq</code> will give a warning suggesting
 to look for problematic samples or to use a model more robust
 to outliers. Set to <code>Inf</code> to never give this warning
-(default is 20)</p></dd>
+(default is 20). If no sample is in a group with 3 or more replicates
+(e.g. with numeric covariates in the design), p-values are not set to <code>NA</code>
+for outliers, and <code>DESeq</code> instead gives a message
+(unless <code>quiet=TRUE</code>) if more than this number of rows have a large
+Cook's distance in any sample, pointing to <code><a href="addRobustResiduals.html">addRobustResiduals</a></code></p></dd>
 
 
 <dt id="arg-minmu">minmu<a class="anchor" aria-label="anchor" href="#arg-minmu"></a></dt>
@@ -242,20 +245,14 @@ or <code><a href="nbinomLRT.html">nbinomLRT</a></code> if using <code>test="LRT"
 of counts around the expected value for each group, which is critical for
 differential expression analysis. Analysis without replicates was deprecated
 in v1.20 and is no longer supported since v1.22.</p>
-<p>The argument <code>minReplicatesForReplace</code> is used to decide which samples
-are eligible for automatic replacement in the case of extreme Cook's distance.
-By default, <code>DESeq</code> will replace outliers if the Cook's distance is
-large for a sample which has 7 or more replicates (including itself).
-Outlier replacement is turned off entirely for <code>fitType="glmGamPoi"</code>.
-This replacement is performed by the <code><a href="replaceOutliers.html">replaceOutliers</a></code>
-function. This default behavior helps to prevent filtering genes
-based on Cook's distance when there are many degrees of freedom.
+<p>Genes with extreme Cook's distance for a sample (in a group with 3 or more
+replicates) are flagged by <code><a href="results.html">results</a></code>, which sets their p-values
+to <code>NA</code>. <code>DESeq</code> calls <code><a href="detectOutliers.html">detectOutliers</a></code> and gives a
+warning if many rows have such outliers.
+Outlier replacement is no longer performed by <code>DESeq</code>, see the
+<code>minReplicatesForReplace</code> argument.
 See <code><a href="results.html">results</a></code> for more information about filtering using
-Cook's distance, and the 'Dealing with outliers' section of the vignette.
-Unlike the behavior of <code><a href="replaceOutliers.html">replaceOutliers</a></code>, here original counts are
-kept in the matrix returned by <code>counts</code>, original Cook's
-distances are kept in <code>assays(dds)[["cooks"]]</code>, and the replacement
-counts used for fitting are kept in <code>assays(dds)[["replaceCounts"]]</code>.</p>
+Cook's distance, and the 'Approach to count outliers' section of the vignette.</p>
 <p>Note that if a log2 fold change prior is used (betaPrior=TRUE)
 then expanded model matrices will be used in fitting. These are
 described in <code><a href="nbinomWaldTest.html">nbinomWaldTest</a></code> and in the vignette. The

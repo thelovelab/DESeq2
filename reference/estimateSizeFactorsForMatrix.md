@@ -66,14 +66,14 @@ Simon Anders
 
 dds <- makeExampleDESeqDataSet()
 estimateSizeFactorsForMatrix(counts(dds))
-#>   sample1   sample2   sample3   sample4   sample5   sample6   sample7   sample8 
-#> 1.0661696 1.0620014 1.0191166 1.0218910 1.0483554 1.0537344 0.9868394 1.0712739 
-#>   sample9  sample10  sample11  sample12 
-#> 0.9971917 1.0209944 1.0412567 1.0820559 
+#>  sample1  sample2  sample3  sample4  sample5  sample6  sample7  sample8 
+#> 1.040663 1.065417 1.045971 1.069239 1.081952 1.063184 1.026516 1.069719 
+#>  sample9 sample10 sample11 sample12 
+#> 1.026289 1.066488 1.047190 1.064224 
 geoMeans <- exp(rowMeans(log(counts(dds))))
 estimateSizeFactorsForMatrix(counts(dds),geoMeans=geoMeans)
 #>   sample1   sample2   sample3   sample4   sample5   sample6   sample7   sample8 
-#> 1.0263094 1.0222970 0.9810155 0.9836861 1.0091611 1.0143390 0.9499450 1.0312228 
+#> 0.9860073 1.0094615 0.9910361 1.0130827 1.0251280 1.0073452 0.9726031 1.0135373 
 #>   sample9  sample10  sample11  sample12 
-#> 0.9599103 0.9828231 1.0023279 1.0416018 
+#> 0.9723882 1.0104760 0.9921909 1.0083309 
 ```
