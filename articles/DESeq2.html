@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,7 +83,7 @@ Love, Simon Anders, and Wolfgang Huber</h4>
       RNA-seq workflow</a> on the Bioconductor website covers similar
       material to this vignette but at a slower pace, including the
       generation of count matrices from FASTQ files. DESeq2 package
-      version: 1.55.7</p>
+      version: 1.55.8</p>
     </div>
     
 <div class="section level2">
@@ -1030,7 +1030,7 @@ set to <code>NA</code>.</li>
 <li>If a row contains a sample with an extreme count outlier then the
 <em>p</em> value and adjusted <em>p</em> value will be set to
 <code>NA</code>. These outlier counts are detected by Cook’s distance.
-Customization of this outlier filtering is described <a href="#outlier">below</a>
+Many such rows indicate a problem with the model, see <a href="#outlier">below</a>
 </li>
 <li>If a row is filtered by automatic independent filtering, for having
 a low mean normalized count, then only the adjusted <em>p</em> value
@@ -1116,8 +1116,8 @@ followed by the <em>write.csv</em> function.</p>
 <span><span class="co">##                     padj</span></span>
 <span><span class="co">##                &lt;numeric&gt;</span></span>
 <span><span class="co">## FBgn0039155 9.25981e-165</span></span>
-<span><span class="co">## FBgn0025111 2.09053e-113</span></span>
-<span><span class="co">## FBgn0029167 7.27920e-113</span></span>
+<span><span class="co">## FBgn0025111 2.09052e-113</span></span>
+<span><span class="co">## FBgn0029167 7.27919e-113</span></span>
 <span><span class="co">## FBgn0003360 3.85649e-108</span></span>
 <span><span class="co">## FBgn0035085  1.00775e-75</span></span>
 <span><span class="co">## ...                  ...</span></span>
@@ -2091,82 +2091,66 @@ GitHub repository.</li>
 <div class="section level3">
 <h3 id="approach-to-count-outliers">Approach to count outliers<a class="anchor" aria-label="anchor" href="#approach-to-count-outliers"></a>
 </h3>
-<p>RNA-seq data sometimes contain isolated instances of very large
-counts that are apparently unrelated to the experimental or study
-design, and which may be considered outliers. There are many reasons why
-outliers can arise, including rare technical or experimental artifacts,
-read mapping problems in the case of genetically differing samples, and
-genuine, but rare biological events. In many cases, users appear
-primarily interested in genes that show a consistent behavior, and this
-is the reason why by default, genes that are affected by such outliers
-are set aside by DESeq2.</p>
-<p>The <em>DESeq</em> function calculates, for every gene and for every
-sample, a diagnostic test for outliers called <em>Cook’s distance</em>.
-Cook’s distance is a measure of how much a single sample is influencing
-the fitted coefficients for a gene, and a large value of Cook’s distance
-is intended to indicate an outlier count. The Cook’s distances are
-stored as a matrix available in <code>assays(dds)[["cooks"]]</code>.</p>
-<p>The <em>results</em> function automatically flags genes which contain
-a Cook’s distance above a cutoff for samples which belong to a group of
-3 or more replicates (samples with an identical row in the design
-matrix). The <em>p</em> values and adjusted <em>p</em> values for these
-genes are set to <code>NA</code>. At least 3 replicates are required for
-flagging, as it is difficult to judge which sample might be an outlier
-with only 2 replicates. This filtering can be turned off with
-<code>results(dds, cooksCutoff=FALSE)</code>.</p>
-<p>The default Cook’s distance cutoff depends on the sample size and
-number of parameters to be estimated. The default is to use the 99%
-quantile of the F(p,m-p) distribution (with <em>p</em> the number of
-parameters including the intercept and <em>m</em> number of samples).
-The default for gene flagging can be modified using the
-<code>cooksCutoff</code> argument to the <em>results</em> function. The
-function <em>detectOutliers</em> returns a summary of the outliers in a
-dataset after running <em>DESeq</em>: the number of rows with an
-outlier, and for each sample the number of rows in which it has a large
-Cook’s distance (printing the result shows a summary with the samples
-with the most outliers).</p>
-<p>With continuous variables in the design, e.g. factors of unwanted
-variation, no sample belongs to a group of 3 or more replicates, so
-<em>results</em> does not set <em>p</em> values to <code>NA</code> for
-outliers. The Cook’s distances are still calculated and can be examined
-in <code>assays(dds)[["cooks"]]</code>, and <em>DESeq</em> will give a
-message if many rows have a large Cook’s distance. The function
-<em>addRobustResiduals</em> computes robust residuals for designs with
-continuous variables, which <em>detectOutliers</em> then summarizes per
-sample; see the vignette <em>Diagnostics for unmeasured confounding and
-count outliers</em>, <code><a href="../articles/technical-artifacts.html">vignette("technical-artifacts")</a></code>.</p>
-<p><strong>Note on many outliers:</strong> if more than 20 rows have an
-outlier count, i.e. a Cook’s distance above the cutoff described above,
-<em>DESeq</em> will give a warning (based on <em>detectOutliers</em>)
-that the software is identifying the data as having many outliers. This
-threshold can be changed with the <code>warnOutliers</code> argument of
-<em>DESeq</em> (use <code>warnOutliers=Inf</code> to turn off the
-warning, and the message for designs with continuous variables). If
-there are very many outliers (e.g. many hundreds or thousands) reported
-by <code>summary(res)</code>, one might consider further exploration to
-see if a single sample or a few samples have low quality. Removing a
-sample should be based on quality control evidence that is independent
-of the outlier counts, as described in the vignette on technical
-artifacts. The automatic outlier filtering is most useful in situations
-which the number of outliers is limited. When there are thousands of
-reported outliers, it might make more sense to turn off the outlier
-filtering (<em>results</em> with <code>cooksCutoff=FALSE</code>) and
-perform manual inspection: First it would be advantageous to make a PCA
-plot as described above to spot individual sample outliers; Second, one
-can make a boxplot of the Cook’s distances to see if one sample is
-consistently higher than others (here this is not the case):</p>
+<p>Count outliers indicate a problem with the model as specified. If
+DESeq warns about many outliers, do not proceed to interpret the
+results; use the diagnostics described below first, and consult the
+vignette and skill file listed at the end of this section. Isolated
+large counts can come from rare technical artifacts, read mapping
+problems in genetically differing samples, or genuine but rare
+biological events. But widespread outliers more often mean that the
+design is missing something: unmeasured batch effects, a failed or
+contaminated sample, or a count distribution that the negative binomial
+does not describe. Setting aside the affected genes (below) addresses
+the symptom for a few genes, not the cause.</p>
+<p>Note on versions: DESeq2 1.54 and earlier replaced outlier counts
+with imputed values for samples in groups of 7 or more replicates, and
+shipped with a warning about the presence of outliers. As of version
+1.55.6, the outlier replacement routines have been dropped, and
+<em>DESeq</em> only flags and warns about outliers.</p>
+<p>The <em>DESeq</em> function calculates, for every gene and sample,
+<em>Cook’s distance</em>, a measure of how much a single sample
+influences the fitted coefficients <span class="citation">(Cook
+1977)</span>. The matrix is stored in
+<code>assays(dds)[["cooks"]]</code>. The <em>results</em> function sets
+the <em>p</em> values and adjusted <em>p</em> values to <code>NA</code>
+for genes with a Cook’s distance above a cutoff in a sample belonging to
+a group of 3 or more replicates (samples with an identical row in the
+design matrix). The cutoff is the 99% quantile of the F(p,m-p)
+distribution, with <em>p</em> the number of parameters and <em>m</em>
+the number of samples, and can be changed with the
+<code>cooksCutoff</code> argument of <em>results</em>
+(<code>cooksCutoff=FALSE</code> turns off the filtering). With
+continuous variables in the design, no sample belongs to such a group,
+so <em>p</em> values are not set to <code>NA</code>, and <em>DESeq</em>
+instead gives a message if many rows have a large Cook’s distance.</p>
+<p>If more than 20 rows have an outlier count, <em>DESeq</em> gives a
+warning, based on <em>detectOutliers</em>. The threshold can be changed
+with the <code>warnOutliers</code> argument
+(<code>warnOutliers=Inf</code> turns off the warning and the message).
+<em>detectOutliers</em> returns the number of rows with an outlier and,
+for each sample, the number of rows in which it has a large Cook’s
+distance. A quick look at whether a single sample is consistently higher
+than the others (here this is not the case):</p>
 <div class="sourceCode" id="cb112"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">8</span>,<span class="fl">5</span>,<span class="fl">2</span>,<span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/boxplot.html" class="external-link">boxplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">assays</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[[</span><span class="st">"cooks"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, range<span class="op">=</span><span class="fl">0</span>, las<span class="op">=</span><span class="fl">2</span><span class="op">)</span></span></code></pre></div>
 <p><img src="DESeq2_files/figure-html/boxplotCooks-1.png" class="r-plt" alt="" width="700"></p>
-<p>The vignette <em>Diagnostics for unmeasured confounding and count
-outliers</em> uses simulated data with outliers to demonstrate
-<em>detectOutliers</em> and additional functions for exploring outliers:
-<em>plotOutlierECDF</em> for ECDFs of Cook’s distance and of robust
-residuals, <em>plotOutlierGene</em> for individual genes with a robust
-estimate of the expected count, and <em>pcaRobustResiduals</em> for PCA
-of robust residuals. It also describes what to do when outliers are
-widespread.</p>
+<p>What to do: first run the diagnostics in the vignette <em>Diagnostics
+for unmeasured confounding and count outliers</em>,
+<code><a href="../articles/technical-artifacts.html">vignette("technical-artifacts")</a></code>: <em>detectOutliers</em>,
+<em>plotOutlierECDF</em>, <em>plotOutlierGene</em>, and
+<em>pcaRobustResiduals</em> (which also work with continuous covariates,
+via <em>addRobustResiduals</em>), along with checks for unmeasured
+confounding with <em>RUVSeq</em>. That vignette also describes the
+options when outliers are widespread: adding a measured or estimated
+covariate to the design, using a different model (e.g. <em>limma</em>
+with <em>voom</em>), down-weighting observations or samples, or removing
+samples on the basis of quality control evidence which is independent of
+the outlier counts. The same guidance is available as a skill file for
+AI coding assistants, installed at
+<code>system.file("skills", "technical-artifacts", "SKILL.md", package="DESeq2")</code>.
+Do not remove samples or turn off the filtering only because they
+produce outliers.</p>
 </div>
 <div class="section level3">
 <h3 id="dispersion-plot-and-fitting-alternatives">Dispersion plot and fitting alternatives<a class="anchor" aria-label="anchor" href="#dispersion-plot-and-fitting-alternatives"></a>
@@ -2484,7 +2468,7 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## [1] "DESeq2"</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $version</span></span>
-<span><span class="co">## [1] '1.55.7'</span></span>
+<span><span class="co">## [1] '1.55.8'</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $betaPriorVar</span></span>
 <span><span class="co">##        Intercept conditiontreated </span></span>
@@ -2502,9 +2486,9 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## </span></span>
 <span><span class="co">## $fitted_g</span></span>
 <span><span class="co">## $pi</span></span>
-<span><span class="co">##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392368</span></span>
-<span><span class="co">##  [7] 0.000000000 0.452702458 0.057818377 0.000000000 0.176425358 0.000000000</span></span>
-<span><span class="co">## [13] 0.120967167 0.027145784 0.005428256 0.018807845 0.012312387 0.000000000</span></span>
+<span><span class="co">##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392438</span></span>
+<span><span class="co">##  [7] 0.000000000 0.452702234 0.057818570 0.000000000 0.176425296 0.000000000</span></span>
+<span><span class="co">## [13] 0.120967243 0.027145673 0.005428354 0.018807789 0.012312402 0.000000000</span></span>
 <span><span class="co">## [19] 0.000000000 0.000000000 0.000000000 0.000000000</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $mean</span></span>
@@ -2527,8 +2511,8 @@ is stored as an attribute of the dispersion function:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/dispersionFunction.html">dispersionFunction</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## function (q) </span></span>
 <span><span class="co">## coefs[1] + coefs[2]/q</span></span>
-<span><span class="co">## &lt;bytecode: 0x565565cf1978&gt;</span></span>
-<span><span class="co">## &lt;environment: 0x565565cf1320&gt;</span></span>
+<span><span class="co">## &lt;bytecode: 0x5b58e934dab8&gt;</span></span>
+<span><span class="co">## &lt;environment: 0x5b58e934d460&gt;</span></span>
 <span><span class="co">## attr(,"coefficients")</span></span>
 <span><span class="co">## asymptDisp  extraPois </span></span>
 <span><span class="co">## 0.01377513 2.88413303 </span></span>
@@ -2546,7 +2530,7 @@ is stored as an attribute of the dispersion function:</p>
 was run, is stored here:</p>
 <div class="sourceCode" id="cb153"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Annotated-class.html" class="external-link">metadata</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[[</span><span class="st">"version"</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] '1.55.7'</span></span></code></pre>
+<pre><code><span><span class="co">## [1] '1.55.8'</span></span></code></pre>
 </div>
 <div class="section level3">
 <h3 id="sample-gene-dependent-normalization-factors">Sample-/gene-dependent normalization factors<a class="anchor" aria-label="anchor" href="#sample-gene-dependent-normalization-factors"></a>
@@ -3513,7 +3497,7 @@ your standard package manager, e.g. <code>sudo apt-get install</code> or
 <span><span class="co">##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            </span></span>
 <span><span class="co">##  [3] vsn_3.80.0                  ggplot2_4.0.5              </span></span>
 <span><span class="co">##  [5] airway_1.32.0               tximeta_1.30.1             </span></span>
-<span><span class="co">##  [7] DESeq2_1.55.7               SummarizedExperiment_1.42.0</span></span>
+<span><span class="co">##  [7] DESeq2_1.55.8               SummarizedExperiment_1.42.0</span></span>
 <span><span class="co">##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      </span></span>
 <span><span class="co">## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       </span></span>
 <span><span class="co">## [13] Seqinfo_1.2.0               IRanges_2.46.0             </span></span>

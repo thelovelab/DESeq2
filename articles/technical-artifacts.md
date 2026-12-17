@@ -16,7 +16,7 @@ distance, and the function *detectOutliers* summarizes them. We
 visualize the output with ECDF plots of Cook’s distance and of the
 robust residuals, plots of individual genes using a robust estimate of
 the expected count, and PCA of robust residuals. DESeq2 package version:
-1.55.7
+1.55.8
 
 ## Introduction
 
@@ -26,6 +26,10 @@ know the truth: unmeasured confounding by a continuous batch variable,
 which is shared by many genes, and count outliers, which are individual
 counts that are far from what is expected given the other samples in the
 same group.
+
+Outliers indicate a problem with the model as specified. If *DESeq*
+warns about many outliers, do not proceed to interpret the results: use
+the diagnostics below to find the cause.
 
 A condensed version of these diagnostics and suggestions is available as
 a skill file for AI coding assistants such as Claude Code. It is
@@ -1113,13 +1117,13 @@ plotOutlierGene(ddsB, genesB["de_one"], facetBy="batch")
 ### What to do about outliers
 
 If outliers are limited to a few genes, the default behavior of
-*results* is sufficient. The *p* values for those genes are set to `NA`,
-which can be turned off with `results(dds, cooksCutoff=FALSE)`. This
-only applies to samples in a group of 3 or more replicates. When the
-design has continuous covariates, such as a batch variable, no sample is
-in such a group, so *p* values are not set to `NA`. In that case *DESeq*
-gives a message if many rows have a large Cook’s distance, and the
-robust residuals above can be used to look at the outliers, as
+*results* is usually sufficient. The *p* values for those genes are set
+to `NA`, which can be turned off with `results(dds, cooksCutoff=FALSE)`.
+This only applies to samples in a group of 3 or more replicates. When
+the design has continuous covariates, such as a batch variable, no
+sample is in such a group, so *p* values are not set to `NA`. In that
+case *DESeq* gives a message if many rows have a large Cook’s distance,
+and the robust residuals above can be used to look at the outliers, as
 *addRobustResiduals* allows continuous covariates. The threshold for
 giving the warning or message in *DESeq* can be changed with the
 `warnOutliers` argument.
@@ -1473,7 +1477,7 @@ sessionInfo()
     ##  [5] ShortRead_1.70.0            GenomicAlignments_1.48.0   
     ##  [7] Rsamtools_2.28.0            Biostrings_2.80.2          
     ##  [9] XVector_0.52.0              BiocParallel_1.48.0.1      
-    ## [11] ggplot2_4.0.5               DESeq2_1.55.7              
+    ## [11] ggplot2_4.0.5               DESeq2_1.55.8              
     ## [13] SummarizedExperiment_1.42.0 Biobase_2.72.0             
     ## [15] MatrixGenerics_1.24.0       matrixStats_1.6.0          
     ## [17] GenomicRanges_1.64.0        Seqinfo_1.2.0              

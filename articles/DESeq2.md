@@ -18,7 +18,7 @@ demonstrates typical workflows. [An RNA-seq
 workflow](http://www.bioconductor.org/help/workflows/rnaseqGene/) on the
 Bioconductor website covers similar material to this vignette but at a
 slower pace, including the generation of count matrices from FASTQ
-files. DESeq2 package version: 1.55.7
+files. DESeq2 package version: 1.55.8
 
 ## Standard workflow
 
@@ -1103,8 +1103,8 @@ set to `NA` for one of the following reasons:
   adjusted *p* value will all be set to `NA`.
 - If a row contains a sample with an extreme count outlier then the *p*
   value and adjusted *p* value will be set to `NA`. These outlier counts
-  are detected by Cook’s distance. Customization of this outlier
-  filtering is described [below](#outlier)
+  are detected by Cook’s distance. Many such rows indicate a problem
+  with the model, see [below](#outlier)
 - If a row is filtered by automatic independent filtering, for having a
   low mean normalized count, then only the adjusted *p* value will be
   set to `NA`. Description and customization of independent filtering is
@@ -1197,8 +1197,8 @@ resSig
     ##                     padj
     ##                <numeric>
     ## FBgn0039155 9.25981e-165
-    ## FBgn0025111 2.09053e-113
-    ## FBgn0029167 7.27920e-113
+    ## FBgn0025111 2.09052e-113
+    ## FBgn0029167 7.27919e-113
     ## FBgn0003360 3.85649e-108
     ## FBgn0035085  1.00775e-75
     ## ...                  ...
@@ -2236,72 +2236,45 @@ Ahlmann-Eltze and Huber (2020).
 
 ### Approach to count outliers
 
-RNA-seq data sometimes contain isolated instances of very large counts
-that are apparently unrelated to the experimental or study design, and
-which may be considered outliers. There are many reasons why outliers
-can arise, including rare technical or experimental artifacts, read
-mapping problems in the case of genetically differing samples, and
-genuine, but rare biological events. In many cases, users appear
-primarily interested in genes that show a consistent behavior, and this
-is the reason why by default, genes that are affected by such outliers
-are set aside by DESeq2.
+Count outliers indicate a problem with the model as specified. If DESeq
+warns about many outliers, do not proceed to interpret the results; use
+the diagnostics described below first, and consult the vignette and
+skill file listed at the end of this section. Isolated large counts can
+come from rare technical artifacts, read mapping problems in genetically
+differing samples, or genuine but rare biological events. But widespread
+outliers more often mean that the design is missing something:
+unmeasured batch effects, a failed or contaminated sample, or a count
+distribution that the negative binomial does not describe. Setting aside
+the affected genes (below) addresses the symptom for a few genes, not
+the cause.
 
-The *DESeq* function calculates, for every gene and for every sample, a
-diagnostic test for outliers called *Cook’s distance*. Cook’s distance
-is a measure of how much a single sample is influencing the fitted
-coefficients for a gene, and a large value of Cook’s distance is
-intended to indicate an outlier count. The Cook’s distances are stored
-as a matrix available in `assays(dds)[["cooks"]]`.
+Note on versions: DESeq2 1.54 and earlier replaced outlier counts with
+imputed values for samples in groups of 7 or more replicates, and
+shipped with a warning about the presence of outliers. As of version
+1.55.6, the outlier replacement routines have been dropped, and *DESeq*
+only flags and warns about outliers.
 
-The *results* function automatically flags genes which contain a Cook’s
-distance above a cutoff for samples which belong to a group of 3 or more
-replicates (samples with an identical row in the design matrix). The *p*
-values and adjusted *p* values for these genes are set to `NA`. At least
-3 replicates are required for flagging, as it is difficult to judge
-which sample might be an outlier with only 2 replicates. This filtering
-can be turned off with `results(dds, cooksCutoff=FALSE)`.
+The *DESeq* function calculates, for every gene and sample, *Cook’s
+distance*, a measure of how much a single sample influences the fitted
+coefficients (Cook 1977). The matrix is stored in
+`assays(dds)[["cooks"]]`. The *results* function sets the *p* values and
+adjusted *p* values to `NA` for genes with a Cook’s distance above a
+cutoff in a sample belonging to a group of 3 or more replicates (samples
+with an identical row in the design matrix). The cutoff is the 99%
+quantile of the F(p,m-p) distribution, with *p* the number of parameters
+and *m* the number of samples, and can be changed with the `cooksCutoff`
+argument of *results* (`cooksCutoff=FALSE` turns off the filtering).
+With continuous variables in the design, no sample belongs to such a
+group, so *p* values are not set to `NA`, and *DESeq* instead gives a
+message if many rows have a large Cook’s distance.
 
-The default Cook’s distance cutoff depends on the sample size and number
-of parameters to be estimated. The default is to use the 99% quantile of
-the F(p,m-p) distribution (with *p* the number of parameters including
-the intercept and *m* number of samples). The default for gene flagging
-can be modified using the `cooksCutoff` argument to the *results*
-function. The function *detectOutliers* returns a summary of the
-outliers in a dataset after running *DESeq*: the number of rows with an
-outlier, and for each sample the number of rows in which it has a large
-Cook’s distance (printing the result shows a summary with the samples
-with the most outliers).
-
-With continuous variables in the design, e.g. factors of unwanted
-variation, no sample belongs to a group of 3 or more replicates, so
-*results* does not set *p* values to `NA` for outliers. The Cook’s
-distances are still calculated and can be examined in
-`assays(dds)[["cooks"]]`, and *DESeq* will give a message if many rows
-have a large Cook’s distance. The function *addRobustResiduals* computes
-robust residuals for designs with continuous variables, which
-*detectOutliers* then summarizes per sample; see the vignette
-*Diagnostics for unmeasured confounding and count outliers*,
-[`vignette("technical-artifacts")`](https://thelovelab.github.io/DESeq2/articles/technical-artifacts.md).
-
-**Note on many outliers:** if more than 20 rows have an outlier count,
-i.e. a Cook’s distance above the cutoff described above, *DESeq* will
-give a warning (based on *detectOutliers*) that the software is
-identifying the data as having many outliers. This threshold can be
-changed with the `warnOutliers` argument of *DESeq* (use
-`warnOutliers=Inf` to turn off the warning, and the message for designs
-with continuous variables). If there are very many outliers (e.g. many
-hundreds or thousands) reported by `summary(res)`, one might consider
-further exploration to see if a single sample or a few samples have low
-quality. Removing a sample should be based on quality control evidence
-that is independent of the outlier counts, as described in the vignette
-on technical artifacts. The automatic outlier filtering is most useful
-in situations which the number of outliers is limited. When there are
-thousands of reported outliers, it might make more sense to turn off the
-outlier filtering (*results* with `cooksCutoff=FALSE`) and perform
-manual inspection: First it would be advantageous to make a PCA plot as
-described above to spot individual sample outliers; Second, one can make
-a boxplot of the Cook’s distances to see if one sample is consistently
-higher than others (here this is not the case):
+If more than 20 rows have an outlier count, *DESeq* gives a warning,
+based on *detectOutliers*. The threshold can be changed with the
+`warnOutliers` argument (`warnOutliers=Inf` turns off the warning and
+the message). *detectOutliers* returns the number of rows with an
+outlier and, for each sample, the number of rows in which it has a large
+Cook’s distance. A quick look at whether a single sample is consistently
+higher than the others (here this is not the case):
 
 ``` r
 
@@ -2311,13 +2284,22 @@ boxplot(log10(assays(dds)[["cooks"]]), range=0, las=2)
 
 ![](DESeq2_files/figure-html/boxplotCooks-1.png)
 
-The vignette *Diagnostics for unmeasured confounding and count outliers*
-uses simulated data with outliers to demonstrate *detectOutliers* and
-additional functions for exploring outliers: *plotOutlierECDF* for ECDFs
-of Cook’s distance and of robust residuals, *plotOutlierGene* for
-individual genes with a robust estimate of the expected count, and
-*pcaRobustResiduals* for PCA of robust residuals. It also describes what
-to do when outliers are widespread.
+What to do: first run the diagnostics in the vignette *Diagnostics for
+unmeasured confounding and count outliers*,
+[`vignette("technical-artifacts")`](https://thelovelab.github.io/DESeq2/articles/technical-artifacts.md):
+*detectOutliers*, *plotOutlierECDF*, *plotOutlierGene*, and
+*pcaRobustResiduals* (which also work with continuous covariates, via
+*addRobustResiduals*), along with checks for unmeasured confounding with
+*RUVSeq*. That vignette also describes the options when outliers are
+widespread: adding a measured or estimated covariate to the design,
+using a different model (e.g. *limma* with *voom*), down-weighting
+observations or samples, or removing samples on the basis of quality
+control evidence which is independent of the outlier counts. The same
+guidance is available as a skill file for AI coding assistants,
+installed at
+`system.file("skills", "technical-artifacts", "SKILL.md", package="DESeq2")`.
+Do not remove samples or turn off the filtering only because they
+produce outliers.
 
 ### Dispersion plot and fitting alternatives
 
@@ -2682,7 +2664,7 @@ priorInfo(resNorm)
     ## [1] "DESeq2"
     ## 
     ## $version
-    ## [1] '1.55.7'
+    ## [1] '1.55.8'
     ## 
     ## $betaPriorVar
     ##        Intercept conditiontreated 
@@ -2704,9 +2686,9 @@ priorInfo(resAsh)
     ## 
     ## $fitted_g
     ## $pi
-    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392368
-    ##  [7] 0.000000000 0.452702458 0.057818377 0.000000000 0.176425358 0.000000000
-    ## [13] 0.120967167 0.027145784 0.005428256 0.018807845 0.012312387 0.000000000
+    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392438
+    ##  [7] 0.000000000 0.452702234 0.057818570 0.000000000 0.176425296 0.000000000
+    ## [13] 0.120967243 0.027145673 0.005428354 0.018807789 0.012312402 0.000000000
     ## [19] 0.000000000 0.000000000 0.000000000 0.000000000
     ## 
     ## $mean
@@ -2733,8 +2715,8 @@ dispersionFunction(dds)
 
     ## function (q) 
     ## coefs[1] + coefs[2]/q
-    ## <bytecode: 0x565565cf1978>
-    ## <environment: 0x565565cf1320>
+    ## <bytecode: 0x5b58e934dab8>
+    ## <environment: 0x5b58e934d460>
     ## attr(,"coefficients")
     ## asymptDisp  extraPois 
     ## 0.01377513 2.88413303 
@@ -2760,7 +2742,7 @@ object, or the version used when *DESeq* was run, is stored here:
 metadata(dds)[["version"]]
 ```
 
-    ## [1] '1.55.7'
+    ## [1] '1.55.8'
 
 ### Sample-/gene-dependent normalization factors
 
@@ -3770,7 +3752,7 @@ sessionInfo()
     ##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            
     ##  [3] vsn_3.80.0                  ggplot2_4.0.5              
     ##  [5] airway_1.32.0               tximeta_1.30.1             
-    ##  [7] DESeq2_1.55.7               SummarizedExperiment_1.42.0
+    ##  [7] DESeq2_1.55.8               SummarizedExperiment_1.42.0
     ##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      
     ## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       
     ## [13] Seqinfo_1.2.0               IRanges_2.46.0             
