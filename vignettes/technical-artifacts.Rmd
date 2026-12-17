@@ -62,10 +62,11 @@ about many outliers, do not proceed to interpret the results: use the
 diagnostics below to find the cause.
 
 A condensed version of these diagnostics and suggestions is available as a
-skill file for AI coding assistants such as Claude Code. It is installed with the
-package, at `system.file("skills", "technical-artifacts", "SKILL.md", package="DESeq2")`,
+section of the DESeq2 skill file for AI coding assistants such as Claude Code,
+which covers a standard differential expression analysis. It is installed with the
+package, at `system.file("skills", "differential-expression", "SKILL.md", package="DESeq2")`,
 and is also on
-[GitHub](https://github.com/thelovelab/DESeq2/blob/devel/inst/skills/technical-artifacts/SKILL.md).
+[GitHub](https://github.com/thelovelab/DESeq2/blob/devel/inst/skills/differential-expression/SKILL.md).
 
 ```{r libraries}
 suppressPackageStartupMessages({

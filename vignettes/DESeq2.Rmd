@@ -1960,8 +1960,10 @@ describes the options when outliers are widespread: adding a measured or
 estimated covariate to the design, using a different model (e.g. *limma* with
 *voom*), down-weighting observations or samples, or removing samples on the basis of 
 quality control evidence which is independent of the outlier counts. The same
-guidance is available as a skill file for AI coding assistants, installed at
-`system.file("skills", "technical-artifacts", "SKILL.md", package="DESeq2")`.
+guidance is available in a skill file for AI coding assistants, which covers a
+standard differential expression analysis and includes a section on technical
+artifacts, installed at
+`system.file("skills", "differential-expression", "SKILL.md", package="DESeq2")`.
 Do not remove samples or turn off the filtering only because they
 produce outliers.
 

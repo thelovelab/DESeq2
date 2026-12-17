@@ -1,0 +1,362 @@
+---
+name: deseq2-differential-expression
+description: Run a standard DESeq2 differential expression analysis of bulk RNA-seq counts, from import (tximeta, tximport, count matrix) through design, results, shrinkage, plots, and export to AnnData or to PyDESeq2, and diagnose technical artifacts (unmeasured confounding and count outliers). Use when the user wants to run DESeq2 or do bulk RNA-seq differential expression, set up a design or contrast, interpret results, or move a DESeqDataSet between R and Python; and when DESeq() warns about many outliers, p-values look inflated or the p-value histogram is odd, or the user asks about outlier samples, outlier counts, Cook's distance, drop-outs, batch effects, or RUVSeq.
+---
+
+# DESeq2: differential expression
+
+Full details are in `vignette("DESeq2", package="DESeq2")`. This is the short
+version. If `DESeq()` warns about many outliers, or the p-value histogram looks
+odd, go to section 7 (technical artifacts) before interpreting results.
+
+## 1. Input
+
+DESeq2 needs **raw, un-normalized counts**. Estimated counts from a
+quantifier such as Salmon are fine: they are rounded to integers on import, and
+the tximeta and tximport routes below handle this. Never give it TPM, FPKM, CPM, or counts that were already
+normalized or batch-corrected: the model uses the scale of the counts.
+
+### tximeta (preferred for Salmon, alevin, and other quantifiers)
+
+```r
+library(tximeta)
+coldata$files <- file.path(dir, coldata$sample, "quant.sf")
+coldata$names <- coldata$sample
+se  <- tximeta(coldata)          # transcript-level SummarizedExperiment
+gse <- summarizeToGene(se)       # gene-level
+dds <- DESeqDataSet(gse, design = ~ condition)
+```
+
+- `coldata` needs a `files` and a `names` column, other columns become `colData`.
+- tximeta identifies the reference transcriptome from the hashed checksum of
+  the index and attaches its **provenance**: source (GENCODE, Ensembl, RefSeq),
+  organism, release/version, and genome, in `metadata(se)$txomeInfo`. Keep this
+  with the results, it records exactly which annotation the analysis used.
+- For recognized transcriptomes it downloads (and caches) the annotation and
+  attaches **genomic coordinates** as `rowRanges`, with the correct `seqinfo`.
+  This makes overlaps with other genomic data straightforward.
+- `addIds(gse, "SYMBOL", gene=TRUE)` adds gene symbols.
+- For a custom or unrecognized transcriptome, `makeLinkedTxome()` links the
+  index to its FASTA and GTF so the same provenance is attached.
+- `DESeqDataSet()` rounds the estimated counts, and the average transcript
+  length offset is used automatically.
+
+### tximport
+
+`txi <- tximport(files, type="salmon", tx2gene=tx2gene)`, then
+`DESeqDataSetFromTximport(txi, coldata, design = ~ condition)`. Same counts and
+offset as tximeta, without the automatic metadata.
+
+### Count matrix
+
+`DESeqDataSetFromMatrix(countData=cts, colData=coldata, design = ~ condition)`.
+Check that `colnames(cts)` and `rownames(coldata)` are in the **same order**:
+`stopifnot(all(colnames(cts) == rownames(coldata)))`.
+
+## 2. Design
+
+- Put the variable of interest **last** in the design, e.g. `~ batch + condition`.
+  Variables before it are controlled for.
+- Set the reference level explicitly:
+  `dds$condition <- relevel(dds$condition, ref="control")`. Otherwise it is
+  the first level alphabetically. Variables should be factors, not characters.
+- Paired or blocked samples: add the block, e.g. `~ patient + condition`.
+- Interactions: `~ genotype + condition + genotype:condition`. The interaction
+  term tests whether the condition effect differs by genotype.
+
+## 3. Pre-filtering
+
+Remove genes with very few reads before `DESeq()`. It is not required, and
+independent filtering in `results()` already removes low-count genes from the
+multiple testing correction, but it helps:
+
+- Genes with a handful of reads have no power to be called differentially
+  expressed, so dropping them loses nothing.
+- Speed and memory: often half or more of annotated genes are near zero, so
+  fitting is faster and the object smaller.
+- Cleaner dispersion plots and MA plots, without a cloud of uninformative genes.
+
+Filter on **raw counts**, using the **size of the smallest group**, not on
+which group the counts are in:
+
+```r
+smallestGroupSize <- min(table(dds$condition))
+keep <- rowSums(counts(dds) >= 10) >= smallestGroupSize
+dds <- dds[keep,]
+```
+
+A gene expressed in only one condition (e.g. 3 treated samples, 0 in controls)
+is kept. Never filter on counts within a specific group (e.g. "at least 10 in
+all treated samples"): that uses the condition labels and biases the test.
+
+edgeR's `filterByExpr()` uses the same idea with a few extra rules. Its defaults
+(`min.count=10`, `min.total.count=15`, `large.n=10`, `min.prop=0.7`):
+
+- A gene must reach the threshold in at least `n` samples, where `n` is the
+  smallest group size (with a design instead of groups, `n` is derived from the
+  design matrix).
+- For large groups the requirement does not keep growing: if `n > large.n`,
+  `n` becomes `large.n + (n - large.n) * min.prop`.
+- The total count over all samples must be at least `min.total.count`.
+- The threshold is in CPM, `min.count` scaled by the median library size,
+  rather than a raw count.
+
+The same rules on raw counts:
+
+```r
+n <- min(table(dds$condition))
+if (n > 10) n <- 10 + (n - 10) * 0.7
+keep <- rowSums(counts(dds) >= 10) >= n & rowSums(counts(dds)) >= 15
+dds <- dds[keep,]
+```
+
+Raw counts are simpler to read and report ("at least 10 reads in at least 3
+samples"). With very different library sizes, the CPM threshold of
+`filterByExpr()` adapts to depth, and either is reasonable. With continuous
+covariates in the design there are no groups: choose `n` as the smallest number
+of samples in which expression would be of interest.
+
+## 4. Fit and results
+
+```r
+dds <- DESeq(dds)
+resultsNames(dds)
+res <- results(dds, contrast=c("condition", "treated", "control"), alpha=0.05)
+summary(res)
+```
+
+- `contrast=c(factor, numerator, denominator)` for any pair of levels,
+  `name=` for a single coefficient from `resultsNames()`.
+- Set `alpha` to the FDR you will report: independent filtering is optimized
+  for it.
+- To test for fold changes larger than a threshold, use
+  `results(dds, lfcThreshold=1)`. Do not filter significant genes by fold change
+  afterwards: that does not control the error rate for the threshold.
+- `padj` is `NA` for three reasons: all counts zero, an extreme count outlier
+  (Cook's distance), or the gene was removed by independent filtering (low mean
+  count). `pvalue` is `NA` only for the first two.
+- Likelihood ratio test for several coefficients at once (multi-level factors,
+  time course): `DESeq(dds, test="LRT", reduced = ~ batch)`.
+- Many samples: `DESeq(dds, fitType="glmGamPoi")` is much faster.
+
+## 5. Shrunken fold changes
+
+`resLFC <- lfcShrink(dds, coef="condition_treated_vs_control", type="apeglm")`
+
+- Use shrunken LFCs for ranking, plots (MA, volcano), and reporting effect
+  sizes. P-values are the same as from `results()`.
+- `apeglm` needs `coef`. For a `contrast` use `type="ashr"`, or relevel and
+  refit so the comparison is a coefficient.
+
+## 6. Visualization and checks
+
+- `vsd <- vst(dds, blind=FALSE)`, then
+  `plotPCA(vsd, intgroup="condition")` and heatmaps. Transformed values are
+  for visualization and clustering only, never for testing.
+- `plotDispEsts(dds)`, `plotMA(resLFC)`, `plotCounts(dds, gene, intgroup="condition")`.
+- `hist(res$pvalue[res$baseMean > 1])`: expect a flat distribution with a peak
+  near 0. For other shapes, see section 7.
+- To remove a known batch for a **plot** only:
+  `assay(vsd) <- limma::removeBatchEffect(assay(vsd), batch=vsd$batch, design=model.matrix(~condition, colData(vsd)))`.
+  For testing, keep the batch in the design.
+
+## 7. Technical artifacts: confounding and count outliers
+
+Full details are in `vignette("technical-artifacts", package="DESeq2")`. All
+functions below are in DESeq2.
+
+Headline: outliers indicate a problem with the model as specified. If
+`DESeq()` warns about many outliers, do not proceed to interpret or report
+results. Run the diagnostics below and find the cause first.
+
+### Unmeasured confounding
+
+Look for structure in the data that the design does not explain.
+
+- `vsd <- vst(dds, blind=FALSE)`, then `plotPCA(vsd, intgroup="condition")`:
+  large spread within a condition along a leading PC is a warning sign.
+- Subtract the per-condition mean of `assay(vsd)` and run PCA on what is left.
+  If samples within a condition were exchangeable, no PC should stand out.
+- The p-value histogram alone is not diagnostic: many problems give the same shape.
+- To estimate the variation: `RUVSeq::RUVg(counts(dds), cIdx=controls, k=1)`, with
+  controls from spike-ins, known non-changing genes, or empirical controls
+  (e.g. the 80% of genes with the largest p-values in a first pass).
+  Add the factors `W_1`... to the design, with the condition of interest **last**.
+- Check that the estimated factor is associated with a leading PC and with the
+  condition (that is why it matters), and that results for the condition are
+  not driven by the choice of the number of factors. Estimated factors can
+  absorb real signal.
+
+### Count outliers
+
+Workflow:
+
+1. `dds <- DESeq(dds)`. It warns if more than `warnOutliersFraction`
+   (default 0.01) of the non-zero rows have an outlier by Cook's distance. With numeric covariates in the design it gives
+   a message instead (see below).
+2. `out <- detectOutliers(dds)`: prints the number of rows with outliers and the
+   samples with the most. `topOutlierSamples(out, n=10)` returns the table
+   (all samples if `n` is omitted).
+3. `dds <- addRobustResiduals(dds)`: adds the assays `log2Counts`,
+   `log2FittedMestimator` and `robustPearson`. It is a Huber M-estimator
+   regression on log2 counts with the design matrix, so an outlier does not
+   pull the fit towards itself. Unlike Cook's distance it detects counts that are
+   too small (drop-outs), and it works with continuous covariates.
+   Run `detectOutliers(dds)` again to get the robust per-sample counts
+   (rows with |robust residual| > 3, split into large counts and drop-outs).
+   About 1% of rows exceed 3 by chance, so this is a baseline for every sample.
+4. Plots:
+   - `plotOutlierECDF(dds)` and `plotOutlierECDF(dds, type="robust")`: one
+     ECDF per sample, zoomed on the upper tail. A sample with more outliers is
+     shifted to the right. Samples that stand out are labeled automatically
+     (see `?plotOutlierECDF`; `returnData=TRUE` gives the table).
+   - `pcaRobustResiduals(dds)` returns the first PCs of the robust residuals
+     (samples by PCs, with `attr(, "percentVar")`). Use `pairs()` and color the
+     samples labeled in the ECDF plot.
+   - `plotOutlierGene(dds, gene)`: normalized counts of one gene with a robust
+     center and a +/- `k` (default 3) robust SD band, outliers labeled by sample.
+     With a numeric covariate in the design use `facetBy="batch"` (and
+     `nbins`): the fit uses the whole design, the panels are quantile bins of the
+     variable for display only, and the lines and bands per group are
+     approximate (means over samples in the bin).
+
+Notes:
+
+- Cook's distance outliers only set p-values to `NA` in `results()` for samples in
+  a group of 3 or more replicates (`results(dds, cooksCutoff=FALSE)` turns this
+  off). With continuous covariates no sample is in such a group, so p-values are
+  **not** set to `NA`: use the robust residuals to look at the outliers.
+- Cook's distance is large only for counts that are too large.
+- Many outlier rows concentrated in a few samples suggest sample quality problems.
+  Many outliers spread over all samples suggest the model does not fit the data.
+- In real data, outliers can be shared by related samples, and some genes are
+  bimodal across samples, which is not an isolated outlier.
+
+### Designs with continuous covariates
+
+A numeric variable in the design (e.g. a recorded batch variable) means every
+sample has a different design row, so no sample is in a group of 3 or more
+replicates. Consequences and what to do:
+
+- `results()` does **not** set p-values to `NA` for outliers, and `detectOutliers()`
+  reports `nOutlierRows` as zero. `nLargeCooksRows` counts the rows with a large
+  Cook's distance in any sample.
+- `DESeq()` gives a message instead of the warning if `fracLargeCooksRows` is
+  more than `warnOutliersFraction`. The printed `detectOutliers()` summary says to run
+  `addRobustResiduals()` for more detail.
+- Run `addRobustResiduals(dds)`: the robust fit uses the full design matrix, so it does not depend on
+  groups of replicates, then `detectOutliers(dds)`, `plotOutlierECDF(dds, type="robust")`
+  and `pcaRobustResiduals(dds)` as above.
+- For single genes, `plotOutlierGene()` by group does not apply, as the expected
+  count changes from sample to sample. Use `plotOutlierGene(dds, gene, facetBy="batch")`.
+  Flags use each sample's own fit, so a flagged sample can sit close to the drawn band.
+- Leaving the covariate out of the design makes samples at its extremes look like
+  they have many outliers, so include it when it is measured.
+
+### What to do about outliers
+
+If few genes are affected, the default `results()` behavior is enough. If outliers are
+widespread:
+
+1. **Add a covariate to the design** (a measured variable or estimated factors) if it
+   explains the large counts: a count that is large without the covariate can be
+   unremarkable with it, which reduces its influence on the condition effect and can
+   reduce false positives. It does not remove isolated outliers.
+2. **Use a different model**: limma-voom (`robust=TRUE` in `eBayes`), or dream for
+   repeated measures, which are less affected by single large counts.
+3. **Down-weight** outlier counts or samples (observation weights in an assay named
+   `"weights"`, see `?nbinomWaldTest`; edgeR `estimateGLMRobustDisp`; limma
+   `voomWithQualityWeights`).
+4. **Remove samples only for documented, independent quality failures** (RNA integrity,
+   mapping rate, library complexity, contamination), decided before looking at which
+   genes change, and report it. Many outlier counts is a reason to look at a sample,
+   not by itself a reason to remove it. Do not remove samples because of outliers in
+   genes of interest.
+
+## 8. Export
+
+### Results table
+
+`write.csv(as.data.frame(res[order(res$padj),]), file="results.csv")`.
+Add the results to the object with `mcols(dds) <- cbind(mcols(dds), res)` or
+store them as columns of `rowData` before exporting, so they travel with it.
+
+### To AnnData (Python, scanpy and scverse)
+
+A `DESeqDataSet` is a `SummarizedExperiment`. AnnData stores samples as rows
+(`obs`) and genes as columns (`var`), so conversion transposes the matrix:
+`colData` becomes `obs`, `rowData` becomes `var`, assays become `X` and `layers`.
+
+```r
+library(zellkonverter)
+sce <- as(as(dds, "RangedSummarizedExperiment"), "SingleCellExperiment")
+assay(sce, "vst") <- assay(vsd)
+writeH5AD(sce, "dds.h5ad", X_name="counts")
+```
+
+- Genomic coordinates in `rowRanges` and the tximeta provenance in `metadata()`
+  are not carried into the `.h5ad`. Write them next to it, as below.
+- Fitted model state (dispersion function, model matrix) does not transfer.
+  Export results as `rowData` columns.
+
+### Genomic ranges and provenance (sidecar files)
+
+Write `rowRanges` as a BED file and the metadata as a sidecar CSV, with the
+same base name as the `.h5ad` or results table, so the coordinates and the
+annotation source stay with the data.
+
+[plyranges](https://bioconductor.org/packages/plyranges) is the tidy
+(dplyr-style) interface for genomic ranges: use it to manipulate `rowRanges`
+(`filter()`, `mutate()`, `select()`, overlap joins such as
+`join_overlap_inner()`) and for import and export (`read_bed()`,
+`write_bed()`, and the GFF, BigWig and narrowPeak equivalents). It handles the
+0-based BED coordinates.
+
+```r
+library(plyranges)
+rr <- rowRanges(dds)
+rr$name <- names(rr)                       # gene ID in the BED name column
+rr$score <- res$log2FoldChange             # optional, e.g. for a browser track
+write_bed(rr, "dds_genes.bed")
+
+# provenance from tximeta, one field per row
+info <- metadata(dds)$txomeInfo
+write.csv(data.frame(field = names(info),
+                     value = vapply(info, paste, "", collapse = ";")),
+          "dds_metadata.csv", row.names = FALSE)
+```
+
+- `read_bed("dds_genes.bed")` reads the ranges back as a `GRanges` (in Python,
+  e.g. with pyranges), matched to `var` by gene ID.
+- Keep the genome build in the sidecar CSV (tximeta records it in `txomeInfo`):
+  a BED file has no field for it.
+- The same applies to any other simple `metadata()` entries you want to keep.
+
+## 9. PyDESeq2
+
+[PyDESeq2](https://github.com/scverse/pydeseq2) is a Python implementation of
+the DESeq2 method in scverse: median-of-ratios size factors, gene-wise
+dispersions shrunk towards a trend, Wald tests, Cook's distance, independent
+filtering, and LFC shrinkage. Results are nearly identical to DESeq2 on the same
+data, so the guidance above on input, design, contrasts and interpretation applies.
+
+```python
+from pydeseq2.dds import DeseqDataSet
+from pydeseq2.ds import DeseqStats
+dds = DeseqDataSet(counts=counts_df, metadata=metadata, design="~condition")
+dds.deseq2()
+ds = DeseqStats(dds, contrast=["condition", "treated", "control"])
+ds.summary()
+```
+
+- `counts_df` is samples by genes (AnnData orientation), the transpose of DESeq2.
+- An `.h5ad` written as above can be read with `anndata.read_h5ad()` and its
+  counts and `obs` used as input.
+- Small differences from DESeq2 come from numerical details and defaults. Check
+  the PyDESeq2 documentation for features that are only in one of the two.
+- Outlier replacement: DESeq2 no longer replaces outlier counts and refits, and
+  PyDESeq2 is following. In PyDESeq2 0.7.0, `DeseqDataSet(..., refit_cooks=True)`
+  is the default and replaces outliers; set `refit_cooks=False` to match DESeq2.
+  Check the version in use if results are compared with DESeq2.
+- The outlier diagnostics of section 7 (`detectOutliers()`,
+  `addRobustResiduals()`, and the plots) are DESeq2 only.
