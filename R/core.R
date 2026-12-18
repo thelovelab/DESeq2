@@ -445,6 +445,16 @@ DESeq <- function(object, test=c("Wald","LRT"),
   }
 
   # warn if there are many rows with outliers
+  warnManyOutliers(object, warnOutliersFraction)
+  # stash the package version (again, also in construction)
+  metadata(object)[["version"]] <- packageVersion("DESeq2")
+  
+  object
+}
+
+# the warning given by DESeq() if more than warnOutliersFraction of the
+# non-zero rows have an outlier count (see detectOutliers)
+warnManyOutliers <- function(object, warnOutliersFraction) {
   outliers <- detectOutliers(object)
   if (outliers$nOutlierRows > 0 && outliers$fracOutlierRows > warnOutliersFraction) {
     warning(paste0("the software is identifying the data as having many outliers.
@@ -456,10 +466,7 @@ DESeq <- function(object, test=c("Wald","LRT"),
   to a different statistical model that is more robust to outliers.
   See ?detectOutliers for details."), call.=FALSE)
   }
-  # stash the package version (again, also in construction)
-  metadata(object)[["version"]] <- packageVersion("DESeq2")
-  
-  object
+  invisible(outliers)
 }
 
 #' Make a simulated DESeqDataSet

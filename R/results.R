@@ -580,11 +580,13 @@ of length 3 to 'contrast' instead of using 'name'")
         var <- colData(object)[[designVars]]
         if (is(var, "factor") && nlevels(var) == 2) {
           dontFilter <- logical(sum(cooksOutlier,na.rm=TRUE))
+          # the samples over which maxCooks was calculated
+          eligible <- which(cooksEligible(attr(object,"dispModelMatrix")))
           for (i in seq_along(dontFilter)) {
             # index along rows of object
             ii <- which(cooksOutlier)[i] 
-            # count for the outlier with max cooks
-            outCount <- counts(object)[ii,which.max(assays(object)[["cooks"]][ii,])]
+            # count for the outlier with max cooks, among the eligible samples
+            outCount <- counts(object)[ii,eligible[which.max(assays(object)[["cooks"]][ii,eligible])]]
             # if three or more counts larger than the outlier
             if (sum(counts(object)[ii,] > outCount) >= 3) {
               # don't filter out the p-value for that gene
