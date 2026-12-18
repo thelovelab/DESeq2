@@ -16,7 +16,7 @@ distance, and the function *detectOutliers* summarizes them. We
 visualize the output with ECDF plots of Cook’s distance and of the
 robust residuals, plots of individual genes using a robust estimate of
 the expected count, and PCA of robust residuals. DESeq2 package version:
-1.55.10
+1.55.12
 
 ## Introduction
 
@@ -430,13 +430,25 @@ well.
 DESeq2 calculates, for every gene and every sample, *Cook’s distance*
 (Cook 1977), a measure of how much a single sample influences the fitted
 coefficients for a gene. The *results* function sets the *p* value of a
-gene to `NA` if a sample in a group with 3 or more replicates has a
-Cook’s distance above a cutoff (see the argument `cooksCutoff` and the
-section *Approach to count outliers* of the main DESeq2 vignette).
-DESeq2 does not replace or modify count outliers. A method designed for
-detecting aberrant expression of genes in individual samples, while
-controlling for confounders estimated from the data, is OUTRIDER
-(Brechtmann et al. 2018).
+gene to `NA` if an eligible sample has a Cook’s distance above a cutoff
+(see the argument `cooksCutoff` and the section *Approach to count
+outliers* of the main DESeq2 vignette). A sample is eligible if it has
+leverage of at most 1/3 in the design, that is, its fitted value does
+not depend too heavily on the sample itself: for a design with groups
+only, these are the samples in a group with 3 or more replicates. The
+dispersion used for Cook’s distance is estimated around a robust (Huber)
+fit of the log counts, leaving out counts far from that fit (relative to
+the spread expected for genes with similar mean expression, from the
+fitted dispersion trend), and shrunk toward the fitted dispersion trend,
+so that it is not inflated by the outliers themselves. It is stored in
+`mcols(dds)$dispCooks`. With 3 to 5 replicates per group, few counts are
+flagged: with so few samples, a single extreme count is hard to tell
+apart from a gene with high dispersion. The robust residuals and plots
+below can still be used to look at such data. DESeq2 does not replace or
+modify count outliers. A method designed for detecting aberrant
+expression of genes in individual samples, while controlling for
+confounders estimated from the data, is OUTRIDER (Brechtmann et al.
+2018).
 
 The function *detectOutliers* summarizes the outliers in a
 *DESeqDataSet* after running *DESeq*. It is also called by *DESeq* to
@@ -487,8 +499,8 @@ dds <- DESeq(dds, fitType="local")
     ## fitting model and testing
 
     ## Warning: the software is identifying the data as having many outliers.
-    ##   This dataset has 188 of 2000 non-zero rows (9.4%) with large Cook's distance
-    ##   (more than DESeq argument 'warnOutliersFraction' = 0.01, see vignette for definition).
+    ##   This dataset has 176 of 2000 non-zero rows (8.8%) with an outlier count
+    ##   (large Cook's distance), more than 'warnOutliersFraction' = 0.01.
     ##   You need to either identify issues with particular samples
     ##   (see the 'note on many outliers' in the vignette), or switch
     ##   to a different statistical model that is more robust to outliers.
@@ -509,16 +521,16 @@ out
 
     ## DESeq outlier summary
     ## 
-    ## Cook's distance cutoff 5.08: 188 of 2000 rows (9.4%) have an outlier count
+    ## Cook's distance cutoff 5.08: 176 of 2000 rows (8.8%) have an outlier count
     ## 
     ## Top 5 of 50 samples by Cook's distance (all samples: topOutlierSamples())
     ## Number of rows with outliers: total (large counts / drop-outs)
     ##   sample  condition  Cook's distance
-    ##   s08             A      59 (59 / 0)
-    ##   s30             B      25 (25 / 0)
-    ##   s03             A      24 (24 / 0)
-    ##   s43             B      24 (24 / 0)
-    ##   s20             A      20 (20 / 0)
+    ##   s08             A      49 (49 / 0)
+    ##   s03             A      21 (21 / 0)
+    ##   s30             B      19 (19 / 0)
+    ##   s43             B      18 (18 / 0)
+    ##   s11             A      15 (15 / 0)
 
 The result is a list (of class `DESeqOutliers`) with more information.
 The elements are:
@@ -529,8 +541,9 @@ The elements are:
   cutoff, i.e. rows for which *results* gives a *p* value of `NA`
 - `nTestedRows`, `fracOutlierRows`: the number of rows with non-zero
   counts, and the fraction of those with outliers
-- `samplesEligible`: the samples which can be flagged, those in a group
-  with 3 or more replicates
+- `samplesEligible`: the samples which can be flagged, those with
+  leverage of at most 1/3 in the design (here, all samples, as each
+  group has 25)
 - `outlierPerSample`: for each eligible sample, the number of rows in
   which it has a Cook’s distance above the cutoff (with the split into
   `outlierLargePerSample` and `outlierDropoutPerSample`)
@@ -552,7 +565,7 @@ table(truth=hasOutlier, detected=detected, useNA="ifany")
     ##        detected
     ## truth   FALSE TRUE
     ##   FALSE  1700    0
-    ##   TRUE    112  188
+    ##   TRUE    124  176
 
 ### Robust Pearson residuals
 
@@ -590,18 +603,18 @@ out
 
     ## DESeq outlier summary
     ## 
-    ## Cook's distance cutoff 5.08: 188 of 2000 rows (9.4%) have an outlier count
+    ## Cook's distance cutoff 5.08: 176 of 2000 rows (8.8%) have an outlier count
     ## Robust residuals beyond +/-3: 441 large counts and 1275 drop-outs, in 945 of 1994 rows
     ## 
     ## Top 5 of 50 samples by each of Cook's distance and robust residuals (all samples: topOutlierSamples())
     ## Number of rows with outliers: total (large counts / drop-outs)
     ##   sample  condition  Cook's distance  robust residual
-    ##   s08             A      59 (59 / 0)    117 (82 / 35)
-    ##   s30             B      25 (25 / 0)     65 (40 / 25)
-    ##   s43             B      24 (24 / 0)     54 (33 / 21)
-    ##   s03             A      24 (24 / 0)     52 (34 / 18)
-    ##   s20             A      20 (20 / 0)     53 (37 / 16)
-    ##   s33             B      16 (16 / 0)     55 (30 / 25)
+    ##   s08             A      49 (49 / 0)    117 (82 / 35)
+    ##   s03             A      21 (21 / 0)     52 (34 / 18)
+    ##   s30             B      19 (19 / 0)     65 (40 / 25)
+    ##   s43             B      18 (18 / 0)     54 (33 / 21)
+    ##   s20             A      15 (15 / 0)     53 (37 / 16)
+    ##   s33             B      13 (13 / 0)     55 (30 / 25)
     ##   s16             A       0 ( 0 / 0)     85 ( 1 / 84)
 
 The table in the printed summary is returned by *topOutlierSamples*,
@@ -615,30 +628,30 @@ topOutlierSamples(out, n=10)
 ```
 
     ##    sample condition cooksTotal cooksLarge cooksDropout robustTotal robustLarge
-    ## 1     s08         A         59         59            0         117          82
-    ## 2     s30         B         25         25            0          65          40
-    ## 3     s43         B         24         24            0          54          33
-    ## 4     s03         A         24         24            0          52          34
-    ## 5     s20         A         20         20            0          53          37
-    ## 6     s11         A         17         17            0          42          22
-    ## 7     s33         B         16         16            0          55          30
-    ## 8     s45         B         16         16            0          44          24
-    ## 9     s27         B          9          9            0          38          17
-    ## 10    s48         B          8          8            0          34          17
+    ## 1     s08         A         49         49            0         117          82
+    ## 2     s03         A         21         21            0          52          34
+    ## 3     s30         B         19         19            0          65          40
+    ## 4     s43         B         18         18            0          54          33
+    ## 5     s20         A         15         15            0          53          37
+    ## 6     s11         A         15         15            0          42          22
+    ## 7     s45         B         14         14            0          44          24
+    ## 8     s33         B         13         13            0          55          30
+    ## 9     s48         B          9          9            0          34          17
+    ## 10    s27         B          7          7            0          38          17
     ## 11    s16         A          0          0            0          85           1
     ## 12    s38         B          0          0            0          50           2
     ## 13    s50         B          0          0            0          47           1
     ##    robustDropout
     ## 1             35
-    ## 2             25
-    ## 3             21
-    ## 4             18
+    ## 2             18
+    ## 3             25
+    ## 4             21
     ## 5             16
     ## 6             20
-    ## 7             25
-    ## 8             20
-    ## 9             21
-    ## 10            17
+    ## 7             20
+    ## 8             25
+    ## 9             17
+    ## 10            21
     ## 11            84
     ## 12            48
     ## 13            46
@@ -706,7 +719,7 @@ summary(tab$robustFraction)
 bad
 ```
 
-    ##  [1] "s08" "s30" "s43" "s03" "s20" "s11" "s33" "s45" "s16" "s38" "s50"
+    ##  [1] "s08" "s03" "s30" "s43" "s20" "s11" "s45" "s33" "s16" "s38" "s50"
 
 ``` r
 
@@ -787,25 +800,25 @@ head(info[order(-info$tailQuantile),], 6)
 ```
 
     ##    sample tailQuantile logZScore labeled
-    ## 8     s08   118.689202  49.05905    TRUE
-    ## 30    s30    13.759090  30.07070    TRUE
-    ## 43    s43     9.255833  26.57719    TRUE
-    ## 3     s03     9.047031  26.37612    TRUE
-    ## 20    s20     4.632564  20.47796    TRUE
-    ## 33    s33     1.158978   8.26819    TRUE
+    ## 8     s08   28.8370244 48.217577    TRUE
+    ## 3     s03    5.1050749 32.218846    TRUE
+    ## 30    s30    4.3431071 30.725211    TRUE
+    ## 43    s43    2.9112913 27.029189    TRUE
+    ## 20    s20    2.9066378 27.014407    TRUE
+    ## 11    s11    0.3212791  6.663379    TRUE
 
 The dashed line is the Cook’s distance cutoff. The fraction of genes to
 the right of the line is the fraction of genes in which that sample has
 an outlier.
 
 Note the shape of the grey lines: they rise steeply and then bend
-sharply at a Cook’s distance of about 0.5 (the “elbow”), where the lines
-continue as staircases to the right. The steep part comes from the large
-majority of counts which are not outliers, which have a small Cook’s
-distance. The staircases to the right of the elbow come from the outlier
-counts: each step is a gene in which that sample has a larger Cook’s
-distance. The grey samples which bend earlier have few outliers, too few
-to stand out and be labeled.
+sharply at a Cook’s distance of about 0.1 to 0.2 (the “elbow”), where
+the lines continue as staircases to the right. The steep part comes from
+the large majority of counts which are not outliers, which have a small
+Cook’s distance. The staircases to the right of the elbow come from the
+outlier counts: each step is a gene in which that sample has a larger
+Cook’s distance. The grey samples which bend earlier have few outliers,
+too few to stand out and be labeled.
 
 The same plot can be made for the absolute value of the robust
 residuals, with `type="robust"`. The dashed line is at 3, the
@@ -969,18 +982,18 @@ that of the outliers.
 So far the design was `~condition`, and every sample belongs to a group
 of replicates. If the design contains a continuous covariate, for
 example a recorded batch variable, every sample has a different row of
-the design matrix. Then no sample belongs to a group of 3 or more
-replicates, and *results* does not set *p* values to `NA` for outliers
-(Cook’s distance is still calculated, see above). *DESeq* gives a
-message if many rows have a large Cook’s distance, which points to
-*addRobustResiduals*, as the robust residuals do not depend on groups of
-replicates. To demonstrate, we use a second simulated dataset with the
+the design matrix. A sample can still be flagged by Cook’s distance if
+it has leverage of at most 1/3 in the design, which holds for most
+samples when there are many samples relative to the number of
+coefficients. To demonstrate, we use a second simulated dataset with the
 same outlier settings, which also has a continuous batch variable that
 changes the expected counts of most genes (see the Appendix). This time
 we have recorded the batch variable, so we include it in the design.
 
 We run *DESeq*, again with `fitType="local"` as for the first simulated
-dataset. It gives a message about the rows with a large Cook’s distance:
+dataset. With 50 samples and three coefficients, every sample is
+eligible, and as for the first dataset, *DESeq* gives a warning about
+the many rows with outliers:
 
 ``` r
 
@@ -1000,44 +1013,32 @@ ddsB <- DESeq(ddsB, fitType="local")
 
     ## fitting model and testing
 
-    ## -- note: 174 of 2000 non-zero rows (8.7%) have a large Cook's distance
-    ##    (more than 'warnOutliersFraction' = 0.01). As no sample shares its design row with 2 others
-    ##    (e.g. numeric covariates in the design), results() does not set p-values to NA
-    ##    for count outliers. To look at outliers in this dataset, see the vignette
-    ##    'technical-artifacts' (vignette("technical-artifacts", package="DESeq2")),
-    ##    and the functions ?addRobustResiduals, ?detectOutliers, ?plotOutlierECDF
-    ##    and ?plotOutlierGene
+    ## Warning: the software is identifying the data as having many outliers.
+    ##   This dataset has 165 of 2000 non-zero rows (8.2%) with an outlier count
+    ##   (large Cook's distance), more than 'warnOutliersFraction' = 0.01.
+    ##   You need to either identify issues with particular samples
+    ##   (see the 'note on many outliers' in the vignette), or switch
+    ##   to a different statistical model that is more robust to outliers.
+    ##   See ?detectOutliers for details.
 
 ``` r
 
 outB <- detectOutliers(ddsB)
 c(eligibleSamples=sum(outB$samplesEligible),
-  nOutlierRows=outB$nOutlierRows,
-  nLargeCooksRows=outB$nLargeCooksRows)
+  nOutlierRows=outB$nOutlierRows)
 ```
 
-    ## eligibleSamples    nOutlierRows nLargeCooksRows 
-    ##               0               0             174
+    ## eligibleSamples    nOutlierRows 
+    ##              50             165
 
-No sample is eligible, so `nOutlierRows` is zero, while
-`nLargeCooksRows` counts the rows with a large Cook’s distance in any
-sample. The printed summary says this, and says to run
-*addRobustResiduals* for more detail:
-
-``` r
-
-outB
-```
-
-    ## DESeq outlier summary
-    ## 
-    ## Cook's distance cutoff 4.23: 174 of 2000 rows (8.7%) have a large Cook's distance in some sample,
-    ## but no sample is in a group of 3 or more replicates (e.g. with continuous covariates in
-    ## the design), so p-values are not set to NA. Run addRobustResiduals() for more detail,
-    ## then detectOutliers() again.
-
-We run *addRobustResiduals*, which fits the robust regression with the
-batch variable in the design, and look at the summary again:
+If instead no sample had low enough leverage, for example with one
+sample for each combination of donor and condition, no count would be
+flagged, and *detectOutliers* would report zero rows with outliers, with
+`nLargeCooksRows` giving the number of rows with a large Cook’s distance
+in any sample. The robust residuals do not depend on leverage, and can
+be used to look at outliers in any design. We run *addRobustResiduals*,
+which fits the robust regression with the batch variable in the design,
+and look at the summary:
 
 ``` r
 
@@ -1048,19 +1049,18 @@ outB
 
     ## DESeq outlier summary
     ## 
-    ## Cook's distance cutoff 4.23: 174 of 2000 rows (8.7%) have a large Cook's distance in some sample,
-    ## but no sample is in a group of 3 or more replicates (e.g. with continuous covariates in
-    ## the design), so p-values are not set to NA.
+    ## Cook's distance cutoff 4.23: 165 of 2000 rows (8.2%) have an outlier count
     ## Robust residuals beyond +/-3: 417 large counts and 1249 drop-outs, in 948 of 1997 rows
     ## 
-    ## Top 5 of 50 samples by robust residuals (all samples: topOutlierSamples())
+    ## Top 5 of 50 samples by each of Cook's distance and robust residuals (all samples: topOutlierSamples())
     ## Number of rows with outliers: total (large counts / drop-outs)
-    ##   sample   batch  condition  robust residual
-    ##   s08     -0.718          A   127 (104 / 23)
-    ##   s02     -1.890          A    90 ( 66 / 24)
-    ##   s19     -0.813          A    64 ( 40 / 24)
-    ##   s30     -0.571          B    63 ( 39 / 24)
-    ##   s20     -0.957          A    61 (  2 / 59)
+    ##   sample   batch  condition  Cook's distance  robust residual
+    ##   s08     -0.718          A      49 (49 / 0)   127 (104 / 23)
+    ##   s02     -1.890          A      40 (40 / 0)    90 ( 66 / 24)
+    ##   s19     -0.813          A      25 (25 / 0)    64 ( 40 / 24)
+    ##   s30     -0.571          B      19 (19 / 0)    63 ( 39 / 24)
+    ##   s12     -0.148          A       8 ( 8 / 0)    36 (  9 / 27)
+    ##   s20     -0.957          A       0 ( 0 / 0)    61 (  2 / 59)
 
 #### Looking at a gene when the design has a continuous covariate
 
@@ -1121,14 +1121,13 @@ plotOutlierGene(ddsB, genesB["de_one"], facetBy="batch")
 If outliers are limited to a few genes, the default behavior of
 *results* is usually sufficient. The *p* values for those genes are set
 to `NA`, which can be turned off with `results(dds, cooksCutoff=FALSE)`.
-This only applies to samples in a group of 3 or more replicates. When
-the design has continuous covariates, such as a batch variable, no
-sample is in such a group, so *p* values are not set to `NA`. In that
-case *DESeq* gives a message if many rows have a large Cook’s distance,
-and the robust residuals above can be used to look at the outliers, as
-*addRobustResiduals* allows continuous covariates. The threshold for
-giving the warning or message in *DESeq* can be changed with the
-`warnOutliersFraction` argument.
+This only applies to samples with leverage of at most 1/3 in the design.
+When no sample qualifies, for example with one sample for each
+combination of donor and condition, *p* values are not set to `NA`, and
+the robust residuals above can be used to look at the outliers, as
+*addRobustResiduals* works with any design. The threshold for giving the
+warning in *DESeq* can be changed with the `warnOutliersFraction`
+argument.
 
 If *detectOutliers* and the plots above show that outliers are
 widespread, so that setting the *p* values of many genes to `NA` is not
@@ -1479,7 +1478,7 @@ sessionInfo()
     ##  [5] ShortRead_1.70.0            GenomicAlignments_1.48.0   
     ##  [7] Rsamtools_2.28.0            Biostrings_2.80.2          
     ##  [9] XVector_0.52.0              BiocParallel_1.48.0.1      
-    ## [11] ggplot2_4.0.5               DESeq2_1.55.10             
+    ## [11] ggplot2_4.0.5               DESeq2_1.55.12             
     ## [13] SummarizedExperiment_1.42.0 Biobase_2.72.0             
     ## [15] MatrixGenerics_1.24.0       matrixStats_1.6.0          
     ## [17] GenomicRanges_1.64.0        Seqinfo_1.2.0              

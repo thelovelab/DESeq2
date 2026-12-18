@@ -1,11 +1,42 @@
 # Changelog
 
+## DESeq2 1.55.12
+
+- Cook’s distance uses a new dispersion estimate. The trimmed method of
+  moments estimate was biased low for genes with high dispersion and low
+  counts, which flagged many rows of data without outliers (e.g. 30 to
+  90 per 10,000 genes in simulations with 4 to 6 replicates per group).
+  Now the dispersion is estimated around a robust (Huber) fit of the log
+  counts, leaving out counts far from that fit relative to the spread
+  expected from the fitted dispersion trend, and shrunk toward the trend
+  (empirical Bayes, with the prior variance of the MAP dispersion
+  estimates). The lower bound of 0.04 is kept. The dispersion is stored
+  in mcols(dds)\$dispCooks. In simulations without outliers, fewer than
+  5 rows per 10,000 are flagged. With 3 to 5 replicates per group, fewer
+  outlier counts are flagged than before.
+- Samples are eligible for outlier flagging if their leverage in the
+  design (diagonal of the hat matrix of the model matrix) is at most
+  1/3. For designs with groups only, this is the same as before (groups
+  of 3 or more replicates). Designs with numeric covariates and many
+  samples relative to the number of coefficients now have outliers
+  flagged, and the warning.
+
+## DESeq2 1.55.11
+
+- Gene-wise dispersion estimation: genes whose rough/moments starting
+  value was \<= 0 started the line search at minDisp, where the gradient
+  on the log scale is ~0, and were left at dispGeneEst = 1e-8 even when
+  the Cox-Reid adjusted likelihood has its maximum above it. These genes
+  are now refit with the grid search. This mostly affects low dispersion
+  data with few samples, where the stuck genes were left out of the
+  trend fit, biasing the trend upward. Thanks to Jaret Arnold
+  ([@musharna](https://github.com/musharna)) for the report.
+
 ## DESeq2 1.55.9
 
 - DESeq() has a new argument ‘warnOutliersFraction’ (default 0.01):
   DESeq() warns when more than this fraction of non-zero rows have an
-  outlier count. Set to 1 to turn off the warning, and the message for
-  designs where no sample is eligible for outlier flagging.
+  outlier count. Set to 1 to turn off the warning.
 
 ## DESeq2 1.55.6
 

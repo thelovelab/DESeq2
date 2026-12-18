@@ -128,10 +128,10 @@ plotOutlierECDF(dds, type="robust", nLabel=3)
 
 head(plotOutlierECDF(dds, returnData=TRUE))
 #>    sample tailQuantile  logZScore labeled
-#> 1 sample1    0.4135487 -1.1034128   FALSE
-#> 2 sample2    0.5214068  0.1276201   FALSE
-#> 3 sample3    0.5981302  0.8568092   FALSE
-#> 4 sample4    0.7145780  1.8016887   FALSE
-#> 5 sample5    0.5193266  0.1063858   FALSE
-#> 6 sample6    0.5871662  0.7585385   FALSE
+#> 1 sample1    0.3083411 -0.7537140   FALSE
+#> 2 sample2    0.3433707 -0.1146581   FALSE
+#> 3 sample3    0.4111173  0.9547588   FALSE
+#> 4 sample4    0.4279316  1.1928215   FALSE
+#> 5 sample5    0.2694152 -1.5551955   FALSE
+#> 6 sample6    0.3911522  0.6591057   FALSE
 ```

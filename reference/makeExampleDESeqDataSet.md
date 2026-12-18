@@ -156,26 +156,17 @@ dds
 
 dds <- makeExampleDESeqDataSet(outliers=TRUE)
 dds <- DESeq(dds, quiet=TRUE)
-#> Warning: the software is identifying the data as having many outliers.
-#>   This dataset has 14 of 1000 non-zero rows (1.4%) with large Cook's distance
-#>   (more than DESeq argument 'warnOutliersFraction' = 0.01, see vignette for definition).
-#>   You need to either identify issues with particular samples
-#>   (see the 'note on many outliers' in the vignette), or switch
-#>   to a different statistical model that is more robust to outliers.
-#>   See ?detectOutliers for details.
 detectOutliers(dds)
 #> DESeq outlier summary
 #> 
-#> Cook's distance cutoff 7.56: 14 of 1000 rows (1.4%) have an outlier count
+#> Cook's distance cutoff 7.56: 8 of 1000 rows (0.8%) have an outlier count
 #> 
 #> Top 5 of 12 samples by Cook's distance (all samples: topOutlierSamples())
 #> Number of rows with outliers: total (large counts / drop-outs)
-#>   sample    condition  Cook's distance
-#>   sample6           A        9 (9 / 0)
-#>   sample8           B        3 (3 / 0)
-#>   sample4           A        1 (1 / 0)
-#>   sample9           B        1 (1 / 0)
-#>   sample10          B        1 (1 / 0)
+#>   sample   condition  Cook's distance
+#>   sample6          A        6 (6 / 0)
+#>   sample8          B        2 (2 / 0)
+#>   sample9          B        1 (1 / 0)
 
 dds <- makeExampleDESeqDataSet(m=20, betaSD=1, deFrac=0.1, batchEffect=TRUE)
 dds$batch

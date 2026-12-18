@@ -127,13 +127,12 @@ DESeq(
   [`detectOutliers`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)),
   `DESeq` will give a warning suggesting to look for problematic samples
   or to use a model more robust to outliers. Must be between 0 and 1;
-  set to 1 to never give this warning (default is 0.01). If no sample is
-  in a group with 3 or more replicates (e.g. with numeric covariates in
-  the design), p-values are not set to `NA` for outliers, and `DESeq`
-  instead gives a message (unless `quiet=TRUE`) if more than this
-  fraction of rows have a large Cook's distance in any sample, pointing
-  to
+  set to 1 to never give this warning (default is 0.01). If no sample
+  has leverage of at most 1/3 in the design (e.g. one sample for each
+  combination of two factors), no count is flagged as an outlier and
+  there is no warning; see
   [`addRobustResiduals`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md)
+  for looking at outliers in such designs
 
 - minmu:
 
@@ -207,8 +206,9 @@ critical for differential expression analysis. Analysis without
 replicates was deprecated in v1.20 and is no longer supported since
 v1.22.
 
-Genes with extreme Cook's distance for a sample (in a group with 3 or
-more replicates) are flagged by
+Genes with extreme Cook's distance for a sample (a sample with leverage
+of at most 1/3 in the design, e.g. in a group with 3 or more replicates)
+are flagged by
 [`results`](https://thelovelab.github.io/DESeq2/reference/results.md),
 which sets their p-values to `NA`. `DESeq` calls
 [`detectOutliers`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)

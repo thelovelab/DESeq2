@@ -18,7 +18,7 @@ demonstrates typical workflows. [An RNA-seq
 workflow](http://www.bioconductor.org/help/workflows/rnaseqGene/) on the
 Bioconductor website covers similar material to this vignette but at a
 slower pace, including the generation of count matrices from FASTQ
-files. DESeq2 package version: 1.55.10
+files. DESeq2 package version: 1.55.12
 
 ## Standard workflow
 
@@ -688,17 +688,17 @@ res
     ## DataFrame with 8148 rows and 6 columns
     ##               baseMean log2FoldChange     lfcSE       stat    pvalue      padj
     ##              <numeric>      <numeric> <numeric>  <numeric> <numeric> <numeric>
-    ## FBgn0000008   95.28865     0.00399148  0.225010  0.0177391 0.9858470  0.996699
-    ## FBgn0000017 4359.09632    -0.23842494  0.127094 -1.8759764 0.0606585  0.289604
-    ## FBgn0000018  419.06811    -0.10185506  0.146568 -0.6949338 0.4870968  0.822681
-    ## FBgn0000024    6.41105     0.21429657  0.691557  0.3098756 0.7566555  0.939146
-    ## FBgn0000032  990.79225    -0.08896298  0.146253 -0.6082822 0.5430003  0.848881
+    ## FBgn0000008   95.28865     0.00410713  0.221326   0.018557 0.9851945  0.996174
+    ## FBgn0000017 4359.09632    -0.23842492  0.127087  -1.876082 0.0606441  0.284531
+    ## FBgn0000018  419.06811    -0.10185097  0.145299  -0.700974 0.4833193  0.814410
+    ## FBgn0000024    6.41105     0.21147889  0.674682   0.313450 0.7539390  0.936236
+    ## FBgn0000032  990.79225    -0.08896266  0.146110  -0.608875 0.5426076  0.844941
     ## ...                ...            ...       ...        ...       ...       ...
-    ## FBgn0261564   1160.028     -0.0857255  0.108354 -0.7911643 0.4288481  0.789246
-    ## FBgn0261565    620.388     -0.2943294  0.140496 -2.0949303 0.0361772  0.206423
-    ## FBgn0261570   3212.969      0.2971841  0.126742  2.3447877 0.0190379  0.133380
-    ## FBgn0261573   2243.936      0.0146611  0.111365  0.1316493 0.8952617  0.977565
-    ## FBgn0261574   4863.807      0.0179729  0.194137  0.0925784 0.9262385  0.986726
+    ## FBgn0261564   1160.028     -0.0856861  0.107097 -0.8000792 0.4236649  0.780713
+    ## FBgn0261565    620.388     -0.2942932  0.139680 -2.1069049 0.0351258  0.198130
+    ## FBgn0261570   3212.969      0.2971839  0.126662  2.3462679 0.0189625  0.129899
+    ## FBgn0261573   2243.936      0.0146580  0.110670  0.1324476 0.8946303  0.976256
+    ## FBgn0261574   4863.807      0.0179679  0.195833  0.0917508 0.9268960  0.986178
 
 Note that we could have specified the coefficient or contrast we want to
 build a results table for, using either of the following equivalent
@@ -752,17 +752,17 @@ resLFC
     ## DataFrame with 8148 rows and 5 columns
     ##               baseMean log2FoldChange     lfcSE    pvalue      padj
     ##              <numeric>      <numeric> <numeric> <numeric> <numeric>
-    ## FBgn0000008   95.28865     0.00195376  0.152654 0.9858470  0.996699
-    ## FBgn0000017 4359.09632    -0.18810628  0.120870 0.0606585  0.289604
-    ## FBgn0000018  419.06811    -0.06893831  0.122805 0.4870968  0.822681
-    ## FBgn0000024    6.41105     0.01786546  0.199499 0.7566555  0.939146
-    ## FBgn0000032  990.79225    -0.06001511  0.121962 0.5430003  0.848881
+    ## FBgn0000008   95.28865     0.00210635  0.151956 0.9851945  0.996174
+    ## FBgn0000017 4359.09632    -0.18841180  0.120868 0.0606441  0.284531
+    ## FBgn0000018  419.06811    -0.06962106  0.122278 0.4833193  0.814410
+    ## FBgn0000024    6.41105     0.01864546  0.200190 0.7539390  0.936236
+    ## FBgn0000032  990.79225    -0.06025796  0.122079 0.5426076  0.844941
     ## ...                ...            ...       ...       ...       ...
-    ## FBgn0261564   1160.028     -0.0669829 0.0976567 0.4288481  0.789246
-    ## FBgn0261565    620.388     -0.2284564 0.1362122 0.0361772  0.206423
-    ## FBgn0261570   3212.969      0.2395981 0.1237304 0.0190379  0.133380
-    ## FBgn0261573   2243.936      0.0115395 0.0981689 0.8952617  0.977565
-    ## FBgn0261574   4863.807      0.0101618 0.1417667 0.9262385  0.986726
+    ## FBgn0261564   1160.028    -0.06841133 0.0968607 0.4236649  0.780713
+    ## FBgn0261565    620.388    -0.22964278 0.1355052 0.0351258  0.198130
+    ## FBgn0261570   3212.969     0.24032675 0.1236488 0.0189625  0.129899
+    ## FBgn0261573   2243.936     0.01145735 0.0978106 0.8946303  0.976256
+    ## FBgn0261574   4863.807     0.00467799 0.1426220 0.9268960  0.986178
 
 Shrinkage estimation is discussed more in a [later
 section](#moreshrink).
@@ -822,9 +822,9 @@ summary(res)
     ## 
     ## out of 8148 with nonzero total read count
     ## adjusted p-value < 0.1
-    ## LFC > 0 (up)       : 533, 6.5%
-    ## LFC < 0 (down)     : 536, 6.6%
-    ## outliers [1]       : 0, 0%
+    ## LFC > 0 (up)       : 543, 6.7%
+    ## LFC < 0 (down)     : 553, 6.8%
+    ## outliers [1]       : 3, 0.037%
     ## low counts [2]     : 0, 0%
     ## (mean count < 5)
     ## [1] see 'cooksCutoff' argument of ?results
@@ -837,7 +837,7 @@ How many adjusted p-values were less than 0.1?
 sum(res$padj < 0.1, na.rm=TRUE)
 ```
 
-    ## [1] 1069
+    ## [1] 1096
 
 The *results* function contains a number of arguments to customize the
 results table which is generated. You can read about these arguments by
@@ -860,9 +860,9 @@ summary(res05)
     ## 
     ## out of 8148 with nonzero total read count
     ## adjusted p-value < 0.05
-    ## LFC > 0 (up)       : 416, 5.1%
-    ## LFC < 0 (down)     : 437, 5.4%
-    ## outliers [1]       : 0, 0%
+    ## LFC > 0 (up)       : 425, 5.2%
+    ## LFC < 0 (down)     : 450, 5.5%
+    ## outliers [1]       : 3, 0.037%
     ## low counts [2]     : 0, 0%
     ## (mean count < 5)
     ## [1] see 'cooksCutoff' argument of ?results
@@ -873,7 +873,7 @@ summary(res05)
 sum(res05$padj < 0.05, na.rm=TRUE)
 ```
 
-    ## [1] 853
+    ## [1] 875
 
 #### Independent hypothesis weighting
 
@@ -1180,33 +1180,33 @@ resSig
 
     ## log2 fold change (MLE): condition treated vs untreated 
     ## Wald test p-value: condition treated vs untreated 
-    ## DataFrame with 1069 rows and 6 columns
+    ## DataFrame with 1096 rows and 6 columns
     ##              baseMean log2FoldChange     lfcSE      stat       pvalue
     ##             <numeric>      <numeric> <numeric> <numeric>    <numeric>
-    ## FBgn0039155   730.992       -4.61695 0.1667827  -27.6824 1.13645e-168
-    ## FBgn0025111  1504.272        2.90205 0.1261989   22.9958 5.13138e-117
-    ## FBgn0029167  3709.741       -2.19491 0.0957474  -22.9240 2.68012e-116
-    ## FBgn0003360  4344.597       -3.17683 0.1416166  -22.4326 1.89322e-111
-    ## FBgn0035085   638.757       -2.55819 0.1359972  -18.8106  6.18405e-79
+    ## FBgn0039155   730.992       -4.61739 0.1656523  -27.8740 5.51913e-171
+    ## FBgn0029167  3709.741       -2.19488 0.0945647  -23.2104 3.57609e-119
+    ## FBgn0025111  1504.272        2.90208 0.1256743   23.0921 5.55941e-118
+    ## FBgn0003360  4344.597       -3.17682 0.1419414  -22.3812 5.99603e-111
+    ## FBgn0035085   638.757       -2.55836 0.1347485  -18.9862  2.21818e-80
     ## ...               ...            ...       ...       ...          ...
-    ## FBgn0003890 1644.2002      -0.495185  0.199269  -2.48501    0.0129549
-    ## FBgn0010053  178.3259      -0.516894  0.208034  -2.48466    0.0129675
-    ## FBgn0034997 5125.8312       0.250348  0.100801   2.48360    0.0130063
-    ## FBgn0004359   84.1178       0.646359  0.260308   2.48306    0.0130260
-    ## FBgn0027604  283.2465      -0.578675  0.233077  -2.48277    0.0130366
+    ## FBgn0029870  2383.040      -0.270151 0.1092081  -2.47373    0.0133711
+    ## FBgn0036546   215.067       0.371187 0.1500738   2.47337    0.0133847
+    ## FBgn0260748  4507.098      -0.209137 0.0845715  -2.47291    0.0134019
+    ## FBgn0028428    95.835       0.463425 0.1874733   2.47195    0.0134377
+    ## FBgn0039612  5772.312      -0.297041 0.1201722  -2.47180    0.0134436
     ##                     padj
     ##                <numeric>
-    ## FBgn0039155 9.25981e-165
-    ## FBgn0025111 2.09053e-113
-    ## FBgn0029167 7.27920e-113
-    ## FBgn0003360 3.85649e-108
-    ## FBgn0035085  1.00775e-75
+    ## FBgn0039155 4.49533e-167
+    ## FBgn0029167 1.45636e-115
+    ## FBgn0025111 1.50938e-114
+    ## FBgn0003360 1.22094e-107
+    ## FBgn0035085  3.61342e-77
     ## ...                  ...
-    ## FBgn0003890    0.0991143
-    ## FBgn0010053    0.0991176
-    ## FBgn0034997    0.0993210
-    ## FBgn0004359    0.0993659
-    ## FBgn0027604    0.0993659
+    ## FBgn0029870    0.0997321
+    ## FBgn0036546    0.0997423
+    ## FBgn0260748    0.0997790
+    ## FBgn0028428    0.0999070
+    ## FBgn0039612    0.0999070
 
 ### Multi-factor designs
 
@@ -1320,12 +1320,12 @@ head(resMF)
     ## DataFrame with 6 rows and 6 columns
     ##               baseMean log2FoldChange     lfcSE      stat    pvalue      padj
     ##              <numeric>      <numeric> <numeric> <numeric> <numeric> <numeric>
-    ## FBgn0000008   95.28865     -0.0390130  0.218997 -0.178144 0.8586100  0.947833
-    ## FBgn0000017 4359.09632     -0.2548984  0.113535 -2.245099 0.0247617  0.131475
-    ## FBgn0000018  419.06811     -0.0625571  0.129956 -0.481372 0.6302523  0.852180
-    ## FBgn0000024    6.41105      0.3097331  0.750231  0.412850 0.6797164  0.877741
-    ## FBgn0000032  990.79225     -0.0465134  0.120215 -0.386918 0.6988171  0.886082
-    ## FBgn0000037   14.11443      0.4541562  0.523436  0.867644 0.3855893  0.691941
+    ## FBgn0000008   95.28865     -0.0388984  0.212031 -0.183456 0.8544400  0.943757
+    ## FBgn0000017 4359.09632     -0.2549021  0.114629 -2.223707 0.0261681  0.131373
+    ## FBgn0000018  419.06811     -0.0625462  0.126085 -0.496063 0.6198502  0.840076
+    ## FBgn0000024    6.41105      0.3024635  0.720115  0.420021 0.6744701  0.870444
+    ## FBgn0000032  990.79225     -0.0465132  0.119327 -0.389796 0.6966873  0.879236
+    ## FBgn0000037   14.11443      0.4496161  0.505149  0.890066 0.3734304  0.673315
 
 It is also possible to retrieve the log2 fold changes, *p* values and
 adjusted *p* values of variables other than the last one in the design.
@@ -1354,12 +1354,12 @@ head(resMFType)
     ## DataFrame with 6 rows and 6 columns
     ##               baseMean log2FoldChange     lfcSE      stat    pvalue      padj
     ##              <numeric>      <numeric> <numeric> <numeric> <numeric> <numeric>
-    ## FBgn0000008   95.28865      -0.265123  0.217459 -1.219189 0.2227725  0.492729
-    ## FBgn0000017 4359.09632      -0.103203  0.113399 -0.910090 0.3627748  0.642817
-    ## FBgn0000018  419.06811       0.225857  0.128864  1.752669 0.0796589  0.271610
-    ## FBgn0000024    6.41105       0.302083  0.745703  0.405099 0.6854049        NA
-    ## FBgn0000032  990.79225       0.233891  0.119646  1.954855 0.0506002  0.206081
-    ## FBgn0000037   14.11443      -0.053260  0.521939 -0.102043 0.9187228  0.969866
+    ## FBgn0000008   95.28865      -0.264654  0.210473 -1.257427 0.2085992  0.474900
+    ## FBgn0000017 4359.09632      -0.103213  0.114494 -0.901473 0.3673368  0.647568
+    ## FBgn0000018  419.06811       0.225674  0.124982  1.805653 0.0709726  0.253787
+    ## FBgn0000024    6.41105       0.296900  0.715962  0.414687 0.6783713  0.861632
+    ## FBgn0000032  990.79225       0.233865  0.118755  1.969306 0.0489180  0.201070
+    ## FBgn0000037   14.11443      -0.056577  0.503694 -0.112324 0.9105664  0.967314
 
 If the variable is continuous or an interaction term (see [section on
 interactions](#interactions)) then the results can be extracted using
@@ -1463,13 +1463,13 @@ head(assay(vsd), 3)
 ```
 
     ##              treated1  treated2  treated3 untreated1 untreated2 untreated3
-    ## FBgn0000008  7.777746  7.984491  7.765448   7.735026   7.807720   7.997378
-    ## FBgn0000017 11.954934 12.035700 12.028610  12.049838  12.295662  12.471723
-    ## FBgn0000018  9.219162  9.089390  9.028791   9.374577   9.173538   9.052143
+    ## FBgn0000008  7.731737  7.943187  7.719149   7.688004   7.762414   7.956356
+    ## FBgn0000017 11.951570 12.032516 12.025411  12.046684  12.292995  12.469358
+    ## FBgn0000018  9.198901  9.067456  9.006036   9.356172   9.152702   9.029707
     ##             untreated4
-    ## FBgn0000008   7.832458
-    ## FBgn0000017  12.089675
-    ## FBgn0000018   9.142848
+    ## FBgn0000008   7.787727
+    ## FBgn0000017  12.086606
+    ## FBgn0000018   9.121618
 
 #### Variance stabilizing transformation
 
@@ -2259,23 +2259,43 @@ distance*, a measure of how much a single sample influences the fitted
 coefficients (Cook 1977). The matrix is stored in
 `assays(dds)[["cooks"]]`. The *results* function sets the *p* values and
 adjusted *p* values to `NA` for genes with a Cook’s distance above a
-cutoff in a sample belonging to a group of 3 or more replicates (samples
-with an identical row in the design matrix). The cutoff is the 99%
-quantile of the F(p,m-p) distribution, with *p* the number of parameters
-and *m* the number of samples, and can be changed with the `cooksCutoff`
+cutoff in an eligible sample (see below). The cutoff is the 99% quantile
+of the F(p,m-p) distribution, with *p* the number of parameters and *m*
+the number of samples, and can be changed with the `cooksCutoff`
 argument of *results* (`cooksCutoff=FALSE` turns off the filtering).
-With continuous variables in the design, no sample belongs to such a
-group, so *p* values are not set to `NA`, and *DESeq* instead gives a
-message if many rows have a large Cook’s distance.
+
+Cook’s distance needs a dispersion for each gene. If it used the usual
+dispersion estimate, a large outlier would inflate that estimate and so
+hide itself. Instead, the dispersion used for Cook’s distance is
+estimated around a robust (Huber) fit of the log counts, leaving out
+counts far from that fit (relative to the spread expected for genes with
+similar mean expression, from the fitted dispersion trend), and shrunk
+toward the fitted dispersion trend. A single count far outside the range
+of the other counts in its group is left out and does not inflate the
+dispersion, while a gene whose counts are spread widely across samples
+keeps a large dispersion, and its large counts are not flagged. The
+dispersion used is stored in `mcols(dds)$dispCooks`.
+
+A count can be flagged only if its sample has leverage of at most 1/3 in
+the design, that is, the fitted value for that sample does not depend
+too heavily on the sample itself. For a design with groups only, these
+are the samples in a group of 3 or more replicates (samples with an
+identical row in the design matrix). For a design with continuous
+covariates, this holds for most samples when there are many samples
+relative to the number of coefficients. When no sample has low enough
+leverage, for example with one sample for each combination of donor and
+condition, no count is flagged. With 3 to 5 replicates per group, few
+counts are flagged: with so few samples, a single extreme count is hard
+to tell apart from a gene with high dispersion.
 
 If more than 1% of the rows that are not all zero have an outlier count,
 *DESeq* gives a warning, based on *detectOutliers*. The threshold can be
 changed with the `warnOutliersFraction` argument
-(`warnOutliersFraction=1` turns off the warning and the message).
-*detectOutliers* returns the number of rows with an outlier and, for
-each sample, the number of rows in which it has a large Cook’s distance.
-A quick look at whether a single sample is consistently higher than the
-others (here this is not the case):
+(`warnOutliersFraction=1` turns off the warning). *detectOutliers*
+returns the number of rows with an outlier and, for each sample, the
+number of rows in which it has a large Cook’s distance. A quick look at
+whether a single sample is consistently higher than the others (here
+this is not the case):
 
 ``` r
 
@@ -2422,9 +2442,9 @@ addmargins(table(filtering=(res$padj < .1),
 
     ##          noFiltering
     ## filtering FALSE TRUE  Sum
-    ##     FALSE  7079    0 7079
-    ##     TRUE      0 1069 1069
-    ##     Sum    7079 1069 8148
+    ##     FALSE  7049    0 7049
+    ##     TRUE      0 1096 1096
+    ##     Sum    7049 1096 8145
 
 ### Tests of log2 fold change above or below a threshold
 
@@ -2497,7 +2517,7 @@ substr(names(mcols(dds)),1,10)
     ##  [6] "dispGeneIt" "dispFit"    "dispersion" "dispIter"   "dispOutlie"
     ## [11] "dispMAP"    "Intercept"  "condition_" "SE_Interce" "SE_conditi"
     ## [16] "WaldStatis" "WaldStatis" "WaldPvalue" "WaldPvalue" "betaConv"  
-    ## [21] "betaIter"   "deviance"   "maxCooks"
+    ## [21] "betaIter"   "deviance"   "maxCooks"   "dispCooks"
 
 ``` r
 
@@ -2520,20 +2540,20 @@ each gene and sample are stored as matrices in the assays slot:
 head(assays(dds)[["mu"]])
 ```
 
-    ##               treated1    treated2    treated3 untreated1 untreated2
-    ## FBgn0000008  154.18297   72.011890   78.553988  107.92325  169.00095
-    ## FBgn0000017 6441.09688 3008.344869 3281.645427 5333.50912 8351.93629
-    ## FBgn0000018  657.53926  307.106832  335.006715  495.29423  775.59928
-    ## FBgn0000024   11.43421    5.340404    5.825567    6.91794   10.83305
-    ## FBgn0000032 1559.80292  728.513359  794.696964 1164.47564 1823.49484
-    ## FBgn0000037   27.23930   12.722244   13.878028   13.84125   21.67451
+    ##               treated1    treated2    treated3  untreated1 untreated2
+    ## FBgn0000008  154.14580   71.994527   78.535048  107.888579  168.94666
+    ## FBgn0000017 6441.09677 3008.344817 3281.645371 5333.508965 8351.93606
+    ## FBgn0000018  657.57463  307.123353  335.024736  495.319471  775.63881
+    ## FBgn0000024   11.42544    5.336304    5.821093    6.926142   10.84590
+    ## FBgn0000032 1559.80649  728.515022  794.698778 1164.478041 1823.49860
+    ## FBgn0000037   27.21021   12.708657   13.863207   13.851427   21.69045
     ##              untreated3  untreated4
-    ## FBgn0000008   60.947217   70.828452
-    ## FBgn0000017 3011.978798 3500.304091
-    ## FBgn0000018  279.706228  325.054365
-    ## FBgn0000024    3.906750    4.540143
-    ## FBgn0000032  657.611313  764.228344
-    ## FBgn0000037    7.816532    9.083808
+    ## FBgn0000008   60.927638   70.805698
+    ## FBgn0000017 3011.978712 3500.303991
+    ## FBgn0000018  279.720483  325.070930
+    ## FBgn0000024    3.911382    4.545526
+    ## FBgn0000032  657.612670  764.229921
+    ## FBgn0000037    7.822280    9.090489
 
 ``` r
 
@@ -2541,19 +2561,19 @@ head(assays(dds)[["cooks"]])
 ```
 
     ##               treated1    treated2    treated3 untreated1   untreated2
-    ## FBgn0000008 0.08564565 0.297964298 0.077021521 0.10556148 0.0135846197
-    ## FBgn0000017 0.01275474 0.004120273 0.002353591 0.08760807 0.0105562769
-    ## FBgn0000018 0.09813824 0.005595703 0.054059461 0.17277269 0.0021395029
-    ## FBgn0000024 0.06482596 0.129406896 0.030982961 0.26445639 0.0005741831
-    ## FBgn0000032 0.07625620 0.017481712 0.020056352 0.32377428 0.0211262017
-    ## FBgn0000037 0.45819676 0.026766117 0.151000426 0.01530776 0.0859061170
+    ## FBgn0000008 0.08427560 0.292372896 0.075165336 0.10346710 0.0132526320
+    ## FBgn0000017 0.02032262 0.006547922 0.003741837 0.13952282 0.0168285987
+    ## FBgn0000018 0.13262868 0.007469740 0.072152116 0.23229513 0.0029156356
+    ## FBgn0000024 0.04010829 0.095193868 0.022078627 0.18366996 0.0003097892
+    ## FBgn0000032 0.11356841 0.025811956 0.029653127 0.48092859 0.0315021061
+    ## FBgn0000037 0.29170000 0.019689486 0.108343274 0.01076366 0.0567795433
     ##             untreated3   untreated4
-    ## FBgn0000008 0.19761575 0.0004998745
-    ## FBgn0000017 0.18275047 0.0548693390
-    ## FBgn0000018 0.07090752 0.0104402584
-    ## FBgn0000024 0.02968291 0.0809265572
-    ## FBgn0000032 0.02151283 0.0764805449
-    ## FBgn0000037 0.02257542 0.2489127108
+    ## FBgn0000008 0.19384610 0.0004633116
+    ## FBgn0000017 0.29042762 0.0872576173
+    ## FBgn0000018 0.09408024 0.0139340556
+    ## FBgn0000024 0.02322762 0.0615864885
+    ## FBgn0000032 0.03170819 0.1130021128
+    ## FBgn0000037 0.01740511 0.1903744959
 
 The dispersions $`\alpha_i`$ can be accessed with the *dispersions*
 function.
@@ -2563,14 +2583,14 @@ function.
 head(dispersions(dds))
 ```
 
-    ## [1] 0.03082228 0.01305447 0.01518649 0.23983769 0.01654718 0.12963629
+    ## [1] 0.02947604 0.01305298 0.01488231 0.22124503 0.01651281 0.12067340
 
 ``` r
 
 head(mcols(dds)$dispersion)
 ```
 
-    ## [1] 0.03082228 0.01305447 0.01518649 0.23983769 0.01654718 0.12963629
+    ## [1] 0.02947604 0.01305298 0.01488231 0.22124503 0.01651281 0.12067340
 
 The size factors $`s_j`$ are accessible via *sizeFactors*:
 
@@ -2596,12 +2616,12 @@ head(coef(dds))
 ```
 
     ##             Intercept condition_treated_vs_untreated
-    ## FBgn0000008  6.559896                     0.00399148
-    ## FBgn0000017 12.186903                    -0.23842494
-    ## FBgn0000018  8.758176                    -0.10185506
-    ## FBgn0000024  2.596376                     0.21429657
-    ## FBgn0000032  9.991499                    -0.08896298
-    ## FBgn0000037  3.596936                     0.46606939
+    ## FBgn0000008  6.559432                    0.004107135
+    ## FBgn0000017 12.186903                   -0.238424921
+    ## FBgn0000018  8.758249                   -0.101850970
+    ## FBgn0000024  2.598086                    0.211478894
+    ## FBgn0000032  9.991502                   -0.088962660
+    ## FBgn0000037  3.597997                    0.463467131
 
 The beta prior variance $`\sigma_r^2`$ is stored as an attribute of the
 *DESeqDataSet*:
@@ -2640,7 +2660,7 @@ priorInfo(resLFC)
     ## [1] 0
     ## 
     ## $prior.control$prior.scale
-    ## [1] 0.2031588
+    ## [1] 0.2043089
     ## 
     ## $prior.control$prior.df
     ## [1] 1
@@ -2652,7 +2672,7 @@ priorInfo(resLFC)
     ## [1] 15
     ## 
     ## $prior.control$prior.var
-    ## [1] 0.0412735
+    ## [1] 0.04174214
 
 ``` r
 
@@ -2666,11 +2686,11 @@ priorInfo(resNorm)
     ## [1] "DESeq2"
     ## 
     ## $version
-    ## [1] '1.55.10'
+    ## [1] '1.55.12'
     ## 
     ## $betaPriorVar
     ##        Intercept conditiontreated 
-    ##     1.000000e+06     1.049206e-01
+    ##     1.000000e+06     1.059265e-01
 
 ``` r
 
@@ -2688,19 +2708,19 @@ priorInfo(resAsh)
     ## 
     ## $fitted_g
     ## $pi
-    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.128392368
-    ##  [7] 0.000000000 0.452702458 0.057818377 0.000000000 0.176425358 0.000000000
-    ## [13] 0.120967167 0.027145784 0.005428256 0.018807845 0.012312387 0.000000000
+    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.118668710
+    ##  [7] 0.000000000 0.423437923 0.100040736 0.000000000 0.170217458 0.000000000
+    ## [13] 0.124050626 0.025685931 0.006800837 0.018761859 0.012335921 0.000000000
     ## [19] 0.000000000 0.000000000 0.000000000 0.000000000
     ## 
     ## $mean
     ##  [1] 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
     ## 
     ## $sd
-    ##  [1] 0.006752731 0.009549803 0.013505461 0.019099607 0.027010923 0.038199213
-    ##  [7] 0.054021845 0.076398426 0.108043690 0.152796852 0.216087381 0.305593704
-    ## [13] 0.432174761 0.611187408 0.864349522 1.222374817 1.728699044 2.444749633
-    ## [19] 3.457398088 4.889499267 6.914796176 9.778998533
+    ##  [1] 0.006752242 0.009549113 0.013504484 0.019098225 0.027008969 0.038196450
+    ##  [7] 0.054017938 0.076392900 0.108035875 0.152785800 0.216071751 0.305571601
+    ## [13] 0.432143502 0.611143201 0.864287004 1.222286402 1.728574007 2.444572805
+    ## [19] 3.457148015 4.889145610 6.914296030 9.778291220
     ## 
     ## attr(,"class")
     ## [1] "normalmix"
@@ -2717,24 +2737,24 @@ dispersionFunction(dds)
 
     ## function (q) 
     ## coefs[1] + coefs[2]/q
-    ## <bytecode: 0x63f452ba21f8>
-    ## <environment: 0x63f452ba1ba0>
+    ## <bytecode: 0x5c520e37e828>
+    ## <environment: 0x5c520e382000>
     ## attr(,"coefficients")
     ## asymptDisp  extraPois 
-    ## 0.01377513 2.88413303 
+    ## 0.01391879 2.67413697 
     ## attr(,"fitType")
     ## [1] "parametric"
     ## attr(,"varLogDispEsts")
-    ## [1] 1.025797
+    ## [1] 1.060571
     ## attr(,"dispPriorVar")
-    ## [1] 0.535439
+    ## [1] 0.5702129
 
 ``` r
 
 attr(dispersionFunction(dds), "dispPriorVar")
 ```
 
-    ## [1] 0.535439
+    ## [1] 0.5702129
 
 The version of DESeq2 which was used to construct the *DESeqDataSet*
 object, or the version used when *DESeq* was run, is stored here:
@@ -2744,7 +2764,7 @@ object, or the version used when *DESeq* was run, is stored here:
 metadata(dds)[["version"]]
 ```
 
-    ## [1] '1.55.10'
+    ## [1] '1.55.12'
 
 ### Sample-/gene-dependent normalization factors
 
@@ -3754,7 +3774,7 @@ sessionInfo()
     ##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            
     ##  [3] vsn_3.80.0                  ggplot2_4.0.5              
     ##  [5] airway_1.32.0               tximeta_1.30.1             
-    ##  [7] DESeq2_1.55.10              SummarizedExperiment_1.42.0
+    ##  [7] DESeq2_1.55.12              SummarizedExperiment_1.42.0
     ##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      
     ## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       
     ## [13] Seqinfo_1.2.0               IRanges_2.46.0             

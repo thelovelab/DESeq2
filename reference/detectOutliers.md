@@ -8,10 +8,7 @@ or
 This function is called by `DESeq` to give a warning when many rows
 contain outliers. Rows with an outlier are assigned a p-value of `NA` by
 [`results`](https://thelovelab.github.io/DESeq2/reference/results.md)
-(see its `cooksCutoff` argument). Only samples belonging to a group with
-3 or more replicates (including itself) are considered, as it is
-difficult to judge which sample might be an outlier with fewer
-replicates. Counts are not modified.
+(see its `cooksCutoff` argument). Counts are not modified.
 
 ## Usage
 
@@ -71,8 +68,8 @@ and their covariates in the design):
 
 - `fracOutlierRows`: `nOutlierRows / nTestedRows`
 
-- `samplesEligible`: logical, samples considered (in a group with 3 or
-  more replicates)
+- `samplesEligible`: logical, samples considered (leverage of at most
+  1/3, e.g. in a group with 3 or more replicates)
 
 - `outlierPerSample`: for each eligible sample, the number of rows in
   which it has Cook's distance above the cutoff
@@ -80,9 +77,8 @@ and their covariates in the design):
 - `nLargeCooksRows`, `fracLargeCooksRows`: the number (and fraction of
   `nTestedRows`) of rows in which any sample, eligible or not, has
   Cook's distance above the cutoff. This differs from `nOutlierRows` for
-  designs in which samples are not eligible, e.g. with numeric
-  covariates, where no sample is in a group with 3 or more replicates,
-  and so `nOutlierRows` is zero and
+  designs in which samples are not eligible, e.g. one sample for each
+  combination of two factors, where `nOutlierRows` is zero and
   [`results`](https://thelovelab.github.io/DESeq2/reference/results.md)
   does not set p-values to `NA`
 
@@ -118,6 +114,25 @@ has been run, the list also contains
 If Cook's distances were not calculated, or there are no samples or
 degrees of freedom for which to calculate them, `nOutlierRows` is zero.
 
+## Details
+
+The dispersion used for Cook's distance is estimated around a robust
+(Huber) fit of the log counts, the same fit as in
+[`addRobustResiduals`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md),
+leaving out counts far from that fit (relative to the spread expected
+for genes with similar mean expression, from the fitted dispersion
+trend), and shrunk toward the fitted dispersion trend. In this way the
+dispersion is not inflated by the outlier counts themselves. It is
+stored in `mcols(object)$dispCooks`.
+
+Only samples with leverage of at most 1/3 in the design are considered,
+that is, samples whose fitted value does not depend too heavily on the
+sample itself. For a design with groups only, these are the samples in a
+group with 3 or more replicates (including itself). For a design with
+numeric covariates, this holds for most samples when there are many
+samples relative to the number of coefficients. With fewer replicates it
+is difficult to judge which sample might be an outlier.
+
 ## See also
 
 [`DESeq`](https://thelovelab.github.io/DESeq2/reference/DESeq.md),
@@ -138,8 +153,8 @@ dds <- DESeq(dds)
 #> final dispersion estimates
 #> fitting model and testing
 #> Warning: the software is identifying the data as having many outliers.
-#>   This dataset has 5 of 200 non-zero rows (2.5%) with large Cook's distance
-#>   (more than DESeq argument 'warnOutliersFraction' = 0.01, see vignette for definition).
+#>   This dataset has 5 of 200 non-zero rows (2.5%) with an outlier count
+#>   (large Cook's distance), more than 'warnOutliersFraction' = 0.01.
 #>   You need to either identify issues with particular samples
 #>   (see the 'note on many outliers' in the vignette), or switch
 #>   to a different statistical model that is more robust to outliers.

@@ -57,6 +57,6 @@ dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
 topOutlierSamples(dds, n=3)
 #>     sample condition cooksTotal cooksLarge cooksDropout
 #> 1  sample1         A          2          2            0
-#> 2  sample4         A          2          2            0
+#> 2  sample4         A          1          1            0
 #> 3 sample14         B          1          1            0
 ```
