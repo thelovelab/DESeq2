@@ -646,7 +646,9 @@ plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99,
 #' A count is flagged as an outlier if it is more than \code{k} scale units
 #' from the center of its group. The plot shows the center, a band of
 #' \code{k} scale units around it, and labels each outlier with its sample
-#' and its deviation in log2 units. Samples are not named on the x-axis, as they
+#' and its normalized count. The y-axis is labeled in normalized counts on a log
+#' scale (the points are at \eqn{\log_2(\textrm{normalized count} + 1)}{log2(normalized count + 1)},
+#' so that zeros can be shown). Samples are not named on the x-axis, as they
 #' are ordered by group.
 #'
 #' @param object a \code{DESeqDataSet}, with size factors (or normalization
@@ -677,7 +679,9 @@ plotOutlierECDF <- function(object, type=c("cooks", "robust"), cutoff, prob=.99,
 #' with one row per sample, in the order of the plot, with the columns \code{sample},
 #' \code{group}, (\code{bin}, if \code{facetBy} is used), \code{normalizedCount}, \code{y} (log2 of the normalized count
 #' plus one), \code{center}, \code{scale}, \code{deviation} (\code{y - center}),
-#' and \code{outlier} (logical).
+#' and \code{outlier} (logical). \code{y}, \code{center} and \code{deviation} are on
+#' the \eqn{\log_2(\textrm{normalized count} + 1)}{log2(normalized count + 1)} scale,
+#' and \code{scale} is a standard deviation on that scale; a message says so.
 #'
 #' @seealso \code{\link{detectOutliers}}, \code{\link{plotCounts}}
 #'
@@ -743,7 +747,11 @@ plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=
                    row.names=NULL, stringsAsFactors=FALSE)
   df <- df[order(df$bin, df$group),,drop=FALSE]
   rownames(df) <- NULL
-  if (returnData) return(if (is.null(facetBy)) df[, names(df) != "bin"] else df)
+  if (returnData) {
+    message("y, center and deviation are on the log2(normalized count + 1) scale, ",
+            "and scale is a standard deviation on that scale")
+    return(if (is.null(facetBy)) df[, names(df) != "bin"] else df)
+  }
 
   df$sample <- factor(df$sample, levels=df$sample)
   # position of each sample in its panel, with a gap between groups
@@ -758,6 +766,16 @@ plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=
   maxCooks <- mcols(object)$maxCooks
   highCooks <- !is.null(maxCooks) && !is.na(cooksCutoff) &&
     !is.na(maxCooks[geneIdx]) && maxCooks[geneIdx] > cooksCutoff
+  # the plot is on the log2(normalized count + 1) scale, with the y-axis labeled
+  # in normalized counts: 0, 1, 3, 10, 30, ... at log2(count + 1), leaving out 1
+  # when 0 is shown, as the two would overlap
+  yrange <- range(c(df$y, bands$lo, bands$hi))
+  countBreaks <- c(0, as.vector(outer(c(1, 3), 10^(0:9))))
+  countBreaks <- countBreaks[log2(countBreaks + 1) >= yrange[1] - .5 &
+                             log2(countBreaks + 1) <= yrange[2] + .5]
+  if (0 %in% countBreaks) countBreaks <- setdiff(countBreaks, 1)
+  df$countLabel <- paste0(df$sample, " (", format(round(df$normalizedCount), big.mark=",",
+                                                   scientific=FALSE, trim=TRUE), ")")
   ggplot2::ggplot(df, ggplot2::aes(x=.data[["x"]], y=.data[["y"]])) +
     ggplot2::geom_rect(data=bands,
                        ggplot2::aes(xmin=.data[["xmin"]], xmax=.data[["xmax"]],
@@ -769,23 +787,25 @@ plotOutlierGene <- function(object, gene, intgroup="condition", k=3, returnData=
                           inherit.aes=FALSE) +
     ggplot2::geom_point(ggplot2::aes(color=.data[["outlier"]], shape=.data[["group"]]), size=2) +
     ggplot2::geom_text(data=df[df$outlier,,drop=FALSE],
-                       ggplot2::aes(label=sprintf("%s (%+.1f)", .data[["sample"]], .data[["deviation"]])),
+                       ggplot2::aes(label=.data[["countLabel"]]),
                        vjust=-1, size=3) +
     ggplot2::scale_color_manual(values=c("FALSE"="black", "TRUE"="firebrick"),
                                 breaks=c("FALSE","TRUE")) +
     ggplot2::scale_x_continuous(breaks=NULL) +
-    ggplot2::scale_y_continuous(expand=ggplot2::expansion(mult=c(.12, .12))) +
+    ggplot2::scale_y_continuous(breaks=log2(countBreaks + 1),
+                                labels=format(countBreaks, big.mark=",", scientific=FALSE, trim=TRUE),
+                                minor_breaks=NULL, expand=ggplot2::expansion(mult=c(.12, .12))) +
     ggplot2::labs(x=if (is.null(facetBy)) "samples" else
                     paste0("samples, in bins of ", facetBy, ", ordered by ", paste(intgroup, collapse=" : ")),
-                  y="log2(normalized count + 1)", color="outlier",
+                  y="normalized count (log scale)", color="outlier",
                   shape=paste(intgroup, collapse=" : "),
                   title=paste0(geneName, if (highCooks) " (Cook's distance above cutoff)" else ""),
                   subtitle=if (is.null(facetBy)) {
                     paste0("line: robust center, band: +/- ", k,
-                           " robust SDs, labels: sample (log2 deviation)")
+                           " robust SDs, labels: sample (normalized count)")
                   } else {
                     paste0("line, band: approximate, mean of the robust fits of the samples in each group and bin, +/- ", k,
-                           " robust SDs\nlabels: sample (log2 deviation from its own fit), flagged by its own fit, not the drawn band")
+                           " robust SDs\nlabels: sample (normalized count), flagged by its own fit, not the drawn band")
                   }) +
     (if (is.null(facetBy)) NULL else ggplot2::facet_grid(cols=ggplot2::vars(.data[["bin"]]),
                                                          scales="free_x", space="free_x"))

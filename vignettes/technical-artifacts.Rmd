@@ -648,8 +648,10 @@ median of the gene-wise dispersion estimates over genes with high `baseMean`
 (the dispersion estimate for the gene itself is inflated by its outliers). The same fit and scale are used for all genes by
 *addRobustResiduals*, described above. Counts more than
 `k=3` scale units from the center are flagged and labeled with their
-deviation in log2 units, so both positive and negative outliers are shown,
-unlike Cook's distance. See `?plotOutlierGene`.
+normalized count, so both positive and negative outliers are shown,
+unlike Cook's distance. The y-axis is labeled in normalized counts on a log
+scale (the points are at log2 of the normalized count plus one, so that zeros
+can be shown). See `?plotOutlierGene`.
 
 We show four genes from the simulation, using the truth to choose them: genes
 without a condition effect and genes which are differentially expressed

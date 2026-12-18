@@ -50,7 +50,9 @@ a \code{ggplot} object, or if \code{returnData=TRUE}, a data frame
 with one row per sample, in the order of the plot, with the columns \code{sample},
 \code{group}, (\code{bin}, if \code{facetBy} is used), \code{normalizedCount}, \code{y} (log2 of the normalized count
 plus one), \code{center}, \code{scale}, \code{deviation} (\code{y - center}),
-and \code{outlier} (logical).
+and \code{outlier} (logical). \code{y}, \code{center} and \code{deviation} are on
+the \eqn{\log_2(\textrm{normalized count} + 1)}{log2(normalized count + 1)} scale,
+and \code{scale} is a standard deviation on that scale; a message says so.
 }
 \description{
 Plots the normalized counts of one gene for every sample, together with a
@@ -74,7 +76,9 @@ If dispersions have not been estimated, \eqn{\alpha_0}{alpha0} is taken to be ze
 A count is flagged as an outlier if it is more than \code{k} scale units
 from the center of its group. The plot shows the center, a band of
 \code{k} scale units around it, and labels each outlier with its sample
-and its deviation in log2 units. Samples are not named on the x-axis, as they
+and its normalized count. The y-axis is labeled in normalized counts on a log
+scale (the points are at \eqn{\log_2(\textrm{normalized count} + 1)}{log2(normalized count + 1)},
+so that zeros can be shown). Samples are not named on the x-axis, as they
 are ordered by group.
 }
 \examples{

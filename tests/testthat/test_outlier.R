@@ -508,8 +508,8 @@ test_that("plotOutlierGene works", {
   counts(dds)[1,3] <- 200000L
   counts(dds)[2,c(2,5)] <- 0L
   dds <- DESeq(dds, quiet=TRUE)
-  # returns data
-  d <- plotOutlierGene(dds, 1, returnData=TRUE)
+  # returns data, with a message about its scale
+  expect_message(d <- plotOutlierGene(dds, 1, returnData=TRUE), "log2\\(normalized count \\+ 1\\) scale")
   expect_equal(nrow(d), 20)
   expect_true(all(c("sample","group","normalizedCount","y","center","scale","deviation","outlier") %in% names(d)))
   expect_equal(d$sample[d$outlier], "sample3")
@@ -517,15 +517,22 @@ test_that("plotOutlierGene works", {
   # robust center is not pulled by the outlier: close to the median of the group
   expect_equal(d$center[d$sample == "sample3"], median(d$y[d$group == "A"]), tolerance=.2)
   # gene by name, and drop-outs
-  d2 <- plotOutlierGene(dds, "gene2", returnData=TRUE)
+  d2 <- suppressMessages(plotOutlierGene(dds, "gene2", returnData=TRUE))
   expect_true(all(d2$deviation[d2$sample %in% c("sample2","sample5")] < -3))
   expect_true(all(d2$outlier[d2$sample %in% c("sample2","sample5")]))
-  # plot
-  expect_s3_class(plotOutlierGene(dds, 1), "ggplot")
+  # plot: the y-axis is labeled in normalized counts at log2(count + 1),
+  # and outliers are labeled with their normalized count
+  p <- plotOutlierGene(dds, 1)
+  expect_s3_class(p, "ggplot")
+  expect_equal(p$labels$y, "normalized count (log scale)")
+  yscale <- p$scales$get_scales("y")
+  expect_equal(yscale$breaks, log2(as.numeric(gsub(",", "", yscale$labels)) + 1))
+  lab <- p$layers[[4]]$data$countLabel
+  expect_equal(lab, paste0("sample3 (", format(round(d$normalizedCount[d$outlier]), big.mark=",", trim=TRUE), ")"))
   expect_s3_class(plotOutlierGene(dds, "gene2", k=2), "ggplot")
   # more than one grouping variable
   dds$batch <- factor(rep(1:2, 10))
-  d3 <- plotOutlierGene(dds, 1, intgroup=c("condition","batch"), returnData=TRUE)
+  d3 <- suppressMessages(plotOutlierGene(dds, 1, intgroup=c("condition","batch"), returnData=TRUE))
   expect_equal(nlevels(d3$group), 4)
   # without dispersions or Cook's distance
   dds0 <- estimateSizeFactors(makeExampleDESeqDataSet(n=10, m=10))
@@ -546,7 +553,7 @@ test_that("plotOutlierGene with facetBy uses the design-based fit", {
   counts(dds)[1,7] <- 200000L
   design(dds) <- ~batch + condition
   dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
-  d <- plotOutlierGene(dds, 1, facetBy="batch", returnData=TRUE)
+  d <- suppressMessages(plotOutlierGene(dds, 1, facetBy="batch", returnData=TRUE))
   expect_equal(nrow(d), 40)
   expect_equal(nlevels(d$bin), 4)
   expect_true("bin" %in% names(d))
@@ -560,7 +567,7 @@ test_that("plotOutlierGene with facetBy uses the design-based fit", {
   expect_equal(unname(dd$center), unname(assays(dds)[["log2FittedMestimator"]][1,]))
   expect_s3_class(plotOutlierGene(dds, 1, facetBy="batch", nbins=3), "ggplot")
   # no bin column without facetBy
-  expect_false("bin" %in% names(plotOutlierGene(dds, 1, returnData=TRUE)))
+  expect_false("bin" %in% names(suppressMessages(plotOutlierGene(dds, 1, returnData=TRUE))))
   expect_error(plotOutlierGene(dds, 1, facetBy="condition"), "numeric")
   expect_error(plotOutlierGene(dds, 1, facetBy="foo"), "numeric")
   expect_error(plotOutlierGene(dds, 1, facetBy="batch", nbins=1))
