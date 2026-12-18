@@ -40,14 +40,14 @@ covariates in the design):
 \item \code{nTestedRows}: number of rows with non-zero counts
 \item \code{fracOutlierRows}: \code{nOutlierRows / nTestedRows}
 \item \code{samplesEligible}: logical, samples considered
-(in a group with 3 or more replicates)
+(leverage of at most 1/3, e.g. in a group with 3 or more replicates)
 \item \code{outlierPerSample}: for each eligible sample, the number of
 rows in which it has Cook's distance above the cutoff
 \item \code{nLargeCooksRows}, \code{fracLargeCooksRows}: the number (and fraction
 of \code{nTestedRows}) of rows in which any sample, eligible or not, has Cook's
 distance above the cutoff. This differs from \code{nOutlierRows} for designs in
-which samples are not eligible, e.g. with numeric covariates, where no
-sample is in a group with 3 or more replicates, and so \code{nOutlierRows} is zero
+which samples are not eligible, e.g. one sample for each combination of two
+factors, where \code{nOutlierRows} is zero
 and \code{\link{results}} does not set p-values to \code{NA}
 }
 \itemize{
@@ -82,10 +82,24 @@ by \code{\link{DESeq}}, \code{\link{nbinomWaldTest}} or
 \code{\link{nbinomLRT}}. This function is called by \code{DESeq}
 to give a warning when many rows contain outliers. Rows with an outlier
 are assigned a p-value of \code{NA} by \code{\link{results}}
-(see its \code{cooksCutoff} argument). Only samples belonging to a group
-with 3 or more replicates (including itself) are considered, as it is
-difficult to judge which sample might be an outlier with fewer replicates.
-Counts are not modified.
+(see its \code{cooksCutoff} argument). Counts are not modified.
+}
+\details{
+The dispersion used for Cook's distance is estimated around a robust (Huber)
+fit of the log counts, the same fit as in \code{\link{addRobustResiduals}},
+leaving out counts far from that fit (relative to the spread expected for genes
+with similar mean expression, from the fitted dispersion trend), and shrunk
+toward the fitted dispersion trend. In this way the dispersion is not
+inflated by the outlier counts themselves. It is stored in
+\code{mcols(object)$dispCooks}.
+
+Only samples with leverage of at most 1/3 in the design are considered,
+that is, samples whose fitted value does not depend too heavily on the sample
+itself. For a design with groups only, these are the samples in a group with
+3 or more replicates (including itself). For a design with numeric covariates,
+this holds for most samples when there are many samples relative to the
+number of coefficients. With fewer replicates it is difficult to judge which
+sample might be an outlier.
 }
 \examples{
 

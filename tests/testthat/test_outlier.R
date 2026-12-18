@@ -27,7 +27,7 @@ test_that("outlier filtering works as expected", {
       dds <- makeExampleDESeqDataSet(n=100, m=m, interceptMean=beta0, interceptSD=0,
                                      dispMeanRel=function(x) disp0)
       counts(dds)[idx,1] <- as.integer(1000 * 2^beta0[idx])
-      dds <- DESeq(dds, quiet=TRUE, fitType="mean", warnOutliersFraction=1)
+      dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
       res <- results(dds)
       cutoff <- qf(.99, 2, m-2)
       outlierCooks <- assays(dds)[["cooks"]][idx,1] > cutoff
@@ -64,6 +64,39 @@ test_that("outlier filtering doesn't flag small counts", {
   res <- results(dds)
   expect_true(!is.na(res$pvalue[1]))
   expect_true(all(is.na(res$pvalue[2:3])))
+})
+
+test_that("the dispersion for Cook's distance is robust and stored in mcols", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=200, m=12, interceptMean=7)
+  counts(dds)[2,] <- 0L
+  ddsOut <- dds
+  counts(ddsOut)[1,1] <- 100L * max(counts(dds)[1,])
+  dds <- DESeq(dds, quiet=TRUE)
+  ddsOut <- DESeq(ddsOut, quiet=TRUE, warnOutliersFraction=1)
+  d <- mcols(dds)$dispCooks
+  expect_true(is.na(d[2]))
+  expect_true(all(d[-2] >= 0.04 * min(1, min(mcols(dds)$dispFit[-2]))))
+  expect_match(mcols(mcols(dds))["dispCooks","description"], "Cook's")
+  # the outlier count does not inflate the dispersion used for its Cook's distance
+  expect_true(mcols(ddsOut)$dispCooks[1] < 2 * mcols(dds)$dispCooks[1])
+  expect_true(mcols(ddsOut)$dispGeneEst[1] > 5 * mcols(dds)$dispGeneEst[1])
+  expect_true(is.na(results(ddsOut)$pvalue[1]))
+  # LRT and numeric covariates
+  ddsLRT <- DESeq(dds, test="LRT", reduced=~1, quiet=TRUE)
+  expect_equal(mcols(ddsLRT)$dispCooks, d)
+  dds$x <- rnorm(12)
+  design(dds) <- ~x
+  dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
+  expect_true(all(is.finite(mcols(dds)$dispCooks[-2])))
+})
+
+test_that("few rows are flagged on simulated data without outliers", {
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=2000, m=8,
+    dispMeanRel=function(x) pmin((4/x + .1) * exp(rnorm(length(x), 0, 1)), 2))
+  dds <- DESeq(dds, quiet=TRUE)
+  expect_true(detectOutliers(dds)$nOutlierRows <= 4)
 })
 
 test_that("DESeq warns when many rows have outliers", {
@@ -104,7 +137,10 @@ test_that("detectOutliers returns outlier statistics", {
   expect_true(is.list(out))
   expect_equal(out$cooksCutoff, qf(.99, 2, 10))
   expect_equal(out$nOutlierRows, sum(mcols(dds)$maxCooks > out$cooksCutoff, na.rm=TRUE))
-  expect_true(out$nOutlierRows >= 10)
+  # one of the ten rows has a high dispersion (about 0.5 at a mean of 10),
+  # where Cook's distance of a single count, however large, stays below the
+  # cutoff: as the count grows it approaches n/(alpha p), with n = 6 per group
+  expect_true(out$nOutlierRows >= 9)
   expect_equal(out$nTestedRows, 99L)
   expect_equal(out$fracOutlierRows, out$nOutlierRows / 99)
   expect_true(all(out$samplesEligible))
@@ -221,8 +257,11 @@ test_that("makeExampleDESeqDataSet simulates outliers", {
   dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
   tr <- assays(dds)[["trueOutlierLog2FC"]]
   isOut <- rowSums(tr != 0) > 0
+  # genes with 1 or 2 outlier counts: with more, the outliers pull up the fitted
+  # mean of their group, and no single count has a large Cook's distance
+  fewOut <- isOut & rowSums(tr != 0) <= 2
   flagged <- mcols(dds)$maxCooks > detectOutliers(dds)$cooksCutoff
-  expect_true(mean(flagged[isOut], na.rm=TRUE) > .8)
+  expect_true(mean(flagged[fewOut], na.rm=TRUE) > .8)
   expect_true(mean(flagged[!isOut], na.rm=TRUE) < .05)
 
   # Cook's distance is much less sensitive to negative outliers (drop-outs)
@@ -452,9 +491,31 @@ test_that("huberRegression fast path for block designs matches the general fit",
 test_that("cells of the model matrix are defined consistently", {
   X <- rbind(c(1, 1, .5), c(1, 10, .5), c(11, 0, .5), c(1, 10, .5), c(1, 10, .5))
   expect_equal(nlevels(modelMatrixGroups(X)), 3)
-  expect_equal(nOrMoreInCell(X, 3), c(FALSE, TRUE, FALSE, TRUE, TRUE))
+  # with as many cells as parameters, the leverage is 1/(cell size), and
+  # samples in cells of 3 or more are eligible for outlier flagging
+  expect_equal(designLeverage(X), c(1, 1/3, 1, 1/3, 1/3))
+  expect_equal(cooksEligible(X), c(FALSE, TRUE, FALSE, TRUE, TRUE))
   X <- model.matrix(~ factor(rep(c("A","B"), c(2, 3))))
-  expect_equal(nOrMoreInCell(X, 3), c(FALSE, FALSE, TRUE, TRUE, TRUE))
+  expect_equal(cooksEligible(X), c(FALSE, FALSE, TRUE, TRUE, TRUE))
+})
+
+test_that("samples are eligible for outlier flagging by leverage", {
+  # balanced additive design with 3 per cell: leverage p/m = 3/12
+  b <- factor(rep(rep(c("A","B"), each=3), 2)); cnd <- factor(rep(c("x","y"), each=6))
+  expect_true(all(cooksEligible(model.matrix(~ b + cnd))))
+  # 2 per cell: leverage 3/8
+  b <- factor(rep(rep(c("A","B"), each=2), 2)); cnd <- factor(rep(c("x","y"), each=4))
+  expect_false(any(cooksEligible(model.matrix(~ b + cnd))))
+  # one sample for each combination of two factors
+  line <- factor(rep(1:4, 2)); cnd <- factor(rep(c("x","y"), each=4))
+  expect_false(any(cooksEligible(model.matrix(~ line + cnd))))
+  # numeric covariate with many samples
+  set.seed(1)
+  w <- rnorm(100); cnd <- factor(rep(c("x","y"), each=50))
+  expect_true(all(cooksEligible(model.matrix(~ w + cnd))))
+  # rank deficient model matrix
+  X <- cbind(model.matrix(~ cnd), 1)
+  expect_equal(designLeverage(X), rep(1/50, 100))
 })
 
 test_that("modelMatrixGroups is numeric, tolerant to floating point error, and ordered by appearance", {
@@ -498,35 +559,39 @@ test_that("DESeq warns above warnOutliersFraction, with no message below", {
   expect_warning(DESeq(dds, warnOutliersFraction=0.99 * frac, quiet=TRUE), "many outliers")
 })
 
-test_that("DESeq gives a message for many large Cook's distances when no sample is eligible", {
+test_that("outliers are flagged with numeric covariates, and not with one sample per cell", {
   set.seed(7)
-  mk <- function(frac, numeric=TRUE) {
+  mk <- function(frac, design) {
     dds <- makeExampleDESeqDataSet(n=1000, m=20, interceptMean=8, outliers=list(geneFrac=frac))
-    if (numeric) {
+    if (design == "numeric") {
       dds$ruv <- rnorm(20)
       design(dds) <- ~ ruv + condition
     }
+    if (design == "one per cell") {
+      dds$line <- factor(rep(1:10, 2))
+      design(dds) <- ~ line + condition
+    }
     dds
   }
-  hasNote <- function(expr) any(grepl("addRobustResiduals", testthat::capture_messages(suppressWarnings(expr))))
-  many <- mk(.5)
-  expect_true(hasNote(DESeq(many)))
-  expect_false(hasNote(DESeq(many, quiet=TRUE)))
-  expect_false(hasNote(DESeq(many, warnOutliersFraction=1)))
-  expect_false(hasNote(DESeq(mk(0))))
-  # block design: Cook's flagging is used, no message
-  expect_false(hasNote(DESeq(mk(.5, numeric=FALSE))))
-  ddsMany <- suppressWarnings(DESeq(many, quiet=TRUE))
-  out <- detectOutliers(ddsMany)
+  # numeric covariate, 20 samples: all samples have low leverage and are eligible
+  num <- mk(.5, "numeric")
+  expect_warning(DESeq(num, quiet=TRUE), "many outliers")
+  ddsNum <- DESeq(num, quiet=TRUE, warnOutliersFraction=1)
+  outNum <- detectOutliers(ddsNum)
+  expect_true(all(outNum$samplesEligible))
+  expect_gt(outNum$nOutlierRows, 20)
+  expect_equal(sum(is.na(results(ddsNum)$pvalue) & !mcols(ddsNum)$allZero), outNum$nOutlierRows)
+  # one sample per combination of line and condition: no sample is eligible,
+  # no warning or message, and p-values are not set to NA
+  one <- mk(.5, "one per cell")
+  msgs <- testthat::capture_messages(expect_warning(ddsOne <- DESeq(one), NA))
+  expect_false(any(grepl("outlier|Cook", msgs)))
+  out <- detectOutliers(ddsOne)
   expect_equal(out$nOutlierRows, 0)
   expect_false(any(out$samplesEligible))
-  expect_gt(out$nLargeCooksRows, 20)
   expect_equal(out$fracLargeCooksRows, out$nLargeCooksRows / out$nTestedRows)
-  # p-values are not set to NA for outliers
-  res <- results(ddsMany)
+  res <- results(ddsOne)
   expect_false(any(is.na(res$pvalue) & !is.na(res$log2FoldChange)))
-  o2 <- detectOutliers(suppressWarnings(DESeq(mk(.5, numeric=FALSE), quiet=TRUE)))
-  expect_gte(o2$nLargeCooksRows, o2$nOutlierRows)
 })
 
 test_that("plotOutlierECDF works", {
@@ -642,17 +707,17 @@ test_that("detectOutliers returns a DESeqOutliers object with a per-sample table
   expect_true(any(grepl("robust residual", txtR)))
 })
 
-test_that("print of DESeqOutliers handles continuous covariates and missing information", {
+test_that("print of DESeqOutliers handles designs with no eligible samples and missing information", {
   set.seed(7)
   dds <- makeExampleDESeqDataSet(n=1000, m=20, interceptMean=8, outliers=list(geneFrac=.5))
-  dds$batch <- rnorm(20)
+  dds$batch <- factor(rep(1:10, 2))
   design(dds) <- ~ batch + condition
   dds <- suppressMessages(DESeq(dds, quiet=TRUE))
   out <- detectOutliers(dds)
   expect_true(all(is.na(out$perSample$cooksTotal)))
   expect_equal(names(out$perSample)[2:3], c("batch", "condition"))
   txt <- capture.output(print(out))
-  expect_true(any(grepl("no sample is in a group of 3 or more replicates", txt)))
+  expect_true(any(grepl("no sample can be flagged", txt)))
   expect_true(any(grepl("addRobustResiduals", txt)))
   expect_false(any(grepl("^Top ", txt)))
   txtR <- capture.output(print(detectOutliers(addRobustResiduals(dds))))

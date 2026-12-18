@@ -192,8 +192,8 @@ Look for structure in the data that the design does not explain.
 Workflow:
 
 1. `dds <- DESeq(dds)`. It warns if more than `warnOutliersFraction`
-   (default 0.01) of the non-zero rows have an outlier by Cook's distance. With numeric covariates in the design it gives
-   a message instead (see below).
+   (default 0.01) of the non-zero rows have an outlier by Cook's distance. There
+   is no message or warning below that fraction.
 2. `out <- detectOutliers(dds)`: prints the number of rows with outliers and the
    samples with the most. `topOutlierSamples(out, n=10)` returns the table
    (all samples if `n` is omitted).
@@ -222,10 +222,19 @@ Workflow:
 
 Notes:
 
-- Cook's distance outliers only set p-values to `NA` in `results()` for samples in
-  a group of 3 or more replicates (`results(dds, cooksCutoff=FALSE)` turns this
-  off). With continuous covariates no sample is in such a group, so p-values are
-  **not** set to `NA`: use the robust residuals to look at the outliers.
+- Cook's distance outliers only set p-values to `NA` in `results()` for samples
+  with leverage of at most 1/3 in the design, i.e. whose fitted value does not
+  depend too heavily on the sample itself (`results(dds, cooksCutoff=FALSE)` turns
+  this off). For a design with groups only, these are samples in a group of 3 or
+  more replicates. `detectOutliers(dds)$samplesEligible` shows which samples qualify.
+- The dispersion used for Cook's distance is estimated around a robust (Huber)
+  fit of the log counts, leaving out counts far from that fit (relative to the
+  spread expected for genes with similar mean expression, from the fitted
+  dispersion trend), and shrunk toward the fitted dispersion trend, so that it is
+  not inflated by the outliers themselves. It is in `mcols(dds)$dispCooks`.
+- With 3 to 5 replicates per group few counts are flagged: with so few samples a
+  single extreme count is hard to tell apart from a gene with high dispersion.
+  Use the robust residuals and plots to look at such data.
 - Cook's distance is large only for counts that are too large.
 - Many outlier rows concentrated in a few samples suggest sample quality problems.
   Many outliers spread over all samples suggest the model does not fit the data.
@@ -235,17 +244,20 @@ Notes:
 ### Designs with continuous covariates
 
 A numeric variable in the design (e.g. a recorded batch variable) means every
-sample has a different design row, so no sample is in a group of 3 or more
-replicates. Consequences and what to do:
+sample has a different design row. Samples are still eligible for Cook's distance
+flagging if their leverage is at most 1/3, which holds for most samples when there
+are many samples relative to the number of coefficients (e.g. 50 vs 50 with one
+covariate). Then flagging and the warning work as for groups.
 
-- `results()` does **not** set p-values to `NA` for outliers, and `detectOutliers()`
-  reports `nOutlierRows` as zero. `nLargeCooksRows` counts the rows with a large
-  Cook's distance in any sample.
-- `DESeq()` gives a message instead of the warning if `fracLargeCooksRows` is
-  more than `warnOutliersFraction`. The printed `detectOutliers()` summary says to run
-  `addRobustResiduals()` for more detail.
-- Run `addRobustResiduals(dds)`: the robust fit uses the full design matrix, so it does not depend on
-  groups of replicates, then `detectOutliers(dds)`, `plotOutlierECDF(dds, type="robust")`
+When no sample has leverage of at most 1/3 (few samples relative to coefficients,
+or one sample for each combination of two factors, e.g. donor and condition):
+
+- `results()` does **not** set p-values to `NA` for outliers, `detectOutliers()`
+  reports `nOutlierRows` as zero, and `DESeq()` gives no warning or message.
+  `nLargeCooksRows` counts the rows with a large Cook's distance in any sample,
+  and the printed `detectOutliers()` summary says to run `addRobustResiduals()`.
+- Run `addRobustResiduals(dds)`: the robust fit uses the full design matrix, so it
+  works with any design, then `detectOutliers(dds)`, `plotOutlierECDF(dds, type="robust")`
   and `pcaRobustResiduals(dds)` as above.
 - For single genes, `plotOutlierGene()` by group does not apply, as the expected
   count changes from sample to sample. Use `plotOutlierGene(dds, gene, facetBy="batch")`.

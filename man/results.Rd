@@ -106,9 +106,10 @@ samples for a row have a distance higher, the p-value for the row is
 set to NA. The default cutoff is the .99 quantile of the F(p, m-p) distribution,
 where p is the number of coefficients being fitted and m is the number of samples.
 Set to \code{Inf} or \code{FALSE} to disable the resetting of p-values to NA.
-Note: this test excludes the Cook's distance of samples belonging to experimental
-groups with only 2 samples. If no samples belong to groups with 3 or more
-samples (e.g. with numeric covariates in the design), p-values are not set to NA
+Note: only the Cook's distances of samples with leverage of at most 1/3 in
+the design are used, which for a design with groups only are the samples in
+groups with 3 or more samples. If no sample qualifies (e.g. one sample for each
+combination of two factors), p-values are not set to NA
 for outliers; see \code{\link{detectOutliers}} and \code{\link{addRobustResiduals}}.}
 
 \item{independentFiltering}{logical, whether independent filtering should be
@@ -257,7 +258,9 @@ are set to \code{NA}.
 
 By default, \code{results} assigns a p-value of \code{NA}
 to genes containing count outliers, as identified using Cook's distance.
-See the \code{cooksCutoff} argument for control of this behavior.
+See the \code{cooksCutoff} argument for control of this behavior,
+and \code{\link{detectOutliers}} for the dispersion used for Cook's distance
+and the samples which are considered.
 Cook's distances for each sample are accessible as a matrix "cooks"
 stored in the \code{assays()} list. This measure is useful for identifying rows where the
 observed counts might not fit to a Negative Binomial distribution.

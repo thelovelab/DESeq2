@@ -334,9 +334,21 @@ adding factors to the design. Other approaches in RUVSeq, such as *RUVs*
 DESeq2 calculates, for every gene and every sample, *Cook's distance* [@Cook1977], a
 measure of how much a single sample influences the fitted coefficients
 for a gene. The *results* function sets the *p* value of a gene to `NA`
-if a sample in a group with 3 or more replicates has a Cook's distance
-above a cutoff (see the argument `cooksCutoff` and the section
-*Approach to count outliers* of the main DESeq2 vignette).
+if an eligible sample has a Cook's distance above a cutoff (see the
+argument `cooksCutoff` and the section *Approach to count outliers* of the
+main DESeq2 vignette). A sample is eligible if it has leverage of at most
+1/3 in the design, that is, its fitted value does not depend too heavily on
+the sample itself: for a design with groups only, these are the samples in a
+group with 3 or more replicates. The dispersion used for Cook's distance is
+estimated around a robust (Huber) fit of the log counts, leaving out counts
+far from that fit (relative to the spread expected for genes with similar
+mean expression, from the fitted dispersion trend), and shrunk toward the
+fitted dispersion trend, so that it is not inflated by the outliers
+themselves. It is stored in `mcols(dds)$dispCooks`.
+With 3 to 5 replicates per group, few counts are flagged: with so few
+samples, a single extreme count is hard to tell apart from a gene with high
+dispersion. The robust residuals and plots below can still be used to look
+at such data.
 DESeq2 does not replace or modify count outliers.
 A method designed for detecting aberrant expression of genes in individual samples,
 while controlling for confounders estimated from the data, is OUTRIDER
@@ -404,8 +416,8 @@ elements are:
   cutoff, i.e. rows for which *results* gives a *p* value of `NA`
 * `nTestedRows`, `fracOutlierRows`: the number of rows with non-zero counts,
   and the fraction of those with outliers
-* `samplesEligible`: the samples which can be flagged, those in a group
-  with 3 or more replicates
+* `samplesEligible`: the samples which can be flagged, those with leverage
+  of at most 1/3 in the design (here, all samples, as each group has 25)
 * `outlierPerSample`: for each eligible sample, the number of rows in
   which it has a Cook's distance above the cutoff (with the split into
   `outlierLargePerSample` and `outlierDropoutPerSample`)
@@ -564,7 +576,7 @@ the right of the line is the fraction of genes in which that sample has
 an outlier.
 
 Note the shape of the grey lines: they rise steeply and then bend sharply
-at a Cook's distance of about 0.5 (the "elbow"), where the lines
+at a Cook's distance of about 0.1 to 0.2 (the "elbow"), where the lines
 continue as staircases to the right. The steep part comes from the
 large majority of counts which are not outliers, which have a small
 Cook's distance. The staircases to the right of the elbow come from the
@@ -691,14 +703,12 @@ deviation of such a count is much smaller than that of the outliers.
 So far the design was `~condition`, and every sample belongs to a group of
 replicates. If the design contains a continuous covariate, for example a
 recorded batch variable, every sample has a different row of the design matrix.
-Then no sample belongs to a group of 3 or more replicates, and *results* does
-not set *p* values to `NA` for outliers (Cook's distance is still calculated, see
-above). *DESeq* gives a message if many rows have a large Cook's distance,
-which points to *addRobustResiduals*, as the robust residuals do not depend on
-groups of replicates. To demonstrate, we use a second simulated dataset with the
-same outlier settings, which also has a continuous batch variable that changes the
-expected counts of most genes (see the Appendix). This time
-we have recorded the batch variable, so we include it in the design.
+A sample can still be flagged by Cook's distance if it has leverage of at most
+1/3 in the design, which holds for most samples when there are many samples
+relative to the number of coefficients. To demonstrate, we use a second
+simulated dataset with the same outlier settings, which also has a continuous
+batch variable that changes the expected counts of most genes (see the Appendix).
+This time we have recorded the batch variable, so we include it in the design.
 
 ```{r simulate-batch-outliers, echo=FALSE}
 set.seed(36)
@@ -710,27 +720,24 @@ colnames(ddsB) <- sprintf("s%02d", seq_len(ncol(ddsB)))
 ```
 
 We run *DESeq*, again with `fitType="local"` as for the first simulated dataset.
-It gives a message about the rows with a large Cook's distance:
+With 50 samples and three coefficients, every sample is eligible, and as for the
+first dataset, *DESeq* gives a warning about the many rows with outliers:
 
 ```{r deseq-batch-outliers}
 design(ddsB) <- ~batch + condition
 ddsB <- DESeq(ddsB, fitType="local")
 outB <- detectOutliers(ddsB)
 c(eligibleSamples=sum(outB$samplesEligible),
-  nOutlierRows=outB$nOutlierRows,
-  nLargeCooksRows=outB$nLargeCooksRows)
+  nOutlierRows=outB$nOutlierRows)
 ```
 
-No sample is eligible, so `nOutlierRows` is zero, while `nLargeCooksRows` counts
-the rows with a large Cook's distance in any sample. The printed summary
-says this, and says to run *addRobustResiduals* for more detail:
-
-```{r print-batch-outliers}
-outB
-```
-
-We run *addRobustResiduals*, which fits the robust regression with the batch variable
-in the design, and look at the summary again:
+If instead no sample had low enough leverage, for example with one sample for
+each combination of donor and condition, no count would be flagged, and
+*detectOutliers* would report zero rows with outliers, with `nLargeCooksRows`
+giving the number of rows with a large Cook's distance in any sample. The robust
+residuals do not depend on leverage, and can be used to look at outliers in any
+design. We run *addRobustResiduals*, which fits the robust regression with the
+batch variable in the design, and look at the summary:
 
 ```{r batch-robust}
 ddsB <- addRobustResiduals(ddsB)
@@ -785,13 +792,12 @@ plotOutlierGene(ddsB, genesB["de_one"], facetBy="batch")
 
 If outliers are limited to a few genes, the default behavior of *results* is
 usually sufficient. The *p* values for those genes are set to `NA`, which can be turned
-off with `results(dds, cooksCutoff=FALSE)`. This only applies to samples in a
-group of 3 or more replicates. When the design has continuous covariates, such as
-a batch variable, no sample is in such a group, so *p* values are not set to `NA`.
-In that case *DESeq* gives a message if many rows have a large Cook's distance,
-and the robust residuals above can be used to look at the outliers, as
-*addRobustResiduals* allows continuous covariates. The threshold for giving the
-warning or message in *DESeq* can be changed with the `warnOutliersFraction` argument.
+off with `results(dds, cooksCutoff=FALSE)`. This only applies to samples with
+leverage of at most 1/3 in the design. When no sample qualifies, for example with
+one sample for each combination of donor and condition, *p* values are not set to
+`NA`, and the robust residuals above can be used to look at the outliers, as
+*addRobustResiduals* works with any design. The threshold for giving the
+warning in *DESeq* can be changed with the `warnOutliersFraction` argument.
 
 If *detectOutliers* and the plots above show that outliers are widespread, so
 that setting the *p* values of many genes to `NA` is not satisfactory, there are

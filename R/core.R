@@ -129,7 +129,8 @@
 #' differential expression analysis. Analysis without replicates was deprecated
 #' in v1.20 and is no longer supported since v1.22.
 #' 
-#' Genes with extreme Cook's distance for a sample (in a group with 3 or more
+#' Genes with extreme Cook's distance for a sample (a sample with leverage of at
+#' most 1/3 in the design, e.g. in a group with 3 or more
 #' replicates) are flagged by \code{\link{results}}, which sets their p-values
 #' to \code{NA}. \code{DESeq} calls \code{\link{detectOutliers}} and gives a
 #' warning if many rows have such outliers.
@@ -198,11 +199,10 @@
 #' \code{DESeq} will give a warning suggesting
 #' to look for problematic samples or to use a model more robust
 #' to outliers. Must be between 0 and 1; set to 1 to never give this warning
-#' (default is 0.01). If no sample is in a group with 3 or more replicates
-#' (e.g. with numeric covariates in the design), p-values are not set to \code{NA}
-#' for outliers, and \code{DESeq} instead gives a message
-#' (unless \code{quiet=TRUE}) if more than this fraction of rows have a large
-#' Cook's distance in any sample, pointing to \code{\link{addRobustResiduals}}
+#' (default is 0.01). If no sample has leverage of at most 1/3 in the design
+#' (e.g. one sample for each combination of two factors), no count is flagged
+#' as an outlier and there is no warning; see \code{\link{addRobustResiduals}}
+#' for looking at outliers in such designs
 #' @param minmu lower bound on the estimated count for fitting gene-wise dispersion
 #' and for use with \code{nbinomWaldTest} and \code{nbinomLRT}.
 #' If \code{fitType="glmGamPoi"}, then 1e-6 will be used
@@ -449,28 +449,13 @@ DESeq <- function(object, test=c("Wald","LRT"),
   if (outliers$nOutlierRows > 0 && outliers$fracOutlierRows > warnOutliersFraction) {
     warning(paste0("the software is identifying the data as having many outliers.
   This dataset has ", outliers$nOutlierRows, " of ", outliers$nTestedRows, " non-zero rows (",
-  signif(100 * outliers$fracOutlierRows, 2), "%) with large Cook's distance
-  (more than DESeq argument 'warnOutliersFraction' = ", warnOutliersFraction, ", see vignette for definition).
+  signif(100 * outliers$fracOutlierRows, 2), "%) with an outlier count
+  (large Cook's distance), more than 'warnOutliersFraction' = ", warnOutliersFraction, ".
   You need to either identify issues with particular samples
   (see the 'note on many outliers' in the vignette), or switch
   to a different statistical model that is more robust to outliers.
   See ?detectOutliers for details."), call.=FALSE)
   }
-  # no sample is eligible for outlier flagging (e.g. numeric covariates in the
-  # design), so results() will not set p-values to NA: say so if there are
-  # many rows with large Cook's distance
-  if (!quiet && warnOutliersFraction < 1 && !any(outliers$samplesEligible) &&
-      outliers$nLargeCooksRows > 0 && outliers$fracLargeCooksRows > warnOutliersFraction) {
-    message("-- note: ", outliers$nLargeCooksRows, " of ", outliers$nTestedRows, " non-zero rows (",
-            signif(100 * outliers$fracLargeCooksRows, 2), "%) have a large Cook's distance
-   (more than 'warnOutliersFraction' = ", warnOutliersFraction, "). As no sample shares its design row with 2 others
-   (e.g. numeric covariates in the design), results() does not set p-values to NA
-   for count outliers. To look at outliers in this dataset, see the vignette
-   'technical-artifacts' (vignette(\"technical-artifacts\", package=\"DESeq2\")),
-   and the functions ?addRobustResiduals, ?detectOutliers, ?plotOutlierECDF
-   and ?plotOutlierGene")
-  }
-
   # stash the package version (again, also in construction)
   metadata(object)[["version"]] <- packageVersion("DESeq2")
   
@@ -1741,6 +1726,8 @@ nbinomWaldTest <- function(object,
   }
   attr(object,"dispModelMatrix") <- dispModelMatrix
   cooks <- calculateCooksDistance(objectNZ, H, dispModelMatrix)
+  dispCooks <- attr(cooks, "dispCooks")
+  attr(cooks, "dispCooks") <- NULL
 
   # record maximum Cook's
   maxCooks <- recordMaxCooks(design(object), colData(object), dispModelMatrix, cooks, nrow(objectNZ))
@@ -1817,7 +1804,8 @@ nbinomWaldTest <- function(object,
                    list(betaConv = betaConv,
                         betaIter = fit$betaIter,
                         deviance = -2 * fit$logLike,
-                        maxCooks = maxCooks),
+                        maxCooks = maxCooks,
+                        dispCooks = dispCooks),
                    tDFList)
   
   WaldResults <- buildDataFrameWithNARows(resultsList, mcols(object)$allZero)
@@ -1842,6 +1830,7 @@ nbinomWaldTest <- function(object,
                                     "iterations for betas",
                                     "deviance for the fitted model",
                                     "maximum Cook's distance for row",
+                                    "dispersion used for Cook's distance",
                                     tDFDescription))
   
   mcols(WaldResults) <- mcolsWaldResults
@@ -2183,6 +2172,8 @@ nbinomLRT <- function(object, full=design(object), reduced,
     dispModelMatrix <- modelMatrix
     attr(object,"dispModelMatrix") <- dispModelMatrix
     cooks <- calculateCooksDistance(objectNZ, H, dispModelMatrix)
+    dispCooks <- attr(cooks, "dispCooks")
+    attr(cooks, "dispCooks") <- NULL
     
     # record maximum of Cook's
     maxCooks <- recordMaxCooks(design(object), colData(object), dispModelMatrix, cooks, nrow(objectNZ))
@@ -2244,6 +2235,7 @@ nbinomLRT <- function(object, full=design(object), reduced,
     reducedModel <- list(betaConv = rep(TRUE, nrow(objectNZ)))
     deviance <- fit_full$deviances
     maxCooks <- rep(NA, nrow(objectNZ))
+    dispCooks <- rep(NA_real_, nrow(objectNZ))
     dispModelMatrix <- modelMatrix
     attr(object,"dispModelMatrix") <- dispModelMatrix
   }
@@ -2279,7 +2271,8 @@ nbinomLRT <- function(object, full=design(object), reduced,
                         reducedBetaConv = reducedModel$betaConv,
                         betaIter = fullModel$betaIter,
                         deviance = deviance,
-                        maxCooks = maxCooks))
+                        maxCooks = maxCooks,
+                        dispCooks = dispCooks))
   LRTResults <- buildDataFrameWithNARows(resultsList, mcols(object)$allZero)
 
   modelComparison <- if (modelAsFormula) {
@@ -2305,7 +2298,8 @@ nbinomLRT <- function(object, full=design(object), reduced,
                                    "convergence of betas for reduced model",
                                    "iterations for betas for full model",
                                    "deviance of the full model",
-                                   "maximum Cook's distance for row"))
+                                   "maximum Cook's distance for row",
+                                   "dispersion used for Cook's distance"))
   mcols(object) <- cbind(mcols(object),LRTResults)
   
   return(object)
@@ -2482,10 +2476,23 @@ pcaRobustResiduals <- function(object, n=4) {
 #' \code{\link{nbinomLRT}}. This function is called by \code{DESeq}
 #' to give a warning when many rows contain outliers. Rows with an outlier
 #' are assigned a p-value of \code{NA} by \code{\link{results}}
-#' (see its \code{cooksCutoff} argument). Only samples belonging to a group
-#' with 3 or more replicates (including itself) are considered, as it is
-#' difficult to judge which sample might be an outlier with fewer replicates.
-#' Counts are not modified.
+#' (see its \code{cooksCutoff} argument). Counts are not modified.
+#'
+#' The dispersion used for Cook's distance is estimated around a robust (Huber)
+#' fit of the log counts, the same fit as in \code{\link{addRobustResiduals}},
+#' leaving out counts far from that fit (relative to the spread expected for genes
+#' with similar mean expression, from the fitted dispersion trend), and shrunk
+#' toward the fitted dispersion trend. In this way the dispersion is not
+#' inflated by the outlier counts themselves. It is stored in
+#' \code{mcols(object)$dispCooks}.
+#'
+#' Only samples with leverage of at most 1/3 in the design are considered,
+#' that is, samples whose fitted value does not depend too heavily on the sample
+#' itself. For a design with groups only, these are the samples in a group with
+#' 3 or more replicates (including itself). For a design with numeric covariates,
+#' this holds for most samples when there are many samples relative to the
+#' number of coefficients. With fewer replicates it is difficult to judge which
+#' sample might be an outlier.
 #'
 #' @param object a DESeqDataSet object, which has already been processed by
 #' either DESeq, nbinomWaldTest or nbinomLRT, and therefore contains a matrix
@@ -2507,14 +2514,14 @@ pcaRobustResiduals <- function(object, n=4) {
 #' \item \code{nTestedRows}: number of rows with non-zero counts
 #' \item \code{fracOutlierRows}: \code{nOutlierRows / nTestedRows}
 #' \item \code{samplesEligible}: logical, samples considered
-#' (in a group with 3 or more replicates)
+#' (leverage of at most 1/3, e.g. in a group with 3 or more replicates)
 #' \item \code{outlierPerSample}: for each eligible sample, the number of
 #' rows in which it has Cook's distance above the cutoff
 #' \item \code{nLargeCooksRows}, \code{fracLargeCooksRows}: the number (and fraction
 #' of \code{nTestedRows}) of rows in which any sample, eligible or not, has Cook's
 #' distance above the cutoff. This differs from \code{nOutlierRows} for designs in
-#' which samples are not eligible, e.g. with numeric covariates, where no
-#' sample is in a group with 3 or more replicates, and so \code{nOutlierRows} is zero
+#' which samples are not eligible, e.g. one sample for each combination of two
+#' factors, where \code{nOutlierRows} is zero
 #' and \code{\link{results}} does not set p-values to \code{NA}
 #' }
 #' \itemize{
@@ -2633,8 +2640,8 @@ print.DESeqOutliers <- function(x, n=5, ...) {
     cat(sprintf("Cook's distance cutoff %s: %d of %d rows (%.1f%%) have a large Cook's distance in some sample,\n",
                 format(signif(x$cooksCutoff, 3)), x$nLargeCooksRows, x$nTestedRows,
                 100 * x$fracLargeCooksRows))
-    cat("but no sample is in a group of 3 or more replicates (e.g. with continuous covariates in\n")
-    cat("the design), so p-values are not set to NA.",
+    cat("but no sample can be flagged (each has leverage above 1/3 in the design, e.g. fewer than\n")
+    cat("3 replicates per group), so p-values are not set to NA.",
         if (!hasRobust) " Run addRobustResiduals() for more detail,\nthen detectOutliers() again.",
         "\n", sep="")
   }
@@ -2758,7 +2765,7 @@ detectOutliersCooks <- function(object, cooksCutoff) {
   m <- nrow(dmm)
   p <- ncol(dmm)
   if (m <= p) return(empty)
-  eligible <- nOrMoreInCell(dmm, n=3)
+  eligible <- cooksEligible(dmm)
   names(eligible) <- colnames(object)
   empty$samplesEligible <- eligible
   if (missing(cooksCutoff)) {
@@ -2954,67 +2961,66 @@ matrixToList <- function(m) {
 }
 
 
-# calculate a robust method of moments dispersion,
-# in order to estimate the dispersion excluding
-# individual outlier counts which would raise the variance estimate
-robustMethodOfMomentsDisp <- function(object, modelMatrix) {
-  cnts <- counts(object,normalized=TRUE)
-  # if there are 3 or more replicates in any cell
-  threeOrMore <- nOrMoreInCell(modelMatrix,n=3)
-  v <- if (any(threeOrMore)) {
-    cells <- modelMatrixGroups(modelMatrix)
-    cntsSub <- cnts[,threeOrMore,drop=FALSE]
-    cellsSub <- factor(cells[threeOrMore])
-    trimmedCellVariance(cntsSub, cellsSub)
+# the dispersion used for Cook's distance, estimated so that it is not
+# inflated by the outlier counts that Cook's distance is used to detect:
+# 1) a Huber M-estimator regression of y = log2(normalized count + 1) on the
+#    model matrix, with the same fit as addRobustResiduals();
+# 2) a method-of-moments dispersion around the back-transformed fit mu,
+#    leaving out counts far from the fit: |y - fit| / s > residualCutoff,
+#    with s = sqrt(1/mu + trend)/log(2) the standard deviation of y expected for
+#    a gene with the dispersion of the fitted trend at its mean (or with the
+#    dispersion of a typical gene at high counts, asymptoticDispersion(),
+#    if there is no fitted trend). The estimate is the sum over kept counts of
+#    ((x - mu)^2 - mu/nf) divided by the sum of mu^2, with x the normalized count
+#    and nf the size or normalization factor;
+# 3) a lower bound of minDisp = 0.04, a coefficient of variation of 1/5:
+#    a dispersion near zero would give a large Cook's distance to any count that
+#    differs from the fit, including the other counts in a group with an outlier;
+# 4) empirical Bayes shrinkage on the log scale toward the fitted dispersion
+#    trend, with weight on the estimate of priorVar/(priorVar + trigamma((m-p)/2)),
+#    where priorVar is the prior variance of the log dispersions used for the
+#    MAP dispersion estimates (attribute 'dispPriorVar' of dispersionFunction),
+#    and trigamma((m-p)/2) the sampling variance of a log dispersion estimate.
+#    Skipped if there is no fitted trend (e.g. dispersions assigned directly).
+cooksDispersion <- function(object, modelMatrix, residualCutoff=3, minDisp=0.04) {
+  m <- nrow(modelMatrix)
+  p <- ncol(modelMatrix)
+  nc <- counts(object, normalized=TRUE)
+  nf <- if (!is.null(normalizationFactors(object))) {
+    normalizationFactors(object)
   } else {
-    trimmedVariance(cnts)
+    matrix(sizeFactors(object), nrow(nc), m, byrow=TRUE)
   }
-  m <- MatrixGenerics::rowMeans(cnts)
-  alpha <- ( v - m ) / m^2
-  # cannot use the typical minDisp = 1e-8 here or else all counts in the same
-  # group as the outlier count will get an extreme Cook's distance
-  minDisp <- 0.04
+  y <- log2(nc + 1)
+  fit <- huberRegression(y, modelMatrix, asymptoticDispersion(object))
+  mu <- pmax(2^fit$fitted - 1, 0)
+  trend <- mcols(object)$dispFit
+  s <- if (!is.null(trend)) sqrt(1/pmax(mu, 1e-8) + trend)/log(2) else fit$scale
+  keep <- abs(y - fit$fitted) / s <= residualCutoff
+  keep[is.na(keep)] <- FALSE
+  alpha <- MatrixGenerics::rowSums(((nc - mu)^2 - mu/nf) * keep) /
+    MatrixGenerics::rowSums(mu^2 * keep)
+  alpha[!is.finite(alpha)] <- minDisp
   alpha <- pmax(alpha, minDisp)
-  alpha
+  priorVar <- if (is.null(trend)) NULL else attr(dispersionFunction(object), "dispPriorVar")
+  if (!is.null(trend) && !is.null(priorVar)) {
+    w <- if (m > p) priorVar / (priorVar + trigamma((m - p)/2)) else 0
+    alpha <- exp(w * log(alpha) + (1 - w) * log(trend))
+  }
+  unname(alpha)
 }
 
-trimmedCellVariance <- function(cnts, cells) {
-  # how much to trim at different n
-  trimratio <- c(1/3, 1/4, 1/8)
-  # returns an index for the vector above for three sample size bins
-  trimfn <- function(n) as.integer(cut(n, breaks=c(0,3.5,23.5,Inf)))
-  cellMeans <- matrix(sapply(levels(cells), function(lvl) {
-    n <- sum(cells==lvl)
-    apply(cnts[,cells==lvl,drop=FALSE],1,mean,trim=trimratio[trimfn(n)])
-  }),
-                      nrow=nrow(cnts))
-  qmat <- cellMeans[,as.integer(cells),drop=FALSE]
-  sqerror <- (cnts - qmat)^2
-  varEst <- matrix(sapply(levels(cells), function(lvl) {
-    n <- sum(cells==lvl)
-    # scale due to trimming of large squares, by e.g. 1/mean(rnorm(1e6)^2,trim=1/8)
-    scale.c <- c(2.04, 1.86, 1.51)[trimfn(n)]
-    scale.c * apply(sqerror[,cells==lvl,drop=FALSE],1,mean,trim=trimratio[trimfn(n)])
-  }),
-                   nrow=nrow(sqerror))
-  # take the max of variance estimates from cells
-  # as one condition might have highly variable counts
-  rowMax(varEst)
-}
-
-trimmedVariance <- function(x) {
-  rm <-  apply(x,1,mean,trim=1/8)
-  sqerror <- (x - rm)^2
-  # scale due to trimming of large squares
-  1.51 * apply(sqerror,1,mean,trim=1/8)
-}
-
+# Cook's distance for each count, using the GLM fitted means and hat matrix
+# diagonals, and the dispersion from cooksDispersion() in the variance.
+# returns the matrix of Cook's distances, with that dispersion as the
+# attribute "dispCooks"
 calculateCooksDistance <- function(object, H, modelMatrix) {
   p <- ncol(modelMatrix)
-  dispersions <- robustMethodOfMomentsDisp(object, modelMatrix)
+  dispersions <- cooksDispersion(object, modelMatrix)
   V <- assays(object)[["mu"]] + dispersions * assays(object)[["mu"]]^2
   PearsonResSq <- (counts(object) - assays(object)[["mu"]])^2 / V
   cooks <- PearsonResSq / p  * H / (1 - H)^2
+  attr(cooks, "dispCooks") <- dispersions
   cooks
 }
 
@@ -3022,11 +3028,11 @@ calculateCooksDistance <- function(object, H, modelMatrix) {
 # this function breaks out the logic for calculating the max Cook's distance:
 # the samples over which max Cook's distance is calculated:
 #
-# Cook's distance is considered for those samples with 3 or more replicates per cell
+# Cook's distance is considered for the samples eligible by cooksEligible()
 #
 # if m == p or there are no samples over which to calculate max Cook's, then give NA
 recordMaxCooks <- function(design, colData, modelMatrix, cooks, numRow) {
-    samplesForCooks <- nOrMoreInCell(modelMatrix, n=3)
+    samplesForCooks <- cooksEligible(modelMatrix)
     p <- ncol(modelMatrix)
     m <- nrow(modelMatrix)
     maxCooks <- if ((m > p) & any(samplesForCooks)) {
@@ -3037,14 +3043,22 @@ recordMaxCooks <- function(design, colData, modelMatrix, cooks, numRow) {
     maxCooks
 }
 
-# for each sample in the model matrix,
-# are there n or more replicates in the same cell
-# (including that sample)
-# so for a 2 x 3 comparison, the returned vector for n = 3 is:
-# FALSE, FALSE, TRUE, TRUE, TRUE
-nOrMoreInCell <- function(modelMatrix, n){
-  cells <- as.integer(modelMatrixGroups(modelMatrix))
-  tabulate(cells)[cells] >= n
+# the leverage of each sample in the design: the diagonal of the hat matrix
+# X (X'X)^-1 X' of the model matrix X (without the GLM weights)
+designLeverage <- function(modelMatrix) {
+  qrx <- qr(as.matrix(modelMatrix))
+  Q <- qr.Q(qrx)[, seq_len(qrx$rank), drop=FALSE]
+  unname(rowSums(Q^2))
+}
+
+# the samples whose counts can be flagged as outliers by Cook's distance:
+# leverage of at most 1/3, so that the fitted value of the sample does not
+# depend too much on the sample itself. For a sample in a cell of n samples
+# with the same row of the model matrix, in a design with only factors and
+# all their interactions, the leverage is 1/n, so these are the samples in a
+# cell of 3 or more. The tolerance allows for floating point error.
+cooksEligible <- function(modelMatrix, maxLeverage=1/3) {
+  designLeverage(modelMatrix) <= maxLeverage + 1e-8
 }
 
 
@@ -3129,7 +3143,7 @@ momentsDispEstimate <- function(object) {
 # differ by floating point error are in the same cell). returns a factor
 # with levels 1, 2, ... in order of first appearance. this is the single
 # place where cells are defined: used for the linear mu shortcut, the
-# robust dispersion and Cook's distance (nOrMoreInCell), and the robust
+# robust dispersion, and the robust
 # regression of addRobustResiduals.
 # rows are sorted lexicographically, and a new cell starts wherever a row
 # differs from the previous one: numeric, no pasting of strings
