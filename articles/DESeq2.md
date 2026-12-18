@@ -18,7 +18,7 @@ demonstrates typical workflows. [An RNA-seq
 workflow](http://www.bioconductor.org/help/workflows/rnaseqGene/) on the
 Bioconductor website covers similar material to this vignette but at a
 slower pace, including the generation of count matrices from FASTQ
-files. DESeq2 package version: 1.55.12
+files. DESeq2 package version: 1.55.13
 
 ## Standard workflow
 
@@ -2686,7 +2686,7 @@ priorInfo(resNorm)
     ## [1] "DESeq2"
     ## 
     ## $version
-    ## [1] '1.55.12'
+    ## [1] '1.55.13'
     ## 
     ## $betaPriorVar
     ##        Intercept conditiontreated 
@@ -2737,8 +2737,8 @@ dispersionFunction(dds)
 
     ## function (q) 
     ## coefs[1] + coefs[2]/q
-    ## <bytecode: 0x5c520e37e828>
-    ## <environment: 0x5c520e382000>
+    ## <bytecode: 0x55c6cc3b25c8>
+    ## <environment: 0x55c6cc3b1f70>
     ## attr(,"coefficients")
     ## asymptDisp  extraPois 
     ## 0.01391879 2.67413697 
@@ -2764,7 +2764,7 @@ object, or the version used when *DESeq* was run, is stored here:
 metadata(dds)[["version"]]
 ```
 
-    ## [1] '1.55.12'
+    ## [1] '1.55.13'
 
 ### Sample-/gene-dependent normalization factors
 
@@ -3774,7 +3774,7 @@ sessionInfo()
     ##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            
     ##  [3] vsn_3.80.0                  ggplot2_4.0.5              
     ##  [5] airway_1.32.0               tximeta_1.30.1             
-    ##  [7] DESeq2_1.55.12              SummarizedExperiment_1.42.0
+    ##  [7] DESeq2_1.55.13              SummarizedExperiment_1.42.0
     ##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      
     ## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       
     ## [13] Seqinfo_1.2.0               IRanges_2.46.0             
