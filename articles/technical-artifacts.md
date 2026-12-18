@@ -16,7 +16,7 @@ distance, and the function *detectOutliers* summarizes them. We
 visualize the output with ECDF plots of Cook’s distance and of the
 robust residuals, plots of individual genes using a robust estimate of
 the expected count, and PCA of robust residuals. DESeq2 package version:
-1.55.13
+1.55.14
 
 ## Introduction
 
@@ -905,8 +905,10 @@ dispersion estimates over genes with high `baseMean` (the dispersion
 estimate for the gene itself is inflated by its outliers). The same fit
 and scale are used for all genes by *addRobustResiduals*, described
 above. Counts more than `k=3` scale units from the center are flagged
-and labeled with their deviation in log2 units, so both positive and
-negative outliers are shown, unlike Cook’s distance. See
+and labeled with their normalized count, so both positive and negative
+outliers are shown, unlike Cook’s distance. The y-axis is labeled in
+normalized counts on a log scale (the points are at log2 of the
+normalized count plus one, so that zeros can be shown). See
 [`?plotOutlierGene`](https://thelovelab.github.io/DESeq2/reference/plotOutlierGene.md).
 
 We show four genes from the simulation, using the truth to choose them:
@@ -1478,7 +1480,7 @@ sessionInfo()
     ##  [5] ShortRead_1.70.0            GenomicAlignments_1.48.0   
     ##  [7] Rsamtools_2.28.0            Biostrings_2.80.2          
     ##  [9] XVector_0.52.0              BiocParallel_1.48.0.1      
-    ## [11] ggplot2_4.0.5               DESeq2_1.55.13             
+    ## [11] ggplot2_4.0.5               DESeq2_1.55.14             
     ## [13] SummarizedExperiment_1.42.0 Biobase_2.72.0             
     ## [15] MatrixGenerics_1.24.0       matrixStats_1.6.0          
     ## [17] GenomicRanges_1.64.0        Seqinfo_1.2.0              

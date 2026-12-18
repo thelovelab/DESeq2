@@ -23,8 +23,10 @@ inflated by its outliers. If dispersions have not been estimated,
 \\\alpha_0\\ is taken to be zero. A count is flagged as an outlier if it
 is more than `k` scale units from the center of its group. The plot
 shows the center, a band of `k` scale units around it, and labels each
-outlier with its sample and its deviation in log2 units. Samples are not
-named on the x-axis, as they are ordered by group.
+outlier with its sample and its normalized count. The y-axis is labeled
+in normalized counts on a log scale (the points are at
+\\\log_2(\textrm{normalized count} + 1)\\, so that zeros can be shown).
+Samples are not named on the x-axis, as they are ordered by group.
 
 ## Usage
 
@@ -93,7 +95,9 @@ a `ggplot` object, or if `returnData=TRUE`, a data frame with one row
 per sample, in the order of the plot, with the columns `sample`,
 `group`, (`bin`, if `facetBy` is used), `normalizedCount`, `y` (log2 of
 the normalized count plus one), `center`, `scale`, `deviation`
-(`y - center`), and `outlier` (logical).
+(`y - center`), and `outlier` (logical). `y`, `center` and `deviation`
+are on the \\\log_2(\textrm{normalized count} + 1)\\ scale, and `scale`
+is a standard deviation on that scale; a message says so.
 
 ## See also
 
@@ -115,6 +119,7 @@ gene <- rownames(dds)[which(rowSums(truth != 0) > 0)[1]]
 plotOutlierGene(dds, gene)
 
 head(plotOutlierGene(dds, gene, returnData=TRUE))
+#> y, center and deviation are on the log2(normalized count + 1) scale, and scale is a standard deviation on that scale
 #>    sample group normalizedCount         y   center     scale  deviation outlier
 #> 1 sample1     A       1347.4816 10.397120 10.20869 0.5044985  0.1884316   FALSE
 #> 2 sample2     A        753.2252  9.558852 10.20869 0.5044985 -0.6498370   FALSE

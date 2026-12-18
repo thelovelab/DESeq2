@@ -20,7 +20,9 @@ If dispersions have not been estimated, \(\alpha_0\) is taken to be zero.
 A count is flagged as an outlier if it is more than k scale units
 from the center of its group. The plot shows the center, a band of
 k scale units around it, and labels each outlier with its sample
-and its deviation in log2 units. Samples are not named on the x-axis, as they
+and its normalized count. The y-axis is labeled in normalized counts on a log
+scale (the points are at \(\log_2(\textrm{normalized count} + 1)\),
+so that zeros can be shown). Samples are not named on the x-axis, as they
 are ordered by group."><meta property="og:description" content="Plots the normalized counts of one gene for every sample, together with a
 robust estimate of the expected value within each group of samples, in
 order to see which counts deviate from the others and by how much.
@@ -42,7 +44,9 @@ If dispersions have not been estimated, \(\alpha_0\) is taken to be zero.
 A count is flagged as an outlier if it is more than k scale units
 from the center of its group. The plot shows the center, a band of
 k scale units around it, and labels each outlier with its sample
-and its deviation in log2 units. Samples are not named on the x-axis, as they
+and its normalized count. The y-axis is labeled in normalized counts on a log
+scale (the points are at \(\log_2(\textrm{normalized count} + 1)\),
+so that zeros can be shown). Samples are not named on the x-axis, as they
 are ordered by group."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -51,7 +55,7 @@ are ordered by group."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,7 +105,9 @@ If dispersions have not been estimated, \(\alpha_0\) is taken to be zero.
 A count is flagged as an outlier if it is more than <code>k</code> scale units
 from the center of its group. The plot shows the center, a band of
 <code>k</code> scale units around it, and labels each outlier with its sample
-and its deviation in log2 units. Samples are not named on the x-axis, as they
+and its normalized count. The y-axis is labeled in normalized counts on a log
+scale (the points are at \(\log_2(\textrm{normalized count} + 1)\),
+so that zeros can be shown). Samples are not named on the x-axis, as they
 are ordered by group.</p>
     </div>
 
@@ -172,7 +178,9 @@ scale of each sample, not the drawn band.</p></dd>
 with one row per sample, in the order of the plot, with the columns <code>sample</code>,
 <code>group</code>, (<code>bin</code>, if <code>facetBy</code> is used), <code>normalizedCount</code>, <code>y</code> (log2 of the normalized count
 plus one), <code>center</code>, <code>scale</code>, <code>deviation</code> (<code>y - center</code>),
-and <code>outlier</code> (logical).</p>
+and <code>outlier</code> (logical). <code>y</code>, <code>center</code> and <code>deviation</code> are on
+the \(\log_2(\textrm{normalized count} + 1)\) scale,
+and <code>scale</code> is a standard deviation on that scale; a message says so.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -193,6 +201,7 @@ and <code>outlier</code> (logical).</p>
 <span class="r-in"><span><span class="fu">plotOutlierGene</span><span class="op">(</span><span class="va">dds</span>, <span class="va">gene</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plotOutlierGene-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">plotOutlierGene</span><span class="op">(</span><span class="va">dds</span>, <span class="va">gene</span>, returnData<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> y, center and deviation are on the log2(normalized count + 1) scale, and scale is a standard deviation on that scale</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    sample group normalizedCount         y   center     scale  deviation outlier</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 sample1     A       1347.4816 10.397120 10.20869 0.5044985  0.1884316   FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 sample2     A        753.2252  9.558852 10.20869 0.5044985 -0.6498370   FALSE</span>

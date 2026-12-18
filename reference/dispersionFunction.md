@@ -56,8 +56,8 @@ dds <- estimateDispersions(dds)
 dispersionFunction(dds)
 #> function (q) 
 #> coefs[1] + coefs[2]/q
-#> <bytecode: 0x5649151007e0>
-#> <environment: 0x564914db1630>
+#> <bytecode: 0x55c822644d88>
+#> <environment: 0x55c821f64c40>
 #> attr(,"coefficients")
 #> asymptDisp  extraPois 
 #> 0.07183252 7.29850143 
