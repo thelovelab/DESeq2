@@ -1,6 +1,6 @@
 ---
 name: deseq2-differential-expression
-description: Run a standard DESeq2 differential expression analysis of bulk RNA-seq counts, from import (tximeta, tximport, count matrix) through design, results, shrinkage, plots, and export to AnnData or to PyDESeq2, and diagnose technical artifacts (unmeasured confounding and count outliers). Use when the user wants to run DESeq2 or do bulk RNA-seq differential expression, set up a design or contrast, interpret results, or move a DESeqDataSet between R and Python; and when DESeq() warns about many outliers, p-values look inflated or the p-value histogram is odd, or the user asks about outlier samples, outlier counts, Cook's distance, drop-outs, batch effects, or RUVSeq; or when the analysis is transcript-level (inferential uncertainty, swish, edgeR scaling, long-read quantifiers such as oarfish or bambu), or has many donors or nested designs (random effects, limma-voom duplicateCorrelation, dream); or asks what to do after DESeq2 results (gene set enrichment, enrichment of significant genes near genomic features, splicing).
+description: Run a standard DESeq2 differential expression analysis of bulk RNA-seq counts: import (tximeta, tximport, count matrix), design and contrasts, results, shrinkage, plots, export to AnnData or PyDESeq2, and diagnosing unmeasured confounding and count outliers. Use when the user wants to run DESeq2 or bulk RNA-seq differential expression, set up a design or contrast, interpret results, or move a DESeqDataSet between R and Python; when DESeq() warns about outliers, p-values look inflated or the p-value histogram is odd, or the user asks about outlier samples, Cook's distance, batch effects or RUVSeq; for transcript-level analysis (inferential uncertainty, long-read quantifiers), many donors or nested designs (random effects, dream); or for what to do after DESeq2 results (gene set enrichment, genomic enrichment, splicing).
 ---
 
 # DESeq2: differential expression
@@ -56,37 +56,15 @@ Check that `colnames(cts)` and `rownames(coldata)` are in the **same order**:
 ### Transcript-level analysis and inferential uncertainty
 
 For gene-level analysis, `tximeta` + `summarizeToGene()` is enough. For
-**transcript-level** (or isoform-level) analysis of **short reads**, reads often
-map ambiguously to several isoforms, so the estimated counts carry quantification
-uncertainty that a plain DESeq2 fit does not see: the point estimates are treated
-as exact counts. Use a method that takes the uncertainty into account:
-
-- Run Salmon with inferential replicates (`--numBootstraps` or `--numGibbsSamples`;
-  at least 200 in total across samples is recommended by edgeR's `catchSalmon`).
-- **`fishpond::swish`** (Zhu et al. 2019, doi:10.1093/nar/gkz622), a nonparametric
-  method which uses the inferential replicates:
-
-  ```r
-  library(fishpond)
-  se <- tximeta(coldata)             # inferential replicates are imported
-  y <- scaleInfReps(se)
-  y <- labelKeep(y)
-  y <- swish(y, x="condition")       # see ?swish for pair= (paired) and cov= (covariates)
-  ```
-
-- **edgeR with scaled counts** (Baldoni et al. 2024, doi:10.1093/nar/gkad1167),
-  which estimates per-transcript overdispersion from the bootstrap or Gibbs samples
-  and divides it out of the counts:
-
-  ```r
-  library(edgeR)
-  s <- catchSalmon(paths)            # also catchKallisto(), catchOarfish(), catchRSEM()
-  y <- DGEList(counts=s$counts/s$annotation$Overdispersion, genes=s$annotation)
-  # then the usual edgeR workflow: filterByExpr, normLibSizes, estimateDisp, glmQLFit, ...
-  ```
-
-If inferential replicates are not available for short-read data, say so, and
-treat transcript-level DESeq2 results as exploratory.
+**transcript-level** analysis of **short reads**, reads often map ambiguously to
+several isoforms, so estimated counts carry quantification uncertainty that a
+plain DESeq2 fit does not see. Run Salmon with inferential replicates
+(`--numBootstraps` or `--numGibbsSamples`) and use a method that takes them into
+account: `fishpond::swish` (Zhu et al. 2019, doi:10.1093/nar/gkz622; nonparametric,
+`scaleInfReps()`, `labelKeep()`, then `swish()`, see `?swish`), or edgeR with
+counts scaled by the per-transcript overdispersion estimated from the replicates
+(`catchSalmon()`, Baldoni et al. 2024, doi:10.1093/nar/gkad1167). Without
+inferential replicates, treat transcript-level DESeq2 results as exploratory.
 
 **Long reads** (Nanopore, PacBio) have far less read-to-isoform ambiguity, and
 DESeq2 can be used directly on long-read quantification, for example from
@@ -94,12 +72,8 @@ DESeq2 can be used directly on long-read quantification, for example from
 doi:10.1093/bioinformatics/btaf240; `tximport(type="oarfish")` and `tximeta`
 import it) or [bambu](https://github.com/GoekeLab/bambu) (Chen et al. 2023,
 doi:10.1038/s41592-023-01908-w; use its transcript count matrix as a count matrix).
-
-For **splicing** after long-read differential transcript expression or usage,
-[splicelogic](https://bioconductor.org/packages/splicelogic) translates
-differential transcript results into discrete splice events (e.g. skipped
-exons, mutually exclusive exons, retained introns, alternative 5'/3' splice
-sites, alternative TSS and TES).
+For splicing events after differential transcript results, see
+[splicelogic](https://bioconductor.org/packages/splicelogic).
 
 ## Design
 
@@ -152,6 +126,17 @@ topTable(fit, coef="conditionB", number=Inf)
 For nested designs, `~ grp*cnd + (1|ind)` replaces the `grp:ind.n` re-arrangement.
 Single-cell data compared across donors: pseudo-bulk first (see the vignette).
 
+### Contrasts and "model matrix not full rank"
+
+- Beyond a pair of levels, `contrast=` takes a list (names from `resultsNames(dds)`
+  to add and to subtract) or a numeric vector over `resultsNames(dds)`. See the
+  Contrasts section of the vignette and the examples in `?results`.
+- "The model matrix is not full rank" means a design column is a combination of
+  others (e.g. batch completely confounded with condition, so the effect cannot
+  be separated) or a level, or combination of levels, has no samples. Call
+  `droplevels()` on factors with empty levels; for confounded variables, change
+  the design. See the vignette section "Model matrix not full rank".
+
 ### Interactions and time series
 
 - Test whether the condition effect differs over a factor (e.g. time) with an
@@ -167,15 +152,11 @@ Single-cell data compared across donors: pseudo-bulk first (see the vignette).
 
 ## Pre-filtering
 
-Remove genes with very few reads before `DESeq()`. It is not required, and
+Removing genes with very few reads before `DESeq()` is not required, as
 independent filtering in `results()` already removes low-count genes from the
-multiple testing correction, but it helps:
-
-- Genes with a handful of reads have no power to be called differentially
-  expressed, so dropping them loses nothing.
-- Speed and memory: often half or more of annotated genes are near zero, so
-  fitting is faster and the object smaller.
-- Cleaner dispersion plots and MA plots, without a cloud of uninformative genes.
+multiple testing correction, but it speeds up fitting, shrinks the object, and
+gives cleaner dispersion and MA plots. Genes with a handful of reads have no
+power to be called differentially expressed.
 
 Filter on **raw counts**, using the **size of the smallest group**, not on
 which group the counts are in:
@@ -189,33 +170,9 @@ dds <- dds[keep,]
 A gene expressed in only one condition (e.g. 3 treated samples, 0 in controls)
 is kept. Never filter on counts within a specific group (e.g. "at least 10 in
 all treated samples"): that uses the condition labels and biases the test.
-
-edgeR's `filterByExpr()` uses the same idea with a few extra rules. Its defaults
-(`min.count=10`, `min.total.count=15`, `large.n=10`, `min.prop=0.7`):
-
-- A gene must reach the threshold in at least `n` samples, where `n` is the
-  smallest group size (with a design instead of groups, `n` is derived from the
-  design matrix).
-- For large groups the requirement does not keep growing: if `n > large.n`,
-  `n` becomes `large.n + (n - large.n) * min.prop`.
-- The total count over all samples must be at least `min.total.count`.
-- The threshold is in CPM, `min.count` scaled by the median library size,
-  rather than a raw count.
-
-The same rules on raw counts:
-
-```r
-n <- min(table(dds$condition))
-if (n > 10) n <- 10 + (n - 10) * 0.7
-keep <- rowSums(counts(dds) >= 10) >= n & rowSums(counts(dds)) >= 15
-dds <- dds[keep,]
-```
-
-Raw counts are simpler to read and report ("at least 10 reads in at least 3
-samples"). With very different library sizes, the CPM threshold of
-`filterByExpr()` adapts to depth, and either is reasonable. With continuous
-covariates in the design there are no groups: choose `n` as the smallest number
-of samples in which expression would be of interest.
+With continuous covariates there are no groups: choose the number of samples as
+the smallest number in which expression would be of interest. `edgeR::filterByExpr()`
+is a CPM-based alternative that adapts to library size.
 
 ## Fit and results
 
@@ -240,24 +197,40 @@ summary(res)
   time course): `DESeq(dds, test="LRT", reduced = ~ batch)`.
 - Many samples: `DESeq(dds, fitType="glmGamPoi")` is much faster.
 
-### Choosing a test and results options
+### Reading the results table
 
-- **Wald test (default)**: one coefficient or contrast, e.g. treated vs control.
-- **LRT** (`test="LRT"`, with `reduced`): several coefficients at once,
-  multi-level factors, interactions, time courses.
-- `name=` for a coefficient in `resultsNames(dds)`; `contrast=` for any
-  comparison of levels. Both give the same p-value when they are the same test.
+- `log2FoldChange` is numerator over denominator, as in `contrast=c(factor, numerator, denominator)`, `lfcSE` its standard error, and `stat` the Wald
+  statistic (the log2 fold change divided by `lfcSE`, a z-score) for the Wald test.
+- `results(dds, lfcThreshold=1, altHypothesis=...)` chooses the alternative
+  (see `?results`); `independentFiltering=FALSE` turns off filtering, and
+  `filterFun=ihw` (after `library(IHW)`) uses independent hypothesis weighting (vignette section
+  "Independent hypothesis weighting").
 - `lfcShrink()` is for effect sizes (ranking, plots), not for testing: the
   p-values and `padj` come from `results()`.
+
+### Size factors and normalization
+
+- `counts(dds, normalized=TRUE)` gives counts divided by the size factors.
+- Sparse data (e.g. single-cell, where every gene has a zero): `DESeq(dds, sfType="poscounts")`
+  or `estimateSizeFactors(dds, type="poscounts")`.
+- If many genes change with the condition, `estimateSizeFactors(dds, controlGenes=)`
+  uses genes believed not to change.
+- Gene-by-sample biases (GC content, transcript length): set `normalizationFactors(dds)`
+  to a matrix on the count scale with row-wise geometric means of 1, and `DESeq()`
+  uses it in place of the size factors. tximeta and tximport lengths are set up
+  automatically. See the vignette section "Sample-/gene-dependent normalization factors".
+- `collapseReplicates(dds, groupby=, run=)` sums **technical** replicates (several
+  sequencing runs of one library), never biological replicates.
 
 ### Few replicates and many samples
 
 - With 2 or 3 replicates per group, per-gene dispersions are noisy and results lean
   on the fitted dispersion trend. Check `plotDispEsts(dds)`, report effect sizes with
   `lfcShrink()`, and be careful about conclusions for individual genes.
-- With many samples (hundreds), `DESeq(dds, fitType="glmGamPoi")` and
-  `BiocParallel` (`parallel=TRUE`) reduce time. For single-cell data compared across
-  donors, aggregate to pseudo-bulk first.
+- If the parametric dispersion trend fit fails, DESeq2 switches to `fitType="local"`
+  with a message; `fitType="mean"` is another option.
+- Rows that did not converge are flagged in `mcols(dds)$betaConv`.
+- Single-cell data compared across donors: aggregate to pseudo-bulk first.
 
 ## Shrunken fold changes
 
@@ -267,18 +240,34 @@ summary(res)
   sizes. P-values are the same as from `results()`.
 - `apeglm` needs `coef`. For a `contrast` use `type="ashr"`, or relevel and
   refit so the comparison is a coefficient.
+- With `svalue=TRUE` (`apeglm` or `ashr`) the `svalue` column replaces `pvalue`
+  and `padj`: the probability of a wrong sign, not a p-value from `results()`.
 
 ## Visualization and checks
 
 - `vsd <- vst(dds, blind=FALSE)`, then
-  `plotPCA(vsd, intgroup="condition")` and heatmaps. Transformed values are
-  for visualization and clustering only, never for testing.
-- For exploratory analysis with dplyr-style verbs on a `SummarizedExperiment` or
-  `DESeqDataSet` (counts, `colData` and `rowData` together), use
-  [plyxp](https://bioconductor.org/packages/plyxp): `xp <- new_plyxp(dds)`, then
-  `mutate()`, `filter()`, `group_by()`, and `summarize()`, with `rows()` and `cols()`
-  to work on the row and column data, e.g.
-  `xp |> mutate(rows(ave = rowMeans(.assays_asis$counts)))`.
+  `plotPCA(vsd, intgroup="condition")` and heatmaps. `plotPCA()` uses only the
+  `ntop=500` genes with the highest variance, so try other values (e.g. 500, 1000,
+  2000, or all genes) and check that the structure you see does not depend on the
+  choice. Look at more than PC1 and PC2 (`pcsToUse=c(1,3)`, `c(2,3)`, ...) and at
+  the histogram of each PC's sample scores: a second mode or a few extreme samples
+  can point to a group of samples or a sample that the design does not account
+  for. `plotPCA(vsd, returnData=TRUE)` returns the scores of the two plotted PCs
+  as a data frame (with `attr(, "percentVar")`; the plot object keeps the same
+  in `$data`), so they can be used for histograms or for coloring by other
+  `colData` columns. The full PCA is not stored: for all PCs, run
+  `prcomp(t(assay(vsd)[top,]))` on the top genes by `matrixStats::rowVars(assay(vsd))`.
+  `blind=TRUE` is for
+  unsupervised quality assessment. `vst()` fits its trend on a subset of
+  `nsub=1000` genes and stops with fewer rows (or fewer than 1000 with mean
+  normalized count above 5): then use `varianceStabilizingTransformation()`
+  directly. `normTransform(dds)` is simply `log2` of the size-factor-scaled
+  counts plus a pseudocount of 1 (`pc=1`), without variance stabilization.
+  Transformed values are for visualization and clustering only, never for testing.
+- To explore a `SummarizedExperiment` or `DESeqDataSet` with dplyr-like verbs, see
+  [plyxp](https://bioconductor.org/packages/plyxp), or
+  [tidySummarizedExperiment](https://bioconductor.org/packages/tidySummarizedExperiment)
+  to view it as a tidy table and pipe it into ggplot2.
 - `plotDispEsts(dds)`, `plotMA(resLFC)`, `plotCounts(dds, gene, intgroup="condition")`.
 - `hist(res$pvalue[res$baseMean > 1])`: expect a flat distribution with a peak
   near 0. For other shapes, see "Technical artifacts: confounding and count outliers".
@@ -315,39 +304,15 @@ summary(res)
 
 ### Genomic enrichment of significant genes
 
-To ask if significant genes lie near other genomic features more than expected,
-e.g. promoters or gene bodies near chromatin accessibility peaks, use
-[plyranges](https://bioconductor.org/packages/plyranges) to compute overlaps
-and [nullranges](https://bioconductor.org/packages/nullranges) to generate a null:
-
-- Get gene ranges with `rowRanges(dds)` (from tximeta) and define the region of
-  interest, e.g. `promoters(genes, upstream=2000, downstream=500)`. Count overlaps
-  with the peaks (`count_overlaps()` or `join_overlap_inner(..., maxgap=)`).
-- **`bootRanges()`** block-bootstraps the feature set (the peaks, which need `seqlengths`
-  and to be sorted), preserving their clustering along the genome. Repeat the
-  count on each bootstrap iteration to get a null distribution, and compare the
-  observed count. A naive test that assumes independent positions is anti-conservative,
-  because peaks are clustered.
-- **`matchRanges()`** instead matches non-significant genes to the significant ones
-  on covariates (e.g. `baseMean`, gene length), when expression level or
-  gene size could explain the overlap with the peaks. The covariates must be
-  columns in the `mcols` of both `focal` and `pool`.
-
-  ```r
-  library(plyranges); library(nullranges)
-  x <- promoters(genes[sig], upstream=2000, downstream=500)  # significant genes
-  x$x_id <- seq_along(x)
-  obs <- sum(count_overlaps(x, peaks))
-  boots <- bootRanges(sort(peaks), blockLength=5e5, R=100)   # optionally seg=, exclude=
-  null <- x %>% join_overlap_inner(boots) %>%
-    group_by(x_id, iter) %>% summarize(n=n()) %>% as_tibble() %>%
-    tidyr::complete(x_id, iter, fill=list(n=0)) %>%
-    group_by(iter) %>% summarize(total=sum(n))
-  mean(null$total >= obs)   # bootstrap p-value (add 1 to numerator and denominator)
-  ```
-
-  Excluding problematic regions (`exclude=`) and a genome segmentation (`seg=`)
-  are described in the nullranges `bootRanges` vignette.
+To ask if significant genes lie near other genomic features more than expected
+(e.g. promoters near chromatin accessibility peaks), get gene ranges with
+`rowRanges(dds)` (from tximeta), compute overlaps with
+[plyranges](https://bioconductor.org/packages/plyranges), and generate a null with
+[nullranges](https://bioconductor.org/packages/nullranges): `bootRanges()`
+block-bootstraps the features to preserve their clustering (a test that assumes
+independent positions is anti-conservative), and `matchRanges()` matches
+non-significant genes to the significant ones on covariates such as `baseMean` or
+gene length, when expression level or gene size could explain the overlap.
 
 ## Technical artifacts: confounding and count outliers
 
@@ -535,36 +500,11 @@ writeH5AD(sce, "dds.h5ad", X_name="counts")
 
 ### Genomic ranges and provenance (sidecar files)
 
-Write `rowRanges` as a BED file and the metadata as a sidecar CSV, with the
-same base name as the `.h5ad` or results table, so the coordinates and the
-annotation source stay with the data.
-
-[plyranges](https://bioconductor.org/packages/plyranges) is the tidy
-(dplyr-style) interface for genomic ranges: use it to manipulate `rowRanges`
-(`filter()`, `mutate()`, `select()`, overlap joins such as
-`join_overlap_inner()`) and for import and export (`read_bed()`,
-`write_bed()`, and the GFF, BigWig and narrowPeak equivalents). It handles the
-0-based BED coordinates.
-
-```r
-library(plyranges)
-rr <- rowRanges(dds)
-rr$name <- names(rr)                       # gene ID in the BED name column
-rr$score <- res$log2FoldChange             # optional, e.g. for a browser track
-write_bed(rr, "dds_genes.bed")
-
-# provenance from tximeta, one field per row
-info <- metadata(dds)$txomeInfo
-write.csv(data.frame(field = names(info),
-                     value = vapply(info, paste, "", collapse = ";")),
-          "dds_metadata.csv", row.names = FALSE)
-```
-
-- `read_bed("dds_genes.bed")` reads the ranges back as a `GRanges` (in Python,
-  e.g. with pyranges), matched to `var` by gene ID.
-- Keep the genome build in the sidecar CSV (tximeta records it in `txomeInfo`):
-  a BED file has no field for it.
-- The same applies to any other simple `metadata()` entries you want to keep.
+Coordinates and annotation provenance are not carried into the `.h5ad`. Write
+`rowRanges(dds)` as a BED file with `plyranges::write_bed()` (it handles 0-based
+coordinates; `read_bed()` reads it back), and `metadata(dds)$txomeInfo` from
+tximeta to a CSV with the same base name. Keep the genome build in that CSV, as
+a BED file has no field for it.
 
 ## PyDESeq2
 
