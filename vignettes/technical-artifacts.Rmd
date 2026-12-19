@@ -64,7 +64,7 @@ diagnostics below to find the cause.
 A condensed version of these diagnostics and suggestions is available as a
 section of the DESeq2 skill file for AI coding assistants such as Claude Code,
 which covers a standard differential expression analysis. It is installed with the
-package, at `system.file("skills", "differential-expression", "SKILL.md", package="DESeq2")`,
+package, at `system.file("skills/differential-expression", "SKILL.md", package="DESeq2")`,
 and is also on
 [GitHub](https://github.com/thelovelab/DESeq2/blob/devel/inst/skills/differential-expression/SKILL.md).
 

@@ -20,6 +20,8 @@ abstract: >
   on the Bioconductor website covers similar material to this vignette
   but at a slower pace, including the generation of count matrices from
   FASTQ files.
+  A skill file with guidance for AI coding assistants is installed with
+  the package (see the note at the start of the vignette).
   DESeq2 package version: `r packageVersion("DESeq2")`
 output:
   rmarkdown::html_document:
@@ -42,6 +44,12 @@ knitr::opts_chunk$set(tidy = FALSE,
 ```	
 
 # Standard workflow
+
+**Note:** guidance on running a standard DESeq2 analysis is also
+available as a skill file for AI coding assistants,
+installed with the package at
+`system.file("skills/differential-expression", "SKILL.md", package="DESeq2")`.
+To use it, tell your AI coding assistant to read that file.
 
 **Note:** if you use DESeq2 in published research, please cite:
 
@@ -2395,8 +2403,71 @@ results(dds, contrast=list("grpY.cndB","grpX.cndB"))
 
 Here the individual effects are modeled as fixed effects. With many
 individuals, an alternative is to model individual as a random
-effect, which is not supported by *DESeq2* (see the FAQ
-[Can DESeq2 model random effects?](#randomeffects)).
+effect, which is not supported by *DESeq2* (see the next section and the
+FAQ [Can DESeq2 model random effects?](#randomeffects)).
+
+<a name="complexcorrelation"/>
+
+### Complex correlation structure: many donors, nested or repeated measures
+
+*DESeq2* models correlation between samples only through fixed effects
+in the design. This works well for a modest number of subjects, e.g.
+`~ subject + condition`. It becomes a poor fit when there are many
+donors with few observations each (the subject terms use up most of the
+residual degrees of freedom), when donors are nested within other
+factors, or when there are several crossed or nested sources of
+correlation (e.g. donor, site, and batch). In those cases we recommend a
+method that treats the grouping variable as a random effect, such as
+*limma* *voom* with *duplicateCorrelation* [@Ritchie2015], or *dream* in
+the [variancePartition](http://bioconductor.org/packages/variancePartition)
+package [@Hoffman2021], which fits linear mixed models and supports
+multiple random effects. Both operate on counts (not on *DESeq2*
+output), so they can be started from the same count matrix and sample
+table used to build the *DESeqDataSet*.
+
+With *voom* and *duplicateCorrelation*, a single correlation between
+samples from the same donor is estimated across genes and used when
+fitting each gene. The fixed effects in the design are just those of
+interest, here `condition`:
+
+```{r voomdupcor, eval=FALSE}
+library(limma)
+library(edgeR)
+y <- DGEList(counts(dds))
+y <- y[filterByExpr(y, group=dds$condition),]
+y <- calcNormFactors(y)
+design <- model.matrix(~ condition, colData(dds))
+# voom is run twice: the second time using the donor correlation
+v <- voom(y, design)
+dupcor <- duplicateCorrelation(v, design, block=dds$donor)
+v <- voom(y, design, block=dds$donor, correlation=dupcor$consensus)
+dupcor <- duplicateCorrelation(v, design, block=dds$donor)
+fit <- lmFit(v, design, block=dds$donor, correlation=dupcor$consensus)
+fit <- eBayes(fit)
+topTable(fit, coef=2, number=Inf)
+```
+
+With *dream*, the random effects are written in the formula using
+*lme4* syntax, and the precision weights are computed with
+*voomWithDreamWeights*:
+
+```{r dream, eval=FALSE}
+library(variancePartition)
+form <- ~ condition + (1|donor)
+vobj <- voomWithDreamWeights(y, form, as.data.frame(colData(dds)))
+fit <- dream(vobj, form, as.data.frame(colData(dds)))
+fit <- eBayes(fit)
+topTable(fit, coef="conditionB", number=Inf)
+```
+
+For nested designs such as the group-specific condition effects above,
+the random effect for donor replaces the `grp:ind.n` terms, e.g.
+`~ grp*cnd + (1|ind)`, and no re-arrangement of terms is needed. Note
+that *voom* and *dream* test on the log scale with their own
+variance modeling and do not perform *DESeq2*'s shrinkage of
+dispersions or log fold changes, so results are not interchangeable
+with *DESeq2* output. See the *limma* user's guide and the
+*variancePartition* vignettes for details on contrasts and diagnostics.
 
 ### Levels without samples
 

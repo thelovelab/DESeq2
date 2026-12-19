@@ -10,11 +10,22 @@ articles:
 
 reference:
 - title: Package overview
+  desc: >
+    An overview of the package, which is designed for normalization,
+    visualization, and differential analysis of count data. It uses
+    empirical Bayes techniques to estimate priors for log2 fold changes and
+    dispersions, and to calculate posterior estimates of these quantities.
   contents:
   - DESeq2-package
 
 - title: Main analysis
-  desc: The core differential expression workflow.
+  desc: >
+    The core differential expression workflow. `DESeq()` runs the standard
+    steps (size factors, dispersion estimation, and testing) on a
+    `DESeqDataSet`. `results()` extracts a table of log2 fold changes and
+    adjusted p-values for a chosen contrast, and `lfcShrink()` provides
+    shrunken log2 fold changes for ranking and visualization.
+    `summary()` and `show()` report on the resulting `DESeqResults`.
   contents:
   - DESeq
   - results
@@ -23,7 +34,13 @@ reference:
   - show,DESeqResults-method
 
 - title: Data objects
-  desc: Classes and constructors.
+  desc: >
+    Classes and constructors. A `DESeqDataSet` holds counts, sample
+    information, and a design formula, and can be built from a count matrix,
+    a `SummarizedExperiment`, or imported quantification data.
+    `DESeqResults` and `DESeqTransform` store the output of testing and of
+    transformations. `makeExampleDESeqDataSet()` simulates data for
+    examples, and `collapseReplicates()` sums technical replicates.
   contents:
   - DESeqDataSet
   - DESeqResults
@@ -32,7 +49,12 @@ reference:
   - collapseReplicates
 
 - title: Accessors
-  desc: Get and set slots of DESeq2 objects.
+  desc: >
+    Get and set slots of DESeq2 objects: counts (raw and normalized),
+    the design formula, size factors or gene-specific normalization
+    factors, dispersion estimates and the fitted dispersion function, the
+    prior information stored in results, and the matrix of model
+    coefficients.
   contents:
   - counts,DESeqDataSet-method
   - design,DESeqDataSet-method
@@ -43,25 +65,37 @@ reference:
   - priorInfo
   - coef.DESeqDataSet
 
-- title: Transformations for visualization and clustering
-  contents:
-  - vst
-  - varianceStabilizingTransformation
-  - rlog
-  - normTransform
-  - fpm
-  - fpkm
-  - normalizeGeneLength
-
 - title: Plots
+  desc: >
+    Diagnostic and exploratory plots. `plotCounts()` shows normalized counts
+    for a single gene by group, `plotMA()` shows log2 fold changes against mean
+    expression, and `plotDispEsts()` shows the dispersion estimates and fitted
+    trend. `plotPCA()` is used on transformed data, and `plotSparsity()` is a
+    diagnostic for how concentrated a sample's counts are in a few genes,
+    which can indicate data that do not fit the negative binomial
+    assumption.
   contents:
   - plotCounts
-  - plotOutlierGene
-  - plotOutlierECDF
   - plotDispEsts
   - plotMA
   - plotPCA
   - plotSparsity
+
+- title: Outliers and residuals
+  desc: >
+    Detection and diagnosis of count outliers and of samples with unusual
+    counts. `detectOutliers()` summarizes count outliers identified by
+    Cook's distance, and is used by `DESeq()` to warn when many rows have
+    outliers. `addRobustResiduals()` adds robust Pearson residuals on the
+    log scale, which `detectOutliers()` then summarizes per sample for counts
+    that are too large or too small.
+  contents:
+  - detectOutliers
+  - topOutlierSamples
+  - addRobustResiduals
+  - pcaRobustResiduals
+  - plotOutlierGene
+  - plotOutlierECDF
 
 - title: Testing
   desc: >
@@ -76,6 +110,25 @@ reference:
   contents:
   - nbinomWaldTest
   - nbinomLRT
+
+- title: Transformations
+  desc: >
+    Transformations of counts for visualization, clustering, and other
+    downstream methods that work best with roughly constant variance across the
+    mean. `vst()` and `varianceStabilizingTransformation()` apply the variance
+    stabilizing transformation, and `rlog()` the regularized log (`vst()` is
+    recommended over `rlog()` for speed and stability). The others
+    give normalized or scaled values: `normTransform()` (log2 of normalized
+    counts plus a pseudocount), `fpm()` and `fpkm()`, and
+    `normalizeGeneLength()`.
+  contents:
+  - vst
+  - varianceStabilizingTransformation
+  - rlog
+  - normTransform
+  - fpm
+  - fpkm
+  - normalizeGeneLength
 
 - title: Estimation
   desc: >
@@ -92,22 +145,21 @@ reference:
     for the shrinkage, are documented on the same help page as
     `estimateDispersionsGeneEst()`. `estimateBetaPriorVar()` is used by
     `nbinomWaldTest()` when a prior on the log2 fold changes is requested
-    (`betaPrior=TRUE`). `detectOutliers()` summarizes count outliers
-    identified by Cook's distance, and is used by `DESeq()` to warn when
-    many rows have outliers. `addRobustResiduals()` adds robust Pearson
-    residuals on the log scale, which `detectOutliers()` then summarizes per
-    sample for counts that are too large or too small.
+    (`betaPrior=TRUE`). Outlier detection and robust residuals are documented
+    in the Outliers and residuals section.
   contents:
   - estimateSizeFactors,DESeqDataSet-method
   - estimateSizeFactorsForMatrix
   - estimateDispersions,DESeqDataSet-method
   - estimateDispersionsGeneEst
   - estimateBetaPriorVar
-  - detectOutliers
-  - topOutlierSamples
-  - addRobustResiduals
-  - pcaRobustResiduals
 
 - title: Deconvolution
+  desc: >
+    `unmix()` estimates the contributions of pure components (e.g.
+    reference profiles for tissues or cell types) to mixed samples, by
+    numerical optimization. The components are added on the scale of gene
+    expression (normalized counts or TPMs), and the loss is computed in a
+    variance stabilized space.
   contents:
   - unmix

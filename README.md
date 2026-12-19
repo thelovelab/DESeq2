@@ -5,7 +5,27 @@ DESeq2 estimates variance-mean dependence in count data from
 high-throughput sequencing assays and tests for differential expression
 based on a model using the negative binomial distribution.
 
+## Skill for AI coding assistants
+
+DESeq2 ships a skill file with guidance for AI coding assistants on running a
+standard differential expression analysis: data input, experimental design,
+extracting results, technical artifacts such as batch effects or count outliers,
+complex correlation structure, and data export including for python. You can
+inspect it on GitHub:
+[inst/skills/differential-expression/SKILL.md](https://github.com/thelovelab/DESeq2/blob/devel/inst/skills/differential-expression/SKILL.md).
+It can also be found within the installed package directory:
+
+```r
+system.file("skills/differential-expression", "SKILL.md", package="DESeq2")
+```
+
+To use it, tell your AI coding assistant to read that file, e.g. "Read the
+DESeq2 skill file in the `skills` directory of the installed package, and use it
+to help me with differential expression."
+
 ## Installation
+
+From Bioconductor servers:
 
 ```r
 if (!requireNamespace("BiocManager", quietly = TRUE))
@@ -24,8 +44,8 @@ development versions of other Bioconductor packages. If you install from
 GitHub, you are responsible for making sure that your Bioconductor
 version, R version, and the versions of related packages (e.g.
 `SummarizedExperiment`, `S4Vectors`, `GenomicRanges`) are compatible. See
-the [Bioconductor installation
-guide](https://bioconductor.org/install/) for details.
+the 
+[Bioconductor installation guide](https://bioconductor.org/install/) for details.
 
 ## Related work
 
@@ -57,6 +77,15 @@ guide](https://bioconductor.org/install/) for details.
 
 ### Modeling and estimation
 
+- **Random effects and complex correlation:** DESeq2 fits fixed effects
+  only. For many donors, nested designs, or repeated measures, use
+  [limma](https://bioconductor.org/packages/limma) *voom* with
+  `duplicateCorrelation`
+  ([paper](https://doi.org/10.1093/nar/gkv007)), or
+  [dream](https://bioconductor.org/packages/variancePartition) in the
+  variancePartition package, which fits linear mixed models
+  ([paper](https://doi.org/10.1093/bioinformatics/btaa687)). See the
+  vignette section on complex correlation structure.
 - **Effect size shrinkage:** [apeglm](https://bioconductor.org/packages/apeglm)
   and [ashr](https://cran.r-project.org/package=ashr) provide shrinkage
   estimators for log2 fold changes, used through

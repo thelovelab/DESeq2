@@ -13,6 +13,9 @@
 #' \code{rlog} takes as input a \code{\link{DESeqDataSet}} and returns a
 #' \code{\link{RangedSummarizedExperiment}} object.
 #'
+#' \strong{Note:} \code{\link{vst}} is recommended over \code{rlog} for
+#' speed and stability.
+#'
 #' Note that neither rlog transformation nor the VST are used by the
 #' differential expression estimation in \code{\link{DESeq}}, which always
 #' occurs on the raw count data, through generalized linear modeling which
