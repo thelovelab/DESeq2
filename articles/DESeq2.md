@@ -20,7 +20,7 @@ Bioconductor website covers similar material to this vignette but at a
 slower pace, including the generation of count matrices from FASTQ
 files. A skill file with guidance for AI coding assistants is installed
 with the package (see the note at the start of the vignette). DESeq2
-package version: 1.55.15
+package version: 1.55.16
 
 ## Standard workflow
 
@@ -2573,15 +2573,15 @@ head(assays(dds)[["cooks"]])
     ## FBgn0000017 0.02032262 0.006547922 0.003741837 0.13952282 0.0168285987
     ## FBgn0000018 0.13262868 0.007469740 0.072152116 0.23229513 0.0029156356
     ## FBgn0000024 0.04010829 0.095193868 0.022078627 0.18366996 0.0003097892
-    ## FBgn0000032 0.11356841 0.025811956 0.029653127 0.48092859 0.0315021061
+    ## FBgn0000032 0.11356841 0.025811956 0.029653126 0.48092859 0.0315021061
     ## FBgn0000037 0.29170000 0.019689486 0.108343274 0.01076366 0.0567795433
     ##             untreated3   untreated4
     ## FBgn0000008 0.19384610 0.0004633116
-    ## FBgn0000017 0.29042762 0.0872576173
+    ## FBgn0000017 0.29042762 0.0872576172
     ## FBgn0000018 0.09408024 0.0139340556
     ## FBgn0000024 0.02322762 0.0615864885
-    ## FBgn0000032 0.03170819 0.1130021128
-    ## FBgn0000037 0.01740511 0.1903744959
+    ## FBgn0000032 0.03170819 0.1130021127
+    ## FBgn0000037 0.01740511 0.1903744960
 
 The dispersions $`\alpha_i`$ can be accessed with the *dispersions*
 function.
@@ -2694,7 +2694,7 @@ priorInfo(resNorm)
     ## [1] "DESeq2"
     ## 
     ## $version
-    ## [1] '1.55.15'
+    ## [1] '1.55.16'
     ## 
     ## $betaPriorVar
     ##        Intercept conditiontreated 
@@ -2716,9 +2716,9 @@ priorInfo(resAsh)
     ## 
     ## $fitted_g
     ## $pi
-    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.118668710
-    ##  [7] 0.000000000 0.423437923 0.100040736 0.000000000 0.170217458 0.000000000
-    ## [13] 0.124050626 0.025685931 0.006800837 0.018761859 0.012335921 0.000000000
+    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.118665345
+    ##  [7] 0.000000000 0.423445076 0.100036564 0.000000000 0.170217939 0.000000000
+    ## [13] 0.124050399 0.025686155 0.006800689 0.018761928 0.012335905 0.000000000
     ## [19] 0.000000000 0.000000000 0.000000000 0.000000000
     ## 
     ## $mean
@@ -2745,8 +2745,8 @@ dispersionFunction(dds)
 
     ## function (q) 
     ## coefs[1] + coefs[2]/q
-    ## <bytecode: 0x56162d96a178>
-    ## <environment: 0x56162d969b20>
+    ## <bytecode: 0x5586109baaf8>
+    ## <environment: 0x5586109ba4a0>
     ## attr(,"coefficients")
     ## asymptDisp  extraPois 
     ## 0.01391879 2.67413697 
@@ -2772,7 +2772,7 @@ object, or the version used when *DESeq* was run, is stored here:
 metadata(dds)[["version"]]
 ```
 
-    ## [1] '1.55.15'
+    ## [1] '1.55.16'
 
 ### Sample-/gene-dependent normalization factors
 
@@ -3847,7 +3847,7 @@ sessionInfo()
     ##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            
     ##  [3] vsn_3.80.0                  ggplot2_4.0.5              
     ##  [5] airway_1.32.0               tximeta_1.30.1             
-    ##  [7] DESeq2_1.55.15              SummarizedExperiment_1.42.0
+    ##  [7] DESeq2_1.55.16              SummarizedExperiment_1.42.0
     ##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      
     ## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       
     ## [13] Seqinfo_1.2.0               IRanges_2.46.0             
@@ -3872,7 +3872,7 @@ sessionInfo()
     ##  [40] RSQLite_3.54.1           labeling_0.4.3           invgamma_1.2            
     ##  [43] filelock_1.0.3           httr_1.4.9               abind_1.4-8             
     ##  [46] compiler_4.6.1           withr_3.0.3              bit64_4.8.6             
-    ##  [49] S7_1.0.1                 BiocParallel_1.48.0.1    DBI_1.4.0               
+    ##  [49] S7_1.0.1                 BiocParallel_1.46.0      DBI_1.4.0               
     ##  [52] biomaRt_2.68.6           MASS_7.3-66              rappdirs_0.3.4          
     ##  [55] DelayedArray_0.38.2      rjson_0.2.23             tools_4.6.1             
     ##  [58] otel_0.3.0               glue_1.8.1               restfulr_0.0.17         
