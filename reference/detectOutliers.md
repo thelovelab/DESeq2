@@ -116,14 +116,10 @@ degrees of freedom for which to calculate them, `nOutlierRows` is zero.
 
 ## Details
 
-The dispersion used for Cook's distance is estimated around a robust
-(Huber) fit of the log counts, the same fit as in
-[`addRobustResiduals`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md),
-leaving out counts far from that fit (relative to the spread expected
-for genes with similar mean expression, from the fitted dispersion
-trend), and shrunk toward the fitted dispersion trend. In this way the
-dispersion is not inflated by the outlier counts themselves. It is
-stored in `mcols(object)$dispCooks`.
+Cook's distance is calculated for each count, using a dispersion
+estimate which is not inflated by the outlier counts themselves (stored
+in `mcols(object)$dispCooks`); see the section *Calculation of Cook's
+distance* below.
 
 Only samples with leverage of at most 1/3 in the design are considered,
 that is, samples whose fitted value does not depend too heavily on the
@@ -132,6 +128,62 @@ group with 3 or more replicates (including itself). For a design with
 numeric covariates, this holds for most samples when there are many
 samples relative to the number of coefficients. With fewer replicates it
 is difficult to judge which sample might be an outlier.
+
+## Calculation of Cook's distance
+
+The following steps are carried out by
+[`DESeq`](https://thelovelab.github.io/DESeq2/reference/DESeq.md),
+[`nbinomWaldTest`](https://thelovelab.github.io/DESeq2/reference/nbinomWaldTest.md)
+or
+[`nbinomLRT`](https://thelovelab.github.io/DESeq2/reference/nbinomLRT.md),
+for each gene. The model matrix has \\p\\ columns and \\m\\ rows
+(samples); \\K\\ is a count, \\x\\ the normalized count and \\s\\ the
+size factor (or normalization factor).
+
+1.  **Robust fit.** A Huber M-estimator regression of \\y = \log_2(x +
+    1)\\ on the model matrix, the same fit as in
+    [`addRobustResiduals`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md).
+    For a design with groups only, this is a robust center of the log
+    counts within each group. \\\mu\\ is the fitted value transformed
+    back to the scale of normalized counts.
+
+2.  **Robust mean.** The mean of \\\mu\\ over the samples, multiplied by
+    the ratio of the sum of \\x\\ to the sum of \\\mu\\, both over the
+    counts within 3 standard deviations of the robust fit (with the
+    standard deviation of
+    [`addRobustResiduals`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md)).
+    It is at least 5, and equals `baseMean` if no count is outside.
+
+3.  **Dispersion for Cook's distance** (`dispCooks`). Counts with
+    \\\|y - \textrm{fit}\| \> 3 \sigma\\ are left out, with \\\sigma =
+    \sqrt{1/\mu + \alpha\_{tr}}/\log(2)\\, where \\\alpha\_{tr}\\ is the
+    fitted dispersion trend at the robust mean. From the kept counts, a
+    moment estimate \\\sum ((x - \mu)^2 - \mu/s) / \sum \mu^2\\, at
+    least 0.04, is shrunk on the log scale toward \\\alpha\_{tr}\\, with
+    weight \\v / (v + \psi_1((m-p)/2))\\ on the estimate, where \\v\\ is
+    the prior variance of the log dispersions used for the dispersion
+    estimates of `estimateDispersions`.
+
+4.  **Cook's distance.** With \\\hat{\mu}\\ and \\h\\ the fitted mean
+    and hat matrix diagonal of the negative binomial GLM, and \\\alpha =
+    \\`dispCooks`: \$\$D = \frac{(K - \hat{\mu})^2}{\hat{\mu} + \alpha
+    \hat{\mu}^2} \frac{1}{p} \frac{h}{(1-h)^2}\$\$
+
+5.  **Fit to the other samples.** For the counts left out in step 3, the
+    GLM is fit again with weight zero for those counts, and the
+    dispersion fixed at the dispersion estimate of the gene
+    (`mcols(object)$dispersion`). This gives the expected count
+    \\\mu_0\\ of the sample from the other samples (at least one
+    normalized count), and the standard error \\se\\ of \\\log \mu_0\\.
+    A count above \\\mu_0\\ is compared with \\b = \mu_0 e^{3 se}\\, a
+    count below with \\b = \mu_0 e^{-3 se}\\: \$\$D_0 = \frac{(K -
+    b)^2}{b + \alpha b^2} \frac{h}{p}\$\$ (zero if the count lies
+    between \\\mu_0\\ and \\b\\), with \\\alpha\\ the dispersion
+    estimate of the gene. The Cook's distance of the count is the larger
+    of \\D\\ and \\D_0\\.
+
+Cook's distances are stored in `assays(object)[["cooks"]]`, and the
+maximum over the eligible samples in `mcols(object)$maxCooks`.
 
 ## See also
 

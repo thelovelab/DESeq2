@@ -20,7 +20,7 @@ Bioconductor website covers similar material to this vignette but at a
 slower pace, including the generation of count matrices from FASTQ
 files. A skill file with guidance for AI coding assistants is installed
 with the package (see the note at the start of the vignette). DESeq2
-package version: 1.55.16
+package version: 1.55.17
 
 ## Standard workflow
 
@@ -696,17 +696,17 @@ res
     ## DataFrame with 8148 rows and 6 columns
     ##               baseMean log2FoldChange     lfcSE       stat    pvalue      padj
     ##              <numeric>      <numeric> <numeric>  <numeric> <numeric> <numeric>
-    ## FBgn0000008   95.28865     0.00410713  0.221326   0.018557 0.9851945  0.996174
-    ## FBgn0000017 4359.09632    -0.23842492  0.127087  -1.876082 0.0606441  0.284531
-    ## FBgn0000018  419.06811    -0.10185097  0.145299  -0.700974 0.4833193  0.814410
-    ## FBgn0000024    6.41105     0.21147889  0.674682   0.313450 0.7539390  0.936236
-    ## FBgn0000032  990.79225    -0.08896266  0.146110  -0.608875 0.5426076  0.844941
+    ## FBgn0000008   95.28865     0.00410713  0.221326   0.018557 0.9851945  0.996172
+    ## FBgn0000017 4359.09632    -0.23842492  0.127087  -1.876082 0.0606441  0.284601
+    ## FBgn0000018  419.06811    -0.10185097  0.145299  -0.700974 0.4833193  0.814610
+    ## FBgn0000024    6.41105     0.21147889  0.674682   0.313450 0.7539390  0.936466
+    ## FBgn0000032  990.79225    -0.08896266  0.146110  -0.608875 0.5426076  0.845148
     ## ...                ...            ...       ...        ...       ...       ...
-    ## FBgn0261564   1160.028     -0.0856861  0.107097 -0.8000792 0.4236649  0.780713
-    ## FBgn0261565    620.388     -0.2942932  0.139680 -2.1069049 0.0351258  0.198130
-    ## FBgn0261570   3212.969      0.2971839  0.126662  2.3462679 0.0189625  0.129899
-    ## FBgn0261573   2243.936      0.0146580  0.110670  0.1324476 0.8946303  0.976256
-    ## FBgn0261574   4863.807      0.0179679  0.195833  0.0917508 0.9268960  0.986178
+    ## FBgn0261564   1160.028     -0.0856861  0.107097 -0.8000792 0.4236649  0.780904
+    ## FBgn0261565    620.388     -0.2942932  0.139680 -2.1069049 0.0351258  0.198179
+    ## FBgn0261570   3212.969      0.2971839  0.126662  2.3462679 0.0189625  0.129930
+    ## FBgn0261573   2243.936      0.0146580  0.110670  0.1324476 0.8946303  0.976365
+    ## FBgn0261574   4863.807      0.0179679  0.195833  0.0917508 0.9268960  0.986164
 
 Note that we could have specified the coefficient or contrast we want to
 build a results table for, using either of the following equivalent
@@ -760,17 +760,17 @@ resLFC
     ## DataFrame with 8148 rows and 5 columns
     ##               baseMean log2FoldChange     lfcSE    pvalue      padj
     ##              <numeric>      <numeric> <numeric> <numeric> <numeric>
-    ## FBgn0000008   95.28865     0.00210635  0.151956 0.9851945  0.996174
-    ## FBgn0000017 4359.09632    -0.18841180  0.120868 0.0606441  0.284531
-    ## FBgn0000018  419.06811    -0.06962106  0.122278 0.4833193  0.814410
-    ## FBgn0000024    6.41105     0.01864546  0.200190 0.7539390  0.936236
-    ## FBgn0000032  990.79225    -0.06025796  0.122079 0.5426076  0.844941
+    ## FBgn0000008   95.28865     0.00210635  0.151956 0.9851945  0.996172
+    ## FBgn0000017 4359.09632    -0.18841180  0.120868 0.0606441  0.284601
+    ## FBgn0000018  419.06811    -0.06962106  0.122278 0.4833193  0.814610
+    ## FBgn0000024    6.41105     0.01864546  0.200190 0.7539390  0.936466
+    ## FBgn0000032  990.79225    -0.06025796  0.122079 0.5426076  0.845148
     ## ...                ...            ...       ...       ...       ...
-    ## FBgn0261564   1160.028    -0.06841133 0.0968607 0.4236649  0.780713
-    ## FBgn0261565    620.388    -0.22964278 0.1355052 0.0351258  0.198130
-    ## FBgn0261570   3212.969     0.24032675 0.1236488 0.0189625  0.129899
-    ## FBgn0261573   2243.936     0.01145735 0.0978106 0.8946303  0.976256
-    ## FBgn0261574   4863.807     0.00467799 0.1426220 0.9268960  0.986178
+    ## FBgn0261564   1160.028    -0.06841133 0.0968607 0.4236649  0.780904
+    ## FBgn0261565    620.388    -0.22964278 0.1355052 0.0351258  0.198179
+    ## FBgn0261570   3212.969     0.24032675 0.1236488 0.0189625  0.129930
+    ## FBgn0261573   2243.936     0.01145735 0.0978106 0.8946303  0.976365
+    ## FBgn0261574   4863.807     0.00467799 0.1426220 0.9268960  0.986164
 
 Shrinkage estimation is discussed more in a [later
 section](#moreshrink).
@@ -832,7 +832,7 @@ summary(res)
     ## adjusted p-value < 0.1
     ## LFC > 0 (up)       : 543, 6.7%
     ## LFC < 0 (down)     : 553, 6.8%
-    ## outliers [1]       : 3, 0.037%
+    ## outliers [1]       : 1, 0.012%
     ## low counts [2]     : 0, 0%
     ## (mean count < 5)
     ## [1] see 'cooksCutoff' argument of ?results
@@ -856,8 +856,8 @@ filtering based on the mean of normalized counts for each gene,
 optimizing the number of genes which will have an adjusted *p* value
 below a given FDR cutoff, `alpha`. Independent filtering is further
 discussed [below](#indfilt). By default the argument `alpha` is set to
-$`0.1`$. If the adjusted *p* value cutoff will be a value other than
-$`0.1`$, `alpha` should be set to that value:
+0.1. If the adjusted *p* value cutoff will be a value other than 0.1,
+`alpha` should be set to that value:
 
 ``` r
 
@@ -870,7 +870,7 @@ summary(res05)
     ## adjusted p-value < 0.05
     ## LFC > 0 (up)       : 425, 5.2%
     ## LFC < 0 (down)     : 450, 5.5%
-    ## outliers [1]       : 3, 0.037%
+    ## outliers [1]       : 1, 0.012%
     ## low counts [2]     : 0, 0%
     ## (mean count < 5)
     ## [1] see 'cooksCutoff' argument of ?results
@@ -1098,10 +1098,10 @@ mcols(res)$description
 
 For a particular gene, a log2 fold change of -1 for
 `condition treated vs untreated` means that the treatment induces a
-multiplicative change in observed gene expression level of
-$`2^{-1} = 0.5`$ compared to the untreated condition. If the variable of
-interest is continuous-valued, then the reported log2 fold change is per
-unit of change of that variable.
+multiplicative change in observed gene expression level of 2^{-1} = 0.5
+compared to the untreated condition. If the variable of interest is
+continuous-valued, then the reported log2 fold change is per unit of
+change of that variable.
 
 **Note on p-values set to NA**: some values in the results table can be
 set to `NA` for one of the following reasons:
@@ -1204,17 +1204,17 @@ resSig
     ## FBgn0039612  5772.312      -0.297041 0.1201722  -2.47180    0.0134436
     ##                     padj
     ##                <numeric>
-    ## FBgn0039155 4.49533e-167
-    ## FBgn0029167 1.45636e-115
-    ## FBgn0025111 1.50938e-114
-    ## FBgn0003360 1.22094e-107
-    ## FBgn0035085  3.61342e-77
+    ## FBgn0039155 4.49644e-167
+    ## FBgn0029167 1.45672e-115
+    ## FBgn0025111 1.50975e-114
+    ## FBgn0003360 1.22124e-107
+    ## FBgn0035085  3.61431e-77
     ## ...                  ...
-    ## FBgn0029870    0.0997321
-    ## FBgn0036546    0.0997423
-    ## FBgn0260748    0.0997790
-    ## FBgn0028428    0.0999070
-    ## FBgn0039612    0.0999070
+    ## FBgn0029870    0.0997565
+    ## FBgn0036546    0.0997667
+    ## FBgn0260748    0.0998035
+    ## FBgn0028428    0.0999315
+    ## FBgn0039612    0.0999315
 
 ### Multi-factor designs
 
@@ -1389,16 +1389,13 @@ count values for a gene can be zero in some conditions (and non-zero in
 others), some advocate the use of *pseudocounts*, i.e. transformations
 of the form:
 
-``` math
- y = \log_2(n + n_0) 
-```
+y = \log_2(n + n_0)
 
-where *n* represents the count values and $`n_0`$ is a positive
-constant.
+where *n* represents the count values and n_0 is a positive constant.
 
 In this section, we discuss two alternative approaches that offer more
 theoretical justification and a rational way of choosing parameters
-equivalent to $`n_0`$ above. One makes use of the concept of variance
+equivalent to n_0 above. One makes use of the concept of variance
 stabilizing transformations (VST) (Tibshirani 1988; Huber et al. 2003;
 Anders and Huber 2010), and the other is the *regularized logarithm* or
 *rlog*, which incorporates a prior on the sample differences (Love et
@@ -1500,24 +1497,22 @@ referred to as regularization, or moderation) of log fold changes used
 by *DESeq* and *nbinomWaldTest*. The resulting data contains elements
 defined as:
 
-``` math
- \log_2(q_{ij}) = \beta_{i0} + \beta_{ij} 
-```
+\log_2(q\_{ij}) = \beta\_{i0} + \beta\_{ij}
 
-where $`q_{ij}`$ is a parameter proportional to the expected true
+where q\_{ij} is a parameter proportional to the expected true
 concentration of fragments for gene *i* and sample *j* (see formula
-[below](#theory)), $`\beta_{i0}`$ is an intercept which does not undergo
-shrinkage, and $`\beta_{ij}`$ is the sample-specific effect which is
-shrunk toward zero based on the dispersion-mean trend over the entire
-dataset. The trend typically captures high dispersions for low counts,
-and therefore these genes exhibit higher shrinkage from the *rlog*.
+[below](#theory)), \beta\_{i0} is an intercept which does not undergo
+shrinkage, and \beta\_{ij} is the sample-specific effect which is shrunk
+toward zero based on the dispersion-mean trend over the entire dataset.
+The trend typically captures high dispersions for low counts, and
+therefore these genes exhibit higher shrinkage from the *rlog*.
 
-Note that, as $`q_{ij}`$ represents the part of the mean value
-$`\mu_{ij}`$ after the size factor $`s_j`$ has been divided out, it is
-clear that the rlog transformation inherently accounts for differences
-in sequencing depth. Without priors, this design matrix would lead to a
-non-unique solution, however the addition of a prior on non-intercept
-betas allows for a unique solution to be found.
+Note that, as q\_{ij} represents the part of the mean value \mu\_{ij}
+after the size factor s_j has been divided out, it is clear that the
+rlog transformation inherently accounts for differences in sequencing
+depth. Without priors, this design matrix would lead to a non-unique
+solution, however the addition of a prior on non-intercept betas allows
+for a unique solution to be found.
 
 #### Effects of transformations on the variance
 
@@ -2278,11 +2273,18 @@ hide itself. Instead, the dispersion used for Cook’s distance is
 estimated around a robust (Huber) fit of the log counts, leaving out
 counts far from that fit (relative to the spread expected for genes with
 similar mean expression, from the fitted dispersion trend), and shrunk
-toward the fitted dispersion trend. A single count far outside the range
-of the other counts in its group is left out and does not inflate the
-dispersion, while a gene whose counts are spread widely across samples
-keeps a large dispersion, and its large counts are not flagged. The
-dispersion used is stored in `mcols(dds)$dispCooks`.
+toward the fitted dispersion trend. The trend is evaluated at a robust
+mean of the gene, not at `baseMean`, which a single large count can
+inflate. A single count far outside the range of the other counts in its
+group is left out and does not inflate the dispersion, while a gene
+whose counts are spread widely across samples keeps a large dispersion,
+and its large counts are not flagged. The dispersion used is stored in
+`mcols(dds)$dispCooks`. For the counts left out in this way, Cook’s
+distance is also computed against a fit to the other samples, allowing
+for the uncertainty of that fit, and the larger of the two is used:
+otherwise a very large count raises the fitted value of its own sample,
+and could not be flagged in a gene with high dispersion and few
+replicates.
 
 A count can be flagged only if its sample has leverage of at most 1/3 in
 the design, that is, the fitted value for that sample does not depend
@@ -2390,8 +2392,8 @@ filtering by default using the mean of normalized counts as a filter
 statistic. A threshold on the filter statistic is found which optimizes
 the number of adjusted *p* values lower than a significance level
 `alpha` (we use the standard variable name for significance level,
-though it is unrelated to the dispersion parameter $`\alpha`$). The
-theory behind independent filtering is discussed in greater detail
+though it is unrelated to the dispersion parameter \alpha). The theory
+behind independent filtering is discussed in greater detail
 [below](#indfilttheory). The adjusted *p* values for the genes which do
 not pass the filter threshold are set to `NA`.
 
@@ -2450,9 +2452,9 @@ addmargins(table(filtering=(res$padj < .1),
 
     ##          noFiltering
     ## filtering FALSE TRUE  Sum
-    ##     FALSE  7049    0 7049
+    ##     FALSE  7051    0 7051
     ##     TRUE      0 1096 1096
-    ##     Sum    7049 1096 8145
+    ##     Sum    7051 1096 8147
 
 ### Tests of log2 fold change above or below a threshold
 
@@ -2464,15 +2466,14 @@ kind of test. Note that the *alternative hypothesis* is specified by the
 user, i.e. those genes which the user is interested in finding, and the
 test provides *p* values for the null hypothesis, the complement of the
 set defined by the alternative. The `altHypothesis` argument can take
-one of the following four values, where $`\beta`$ is the log2 fold
-change specified by the `name` argument, and $`x`$ is the
-`lfcThreshold`.
+one of the following four values, where \beta is the log2 fold change
+specified by the `name` argument, and x is the `lfcThreshold`.
 
-- `greaterAbs` - $`|\beta| > x`$ - tests are two-tailed
-- `lessAbs` - $`|\beta| < x`$ - *p* values are the maximum of the upper
+- `greaterAbs` - \|\beta\| \> x - tests are two-tailed
+- `lessAbs` - \|\beta\| \< x - *p* values are the maximum of the upper
   and lower tests
-- `greater` - $`\beta > x`$
-- `less` - $`\beta < -x`$
+- `greater` - \beta \> x
+- `less` - \beta \< -x
 
 The four possible values of `altHypothesis` are demonstrated in the
 following code and visually by MA-plots in the following figures.
@@ -2540,7 +2541,7 @@ mcols(mcols(dds), use.names=TRUE)[1:4,]
     ## baseVar  intermediate variance of normaliz..
     ## allZero  intermediate all counts for a gen..
 
-The mean values $`\mu_{ij} = s_j q_{ij}`$ and the Cook’s distances for
+The mean values \mu\_{ij} = s_j q\_{ij} and the Cook’s distances for
 each gene and sample are stored as matrices in the assays slot:
 
 ``` r
@@ -2583,7 +2584,7 @@ head(assays(dds)[["cooks"]])
     ## FBgn0000032 0.03170819 0.1130021128
     ## FBgn0000037 0.01740511 0.1903744959
 
-The dispersions $`\alpha_i`$ can be accessed with the *dispersions*
+The dispersions \alpha_i can be accessed with the *dispersions*
 function.
 
 ``` r
@@ -2600,7 +2601,7 @@ head(mcols(dds)$dispersion)
 
     ## [1] 0.02947604 0.01305298 0.01488231 0.22124503 0.01651281 0.12067340
 
-The size factors $`s_j`$ are accessible via *sizeFactors*:
+The size factors s_j are accessible via *sizeFactors*:
 
 ``` r
 
@@ -2611,8 +2612,8 @@ sizeFactors(dds)
     ##  1.6297067  0.7611622  0.8303119  1.1439041  1.7912811  0.6459940  0.7507275
 
 For advanced users, we also include a convenience function *coef* for
-extracting the matrix $`[\beta_{ir}]`$ for all genes *i* and model
-coefficients $`r`$. This function can also return a matrix of standard
+extracting the matrix \[\beta\_{ir}\] for all genes *i* and model
+coefficients r. This function can also return a matrix of standard
 errors, see [`?coef`](https://rdrr.io/r/stats/coef.html). The columns of
 this matrix correspond to the effects returned by *resultsNames*. Note
 that the *results* function is best for building results tables with *p*
@@ -2631,7 +2632,7 @@ head(coef(dds))
     ## FBgn0000032  9.991502                   -0.088962660
     ## FBgn0000037  3.597997                    0.463467131
 
-The beta prior variance $`\sigma_r^2`$ is stored as an attribute of the
+The beta prior variance \sigma_r^2 is stored as an attribute of the
 *DESeqDataSet*:
 
 ``` r
@@ -2694,7 +2695,7 @@ priorInfo(resNorm)
     ## [1] "DESeq2"
     ## 
     ## $version
-    ## [1] '1.55.16'
+    ## [1] '1.55.17'
     ## 
     ## $betaPriorVar
     ##        Intercept conditiontreated 
@@ -2735,8 +2736,8 @@ priorInfo(resAsh)
     ## attr(,"row.names")
     ##  [1]  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22
 
-The dispersion prior variance $`\sigma_d^2`$ is stored as an attribute
-of the dispersion function:
+The dispersion prior variance \sigma_d^2 is stored as an attribute of
+the dispersion function:
 
 ``` r
 
@@ -2745,8 +2746,8 @@ dispersionFunction(dds)
 
     ## function (q) 
     ## coefs[1] + coefs[2]/q
-    ## <bytecode: 0x55e9334c0368>
-    ## <environment: 0x55e9334bfd10>
+    ## <bytecode: 0x561a5d52c6f0>
+    ## <environment: 0x561a5d52c098>
     ## attr(,"coefficients")
     ## asymptDisp  extraPois 
     ## 0.01391879 2.67413697 
@@ -2772,7 +2773,7 @@ object, or the version used when *DESeq* was run, is stored here:
 metadata(dds)[["version"]]
 ```
 
-    ## [1] '1.55.16'
+    ## [1] '1.55.17'
 
 ### Sample-/gene-dependent normalization factors
 
@@ -2781,11 +2782,9 @@ vary across samples. For instance, GC-content bias or length bias might
 vary across samples coming from different labs or processed at different
 times. We use the terms *normalization factors* for a gene x sample
 matrix, and *size factors* for a single number per sample. Incorporating
-normalization factors, the mean parameter $`\mu_{ij}`$ becomes:
+normalization factors, the mean parameter \mu\_{ij} becomes:
 
-``` math
- \mu_{ij} = NF_{ij} q_{ij} 
-```
+\mu\_{ij} = NF\_{ij} q\_{ij}
 
 with normalization factor matrix *NF* having the same dimensions as the
 counts matrix *K*. This matrix can be incorporated as shown below. We
@@ -2840,7 +2839,7 @@ problem, when two variables contain exactly the same information, such
 as in the following sample table. The software cannot fit an effect for
 `batch` and `condition`, because they produce identical columns in the
 model matrix. This is also referred to as *perfect confounding*. A
-unique solution of coefficients (the $`\beta_i`$ in the formula
+unique solution of coefficients (the \beta_i in the formula
 [below](#theory)) is not possible.
 
     ## DataFrame with 4 rows and 2 columns
@@ -3266,40 +3265,33 @@ formula and descriptions in this section as well. The differential
 expression analysis in DESeq2 uses a generalized linear model of the
 form:
 
-``` math
- K_{ij} \sim \textrm{NB}(\mu_{ij}, \alpha_i) 
-```
+K\_{ij} \sim \textrm{NB}(\mu\_{ij}, \alpha_i)
 
-``` math
- \mu_{ij} = s_j q_{ij} 
-```
+\mu\_{ij} = s_j q\_{ij}
 
-``` math
- \log_2(q_{ij}) = x_{j.} \beta_i 
-```
+\log_2(q\_{ij}) = x\_{j.} \beta_i
 
-where counts $`K_{ij}`$ for gene *i*, sample *j* are modeled using a
-negative binomial distribution with fitted mean $`\mu_{ij}`$ and a
-gene-specific dispersion parameter $`\alpha_i`$. The fitted mean is
-composed of a sample-specific size factor $`s_j`$ and a parameter
-$`q_{ij}`$ proportional to the expected true concentration of fragments
-for sample *j*. The coefficients $`\beta_i`$ give the log2 fold changes
-for gene *i* for each column of the model matrix $`X`$. Note that the
-model can be generalized to use sample- and gene-dependent normalization
-factors $`s_{ij}`$.
+where counts K\_{ij} for gene *i*, sample *j* are modeled using a
+negative binomial distribution with fitted mean \mu\_{ij} and a
+gene-specific dispersion parameter \alpha_i. The fitted mean is composed
+of a sample-specific size factor s_j and a parameter q\_{ij}
+proportional to the expected true concentration of fragments for sample
+*j*. The coefficients \beta_i give the log2 fold changes for gene *i*
+for each column of the model matrix X. Note that the model can be
+generalized to use sample- and gene-dependent normalization factors
+s\_{ij}.
 
-The dispersion parameter $`\alpha_i`$ defines the relationship between
-the variance of the observed count and its mean value. In other words,
-how far do we expected the observed count will be from the mean value,
-which depends both on the size factor $`s_j`$ and the
-covariate-dependent part $`q_{ij}`$ as defined above.
+The dispersion parameter \alpha_i defines the relationship between the
+variance of the observed count and its mean value. In other words, how
+far do we expected the observed count will be from the mean value, which
+depends both on the size factor s_j and the covariate-dependent part
+q\_{ij} as defined above.
 
-``` math
- \textrm{Var}(K_{ij}) = E[ (K_{ij} - \mu_{ij})^2 ] = \mu_{ij} + \alpha_i \mu_{ij}^2 
-```
+\textrm{Var}(K\_{ij}) = E\[ (K\_{ij} - \mu\_{ij})^2 \] = \mu\_{ij} +
+\alpha_i \mu\_{ij}^2
 
 An option in DESeq2 is to provide maximum *a posteriori* estimates of
-the log2 fold changes in $`\beta_i`$ after incorporating a zero-centered
+the log2 fold changes in \beta_i after incorporating a zero-centered
 Normal prior (`betaPrior`). While previously, these moderated, or
 shrunken, estimates were generated by *DESeq* or *nbinomWaldTest*
 functions, they are now produced by the *lfcShrink* function.
@@ -3312,9 +3304,9 @@ documented in its manual page
 [`?DESeq`](https://thelovelab.github.io/DESeq2/reference/DESeq.md);
 briefly, they are:
 
-1.  estimation of size factors $`s_j`$ by *estimateSizeFactors*
-2.  estimation of dispersion $`\alpha_i`$ by *estimateDispersions*
-3.  negative binomial GLM fitting for $`\beta_i`$ and Wald statistics by
+1.  estimation of size factors s_j by *estimateSizeFactors*
+2.  estimation of dispersion \alpha_i by *estimateDispersions*
+3.  negative binomial GLM fitting for \beta_i and Wald statistics by
     *nbinomWaldTest*
 
 For access to all the values calculated during these steps, see the
@@ -3381,10 +3373,10 @@ version *DESeq*, are as follows:
   DESeq2 now uses the weighted quantile function of the Hmisc package.
   The weighting is described in the manual page for *nbinomWaldTest*.
   The weights are the inverse of the expected variance of log counts (as
-  used in the diagonals of the matrix $`W`$ in the GLM). The effect of
-  the change is that the estimated prior variance is robust against
-  noisy estimates of log fold change from genes with very small counts.
-  This change was introduced in version 1.6 (October 2014).
+  used in the diagonals of the matrix W in the GLM). The effect of the
+  change is that the estimated prior variance is robust against noisy
+  estimates of log fold change from genes with very small counts. This
+  change was introduced in version 1.6 (October 2014).
 
 For a list of all changes since version 1.0.0, see the `NEWS` file
 included in the package.
@@ -3423,17 +3415,15 @@ abline(h=qf(.99, p, m - p))
 Contrasts can be calculated for a *DESeqDataSet* object for which the
 GLM coefficients have already been fit using the Wald test steps
 (*DESeq* with `test="Wald"` or using *nbinomWaldTest*). The vector of
-coefficients $`\beta`$ is left multiplied by the contrast vector $`c`$
-to form the numerator of the test statistic. The denominator is formed
-by multiplying the covariance matrix $`\Sigma`$ for the coefficients on
-either side by the contrast vector $`c`$. The square root of this
-product is an estimate of the standard error for the contrast. The
-contrast statistic is then compared to a Normal distribution as are the
-Wald statistics for the DESeq2 package.
+coefficients \beta is left multiplied by the contrast vector c to form
+the numerator of the test statistic. The denominator is formed by
+multiplying the covariance matrix \Sigma for the coefficients on either
+side by the contrast vector c. The square root of this product is an
+estimate of the standard error for the contrast. The contrast statistic
+is then compared to a Normal distribution as are the Wald statistics for
+the DESeq2 package.
 
-``` math
- W = \frac{c^t \beta}{\sqrt{c^t \Sigma c}} 
-```
+W = \frac{c^t \beta}{\sqrt{c^t \Sigma c}}
 
 ### Expanded model matrices
 
@@ -3481,8 +3471,8 @@ the mean of normalized counts irrespective of biological condition, and
 so this is the criterion which is used automatically by the *results*
 function to perform independent filtering. Genes with very low counts
 are not likely to see significant differences typically due to high
-dispersion. For example, we can plot the $`-\log_{10}`$*p* values from
-all genes over the normalized mean counts:
+dispersion. For example, we can plot the -\log\_{10} *p* values from all
+genes over the normalized mean counts:
 
 ``` r
 
@@ -3847,7 +3837,7 @@ sessionInfo()
     ##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            
     ##  [3] vsn_3.80.0                  ggplot2_4.0.5              
     ##  [5] airway_1.32.0               tximeta_1.30.1             
-    ##  [7] DESeq2_1.55.16              SummarizedExperiment_1.42.0
+    ##  [7] DESeq2_1.55.17              SummarizedExperiment_1.42.0
     ##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      
     ## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       
     ## [13] Seqinfo_1.2.0               IRanges_2.46.0             

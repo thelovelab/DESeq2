@@ -1,5 +1,13 @@
 # Changelog
 
+## DESeq2 1.55.17
+
+- Cook’s distance: the dispersion trend used for mcols(dds)\$dispCooks
+  is evaluated at a robust mean of the gene instead of baseMean.
+- Cook’s distance: counts far from the robust fit are also compared with
+  a fit to the other samples, so that very large counts are flagged in
+  genes with high dispersion and few replicates.
+
 ## DESeq2 1.55.15
 
 - Vignette and skill file: new section on complex correlation structure
@@ -340,8 +348,8 @@
 
 - Rows of the weights matrix which would produce a degenerate design
   matrix, instead of giving an error, will produce a warning, and these
-  rows will be treated as if they contained all zeros
-  (mcols(dds)$`allZero and mcols(dds)`$weightsFail will be set to TRUE).
+  rows will be treated as if they contained all zeros (mcols(dds)allZero
+  and mcols(dds)weightsFail will be set to TRUE).
 
 ## DESeq2 1.21.14
 

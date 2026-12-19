@@ -164,7 +164,7 @@ detectOutliers(dds)
 #> Top 5 of 12 samples by Cook's distance (all samples: topOutlierSamples())
 #> Number of rows with outliers: total (large counts / drop-outs)
 #>   sample   condition  Cook's distance
-#>   sample6          A        6 (6 / 0)
+#>   sample6          A        5 (5 / 0)
 #>   sample8          B        2 (2 / 0)
 #>   sample9          B        1 (1 / 0)
 
