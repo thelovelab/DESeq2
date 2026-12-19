@@ -1939,7 +1939,9 @@ adjusted *p* values to `NA` for genes with a Cook's distance above a cutoff
 in an eligible sample (see below). The cutoff is the 99% quantile of the
 F(p,m-p) distribution, with *p* the number of parameters and *m* the number
 of samples, and can be changed with the `cooksCutoff` argument of *results*
-(`cooksCutoff=FALSE` turns off the filtering).
+(`cooksCutoff=FALSE` turns off the filtering). The steps of the
+calculation are given in the section *Calculation of Cook's distance* of
+`?detectOutliers`.
 
 Cook's distance needs a dispersion for each gene. If it used the usual
 dispersion estimate, a large outlier would inflate that estimate and so

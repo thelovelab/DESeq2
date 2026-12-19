@@ -336,7 +336,8 @@ measure of how much a single sample influences the fitted coefficients
 for a gene. The *results* function sets the *p* value of a gene to `NA`
 if an eligible sample has a Cook's distance above a cutoff (see the
 argument `cooksCutoff` and the section *Approach to count outliers* of the
-main DESeq2 vignette). A sample is eligible if it has leverage of at most
+main DESeq2 vignette; the steps of the calculation are given in
+`?detectOutliers`). A sample is eligible if it has leverage of at most
 1/3 in the design, that is, its fitted value does not depend too heavily on
 the sample itself: for a design with groups only, these are the samples in a
 group with 3 or more replicates. The dispersion used for Cook's distance is
