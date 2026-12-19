@@ -12,6 +12,7 @@ test_that("test='LRT' gives correct errors", {
 })
 
 test_that("glmGamPoi works", {
+  skip("glmGamPoi fails in Bioc devel: DelayedArray no longer exports makeNindexFromArrayViewport")
 
   dds <- makeExampleDESeqDataSet(n=100, m=20)
   dds$group <- factor(rep(1:2, times=10))
@@ -35,6 +36,7 @@ test_that("glmGamPoi works", {
 })
 
 test_that("test='LRT' with quasi-likelihood estimates gives correct errors", {
+  skip("glmGamPoi fails in Bioc devel: DelayedArray no longer exports makeNindexFromArrayViewport")
   
   dds <- makeExampleDESeqDataSet(n=100, m=4)
   dds$group <- factor(c(1,2,1,2))

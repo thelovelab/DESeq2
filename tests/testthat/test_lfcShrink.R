@@ -102,6 +102,7 @@ test_that("LFC shrinkage works", {
   dds <- DESeq(dds, full=mm, reduced=mm0, test="LRT")
   res.normal <- lfcShrink(dds, coef="conditionB", type="normal")
 
+  skip("glmGamPoi fails in Bioc devel: DelayedArray no longer exports makeNindexFromArrayViewport")
   # only running glmGamPoi
   dds <- makeExampleDESeqDataSet(m=4, n=200)
   dds <- DESeq(dds, test="LRT", reduced=~1,
