@@ -432,29 +432,31 @@ DESeq2 calculates, for every gene and every sample, *Cook’s distance*
 coefficients for a gene. The *results* function sets the *p* value of a
 gene to `NA` if an eligible sample has a Cook’s distance above a cutoff
 (see the argument `cooksCutoff` and the section *Approach to count
-outliers* of the main DESeq2 vignette). A sample is eligible if it has
-leverage of at most 1/3 in the design, that is, its fitted value does
-not depend too heavily on the sample itself: for a design with groups
-only, these are the samples in a group with 3 or more replicates. The
-dispersion used for Cook’s distance is estimated around a robust (Huber)
-fit of the log counts, leaving out counts far from that fit (relative to
-the spread expected for genes with similar mean expression, from the
-fitted dispersion trend), and shrunk toward the fitted dispersion trend,
-so that it is not inflated by the outliers themselves. The trend is
-evaluated at a robust mean of the gene, as `baseMean` can be inflated by
-a single large count. It is stored in `mcols(dds)$dispCooks`. For the
-counts left out in this way, Cook’s distance is also computed against a
-fit to the other samples, allowing for the uncertainty of that fit, and
-the larger of the two is used: otherwise a very large count raises the
-fitted value of its own sample, and could not be flagged in a gene with
-high dispersion and few replicates. With 3 to 5 replicates per group,
-few counts are flagged: with so few samples, a single extreme count is
-hard to tell apart from a gene with high dispersion. The robust
-residuals and plots below can still be used to look at such data. DESeq2
-does not replace or modify count outliers. A method designed for
-detecting aberrant expression of genes in individual samples, while
-controlling for confounders estimated from the data, is OUTRIDER
-(Brechtmann et al. 2018).
+outliers* of the main DESeq2 vignette; the steps of the calculation are
+given in
+[`?detectOutliers`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)).
+A sample is eligible if it has leverage of at most 1/3 in the design,
+that is, its fitted value does not depend too heavily on the sample
+itself: for a design with groups only, these are the samples in a group
+with 3 or more replicates. The dispersion used for Cook’s distance is
+estimated around a robust (Huber) fit of the log counts, leaving out
+counts far from that fit (relative to the spread expected for genes with
+similar mean expression, from the fitted dispersion trend), and shrunk
+toward the fitted dispersion trend, so that it is not inflated by the
+outliers themselves. The trend is evaluated at a robust mean of the
+gene, as `baseMean` can be inflated by a single large count. It is
+stored in `mcols(dds)$dispCooks`. For the counts left out in this way,
+Cook’s distance is also computed against a fit to the other samples,
+allowing for the uncertainty of that fit, and the larger of the two is
+used: otherwise a very large count raises the fitted value of its own
+sample, and could not be flagged in a gene with high dispersion and few
+replicates. With 3 to 5 replicates per group, few counts are flagged:
+with so few samples, a single extreme count is hard to tell apart from a
+gene with high dispersion. The robust residuals and plots below can
+still be used to look at such data. DESeq2 does not replace or modify
+count outliers. A method designed for detecting aberrant expression of
+genes in individual samples, while controlling for confounders estimated
+from the data, is OUTRIDER (Brechtmann et al. 2018).
 
 The function *detectOutliers* summarizes the outliers in a
 *DESeqDataSet* after running *DESeq*. It is also called by *DESeq* to

@@ -399,7 +399,8 @@ how much a single sample influences the fitted coefficients for a gene.
 The <em>results</em> function sets the <em>p</em> value of a gene to
 <code>NA</code> if an eligible sample has a Cook’s distance above a
 cutoff (see the argument <code>cooksCutoff</code> and the section
-<em>Approach to count outliers</em> of the main DESeq2 vignette). A
+<em>Approach to count outliers</em> of the main DESeq2 vignette; the
+steps of the calculation are given in <code><a href="../reference/detectOutliers.html">?detectOutliers</a></code>). A
 sample is eligible if it has leverage of at most 1/3 in the design, that
 is, its fitted value does not depend too heavily on the sample itself:
 for a design with groups only, these are the samples in a group with 3
