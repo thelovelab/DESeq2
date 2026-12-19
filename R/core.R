@@ -2485,13 +2485,10 @@ pcaRobustResiduals <- function(object, n=4) {
 #' are assigned a p-value of \code{NA} by \code{\link{results}}
 #' (see its \code{cooksCutoff} argument). Counts are not modified.
 #'
-#' The dispersion used for Cook's distance is estimated around a robust (Huber)
-#' fit of the log counts, the same fit as in \code{\link{addRobustResiduals}},
-#' leaving out counts far from that fit (relative to the spread expected for genes
-#' with similar mean expression, from the fitted dispersion trend), and shrunk
-#' toward the fitted dispersion trend. In this way the dispersion is not
-#' inflated by the outlier counts themselves. It is stored in
-#' \code{mcols(object)$dispCooks}.
+#' Cook's distance is calculated for each count, using a dispersion
+#' estimate which is not inflated by the outlier counts themselves
+#' (stored in \code{mcols(object)$dispCooks}); see the section
+#' \emph{Calculation of Cook's distance} below.
 #'
 #' Only samples with leverage of at most 1/3 in the design are considered,
 #' that is, samples whose fitted value does not depend too heavily on the sample
@@ -2500,6 +2497,55 @@ pcaRobustResiduals <- function(object, n=4) {
 #' this holds for most samples when there are many samples relative to the
 #' number of coefficients. With fewer replicates it is difficult to judge which
 #' sample might be an outlier.
+#'
+#' @section Calculation of Cook's distance:
+#' The following steps are carried out by \code{\link{DESeq}},
+#' \code{\link{nbinomWaldTest}} or \code{\link{nbinomLRT}}, for each gene.
+#' The model matrix has \eqn{p} columns and \eqn{m} rows (samples);
+#' \eqn{K} is a count, \eqn{x} the normalized count and \eqn{s} the size
+#' factor (or normalization factor).
+#' \enumerate{
+#' \item \strong{Robust fit.} A Huber M-estimator regression of
+#' \eqn{y = \log_2(x + 1)}{y = log2(x + 1)} on the model matrix, the same fit
+#' as in \code{\link{addRobustResiduals}}. For a design with groups only, this
+#' is a robust center of the log counts within each group. \eqn{\mu}{mu} is
+#' the fitted value transformed back to the scale of normalized counts.
+#' \item \strong{Robust mean.} The mean of \eqn{\mu}{mu} over the samples,
+#' multiplied by the ratio of the sum of \eqn{x} to the sum of \eqn{\mu}{mu},
+#' both over the counts within 3 standard deviations of the robust fit (with
+#' the standard deviation of \code{\link{addRobustResiduals}}). It is at least
+#' 5, and equals \code{baseMean} if no count is outside.
+#' \item \strong{Dispersion for Cook's distance} (\code{dispCooks}).
+#' Counts with \eqn{|y - \textrm{fit}| > 3 \sigma}{|y - fit| > 3 sd} are left
+#' out, with \eqn{\sigma = \sqrt{1/\mu + \alpha_{tr}}/\log(2)}{sd =
+#' sqrt(1/mu + alpha_tr)/log(2)}, where \eqn{\alpha_{tr}}{alpha_tr} is the
+#' fitted dispersion trend at the robust mean. From the kept counts, a
+#' moment estimate
+#' \eqn{\sum ((x - \mu)^2 - \mu/s) / \sum \mu^2}{sum((x - mu)^2 - mu/s) / sum(mu^2)},
+#' at least 0.04, is shrunk on the log scale toward \eqn{\alpha_{tr}}{alpha_tr},
+#' with weight \eqn{v / (v + \psi_1((m-p)/2))}{v / (v + trigamma((m-p)/2))}
+#' on the estimate, where \eqn{v} is the prior variance of the log dispersions
+#' used for the dispersion estimates of \code{\link{estimateDispersions}}.
+#' \item \strong{Cook's distance.} With \eqn{\hat{\mu}}{muhat} and \eqn{h} the
+#' fitted mean and hat matrix diagonal of the negative binomial GLM, and
+#' \eqn{\alpha = }{alpha = }\code{dispCooks}:
+#' \deqn{D = \frac{(K - \hat{\mu})^2}{\hat{\mu} + \alpha \hat{\mu}^2}
+#' \frac{1}{p} \frac{h}{(1-h)^2}}{D = (K - muhat)^2 / (muhat + alpha muhat^2) / p * h / (1 - h)^2}
+#' \item \strong{Fit to the other samples.} For the counts left out in step 3,
+#' the GLM is fit again with weight zero for those counts, and the dispersion
+#' fixed at the dispersion estimate of the gene (\code{mcols(object)$dispersion}).
+#' This gives the expected count \eqn{\mu_0}{mu0} of the sample from the
+#' other samples (at least one normalized count), and the standard error
+#' \eqn{se} of \eqn{\log \mu_0}{log(mu0)}. A count above \eqn{\mu_0}{mu0}
+#' is compared with \eqn{b = \mu_0 e^{3 se}}{b = mu0 exp(3 se)}, a count below
+#' with \eqn{b = \mu_0 e^{-3 se}}{b = mu0 exp(-3 se)}:
+#' \deqn{D_0 = \frac{(K - b)^2}{b + \alpha b^2} \frac{h}{p}}{D0 = (K - b)^2 / (b + alpha b^2) * h / p}
+#' (zero if the count lies between \eqn{\mu_0}{mu0} and \eqn{b}), with
+#' \eqn{\alpha} the dispersion estimate of the gene. The Cook's distance of the
+#' count is the larger of \eqn{D} and \eqn{D_0}{D0}.
+#' }
+#' Cook's distances are stored in \code{assays(object)[["cooks"]]}, and the
+#' maximum over the eligible samples in \code{mcols(object)$maxCooks}.
 #'
 #' @param object a DESeqDataSet object, which has already been processed by
 #' either DESeq, nbinomWaldTest or nbinomLRT, and therefore contains a matrix
@@ -2972,22 +3018,35 @@ matrixToList <- function(m) {
 # inflated by the outlier counts that Cook's distance is used to detect:
 # 1) a Huber M-estimator regression of y = log2(normalized count + 1) on the
 #    model matrix, with the same fit as addRobustResiduals();
-# 2) a method-of-moments dispersion around the back-transformed fit mu,
-#    leaving out counts far from the fit: |y - fit| / s > residualCutoff,
-#    with s = sqrt(1/mu + trend)/log(2) the standard deviation of y expected for
-#    a gene with the dispersion of the fitted trend at its mean (or with the
-#    dispersion of a typical gene at high counts, asymptoticDispersion(),
-#    if there is no fitted trend). The estimate is the sum over kept counts of
-#    ((x - mu)^2 - mu/nf) divided by the sum of mu^2, with x the normalized count
-#    and nf the size or normalization factor;
-# 3) a lower bound of minDisp = 0.04, a coefficient of variation of 1/5:
+# 2) a robust mean of the gene, at which the fitted dispersion trend is
+#    evaluated (not baseMean, which an outlier can push to the sparse high end
+#    of the mean range, where the trend is fit to few genes, many with
+#    outliers): the mean over samples of the back-transformed fit mu, times the
+#    ratio of the sum of normalized counts to the sum of mu over the counts kept
+#    by the scale of addRobustResiduals() (|y - fit| / scale <= residualCutoff).
+#    The ratio corrects mu, a back-transformed center on the log scale, which is
+#    below the arithmetic mean for genes with high dispersion. If no count is
+#    left out, this equals baseMean. The robust mean is bounded below by a
+#    normalized count of 5 (as minCount of addRobustResiduals()), so that the
+#    trend is not extrapolated to means near zero, e.g. for a gene with
+#    zeros in all samples but one;
+# 3) a method-of-moments dispersion around mu, leaving out counts far from the
+#    fit: |y - fit| / s > residualCutoff, with s = sqrt(1/mu + trend)/log(2)
+#    the standard deviation of y expected for a gene with the dispersion of the
+#    fitted trend at its robust mean (or with the dispersion of a typical gene
+#    at high counts, asymptoticDispersion(), if there is no fitted trend).
+#    The estimate is the sum over kept counts of ((x - mu)^2 - mu/nf) divided
+#    by the sum of mu^2, with x the normalized count and nf the size or
+#    normalization factor;
+# 4) a lower bound of minDisp = 0.04, a coefficient of variation of 1/5:
 #    a dispersion near zero would give a large Cook's distance to any count that
 #    differs from the fit, including the other counts in a group with an outlier;
-# 4) empirical Bayes shrinkage on the log scale toward the fitted dispersion
-#    trend, with weight on the estimate of priorVar/(priorVar + trigamma((m-p)/2)),
-#    where priorVar is the prior variance of the log dispersions used for the
-#    MAP dispersion estimates (attribute 'dispPriorVar' of dispersionFunction),
-#    and trigamma((m-p)/2) the sampling variance of a log dispersion estimate.
+# 5) empirical Bayes shrinkage on the log scale toward the fitted dispersion
+#    trend at the robust mean, with weight on the estimate of
+#    priorVar/(priorVar + trigamma((m-p)/2)), where priorVar is the prior
+#    variance of the log dispersions used for the MAP dispersion estimates
+#    (attribute 'dispPriorVar' of dispersionFunction), and trigamma((m-p)/2)
+#    the sampling variance of a log dispersion estimate.
 #    Skipped if there is no fitted trend (e.g. dispersions assigned directly).
 cooksDispersion <- function(object, modelMatrix, residualCutoff=3, minDisp=0.04) {
   m <- nrow(modelMatrix)
@@ -3002,6 +3061,9 @@ cooksDispersion <- function(object, modelMatrix, residualCutoff=3, minDisp=0.04)
   fit <- huberRegression(y, modelMatrix, asymptoticDispersion(object))
   mu <- pmax(2^fit$fitted - 1, 0)
   trend <- mcols(object)$dispFit
+  if (!is.null(trend)) {
+    trend <- cooksTrend(object, nc, y, fit, mu, residualCutoff, trend)
+  }
   s <- if (!is.null(trend)) sqrt(1/pmax(mu, 1e-8) + trend)/log(2) else fit$scale
   keep <- abs(y - fit$fitted) / s <= residualCutoff
   keep[is.na(keep)] <- FALSE
@@ -3014,20 +3076,116 @@ cooksDispersion <- function(object, modelMatrix, residualCutoff=3, minDisp=0.04)
     w <- if (m > p) priorVar / (priorVar + trigamma((m - p)/2)) else 0
     alpha <- exp(w * log(alpha) + (1 - w) * log(trend))
   }
-  unname(alpha)
+  alpha <- unname(alpha)
+  attr(alpha, "keep") <- unname(keep)
+  alpha
+}
+
+# the fitted dispersion trend at the robust mean of each gene, see
+# cooksDispersion(). falls back to dispFit if the dispersion function cannot
+# be evaluated
+cooksTrend <- function(object, nc, y, fit, mu, residualCutoff, dispFit, minCount=5) {
+  keep <- abs(y - fit$fitted) / fit$scale <= residualCutoff
+  keep[is.na(keep)] <- FALSE
+  ratio <- MatrixGenerics::rowSums(nc * keep) / MatrixGenerics::rowSums(mu * keep)
+  ratio[!is.finite(ratio)] <- 1
+  robustMean <- pmax(MatrixGenerics::rowMeans(mu) * ratio, minCount)
+  trend <- tryCatch(dispersionFunction(object)(robustMean), error=function(e) NULL)
+  if (length(trend) == 1) trend <- rep(trend, length(dispFit))
+  if (is.null(trend) || length(trend) != length(dispFit)) return(dispFit)
+  trend <- as.vector(trend)
+  bad <- !is.finite(trend) | trend <= 0
+  trend[bad] <- dispFit[bad]
+  trend
 }
 
 # Cook's distance for each count, using the GLM fitted means and hat matrix
 # diagonals, and the dispersion from cooksDispersion() in the variance.
+# As a count grows, the GLM fitted mean of its sample grows with it, and so
+# does the variance, so this Cook's distance levels off at about 1/(H alpha p)
+# and cannot flag any count when the dispersion is high relative to the group
+# size. So for the counts left out of the dispersion estimate (far from the
+# robust fit), it is also computed against a fit to the other samples,
+# see maskedCooks(), and the larger of the two is used.
 # returns the matrix of Cook's distances, with that dispersion as the
 # attribute "dispCooks"
 calculateCooksDistance <- function(object, H, modelMatrix) {
   p <- ncol(modelMatrix)
   dispersions <- cooksDispersion(object, modelMatrix)
+  keep <- attr(dispersions, "keep")
+  attr(dispersions, "keep") <- NULL
   V <- assays(object)[["mu"]] + dispersions * assays(object)[["mu"]]^2
   PearsonResSq <- (counts(object) - assays(object)[["mu"]])^2 / V
   cooks <- PearsonResSq / p  * H / (1 - H)^2
+  masked <- maskedCooks(object, H, modelMatrix, keep)
+  if (!is.null(masked)) {
+    rows <- attr(masked, "rows")
+    cooks[rows,] <- pmax(cooks[rows,,drop=FALSE], masked, na.rm=TRUE)
+  }
   attr(cooks, "dispCooks") <- dispersions
+  cooks
+}
+
+# Cook's distance against a fit to the other samples, for the counts left out
+# of the dispersion estimate in cooksDispersion() ('keep' is FALSE):
+# 1) for each gene with such counts, the negative binomial GLM is fit with
+#    weight 0 for those counts (and the dispersion of the GLM, the MAP
+#    estimate, held fixed). This gives the expected count mu0 of each sample
+#    from the other samples; for a design with groups only, mu0 is the mean
+#    of the normalized counts kept in the group, times the size factor.
+#    mu0 is at least one normalized count;
+# 2) the standard error of log(mu0), from the same fit: se^2 = x'(X'WX)^-1 x
+#    with W = mu0/(1 + alpha mu0) over the kept counts (for groups only,
+#    (alpha + 1/mean)/(number of kept counts in the group));
+# 3) a count above mu0 is compared with the upper bound mu0 exp(z se), a count
+#    below with the lower bound mu0 exp(-z se), z = 3, so that the
+#    uncertainty of mu0 (large for few samples and high dispersion) does
+#    not by itself flag a count;
+# 4) Cook's distance with the count's distance from that bound:
+#    (count - bound)^2 / (bound + alpha bound^2) / p * H, where H replaces
+#    H/(1 - H)^2 as the distance is from a fit without the count
+#    (as for Cook's distance in linear regression).
+# returns NULL if no count was left out, otherwise the matrix of Cook's
+# distances for the genes with left-out counts (0 for kept counts), with
+# the attribute "rows", the indices of those genes
+maskedCooks <- function(object, H, modelMatrix, keep, z=3) {
+  if (is.null(keep)) return(NULL)
+  alpha <- mcols(object)$dispersion
+  if (is.null(alpha)) return(NULL)
+  rows <- which(MatrixGenerics::rowSums(!keep) > 0 & is.finite(alpha) & alpha > 0)
+  if (length(rows) == 0) return(NULL)
+  X <- as.matrix(modelMatrix)
+  p <- ncol(X)
+  K <- counts(object)[rows,,drop=FALSE]
+  nf <- getSizeOrNormFactors(object)[rows,,drop=FALSE]
+  H <- H[rows,,drop=FALSE]
+  alpha <- alpha[rows]
+  w <- keep[rows,,drop=FALSE] * 1
+  if ("weights" %in% assayNames(object)) {
+    userWeights <- assays(object)[["weights"]][rows,,drop=FALSE]
+    w <- w * userWeights / apply(userWeights, 1, max)
+  }
+  # least squares start, then IRLS with the weights
+  qrx <- qr(X)
+  y0 <- t(log(K / nf + .1))
+  beta0 <- t(solve(qr.R(qrx), t(qr.Q(qrx)) %*% y0))
+  fit <- fitBetaWrapper(ySEXP=K, xSEXP=X, nfSEXP=nf, alpha_hatSEXP=alpha,
+                        beta_matSEXP=beta0, lambdaSEXP=rep(1e-6, p),
+                        weightsSEXP=w, useWeightsSEXP=TRUE,
+                        tolSEXP=1e-8, maxitSEXP=100, useQRSEXP=TRUE, minmuSEXP=0.5)
+  ok <- fit$iter < 100 & apply(is.finite(fit$beta_mat), 1, all)
+  mu0 <- pmax(nf * exp(fit$beta_mat %*% t(X)), nf)
+  W <- w * mu0 / (1 + alpha * mu0)
+  se <- matrix(NA_real_, nrow(K), ncol(K))
+  for (i in which(ok)) {
+    V <- tryCatch(solve(crossprod(X, W[i,] * X)), error=function(e) NULL)
+    if (!is.null(V)) se[i,] <- sqrt(pmax(MatrixGenerics::rowSums((X %*% V) * X), 0))
+  }
+  bound <- ifelse(K > mu0, mu0 * exp(z * se), mu0 * exp(-z * se))
+  cooks <- (K - bound)^2 / (bound + alpha * bound^2) / p * H
+  # zero for kept counts, failed fits, and counts within the bound
+  cooks[keep[rows,,drop=FALSE] | (K > mu0) != (K > bound) | !is.finite(cooks)] <- 0
+  attr(cooks, "rows") <- rows
   cooks
 }
 

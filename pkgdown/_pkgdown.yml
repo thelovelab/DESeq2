@@ -1,6 +1,7 @@
 url: https://thelovelab.github.io/DESeq2/
 template:
   bootstrap: 5
+  math-rendering: katex
 
 articles:
 - title: Vignettes

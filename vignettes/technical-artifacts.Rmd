@@ -344,7 +344,13 @@ estimated around a robust (Huber) fit of the log counts, leaving out counts
 far from that fit (relative to the spread expected for genes with similar
 mean expression, from the fitted dispersion trend), and shrunk toward the
 fitted dispersion trend, so that it is not inflated by the outliers
-themselves. It is stored in `mcols(dds)$dispCooks`.
+themselves. The trend is evaluated at a robust mean of the gene, as
+`baseMean` can be inflated by a single large count. It is stored in `mcols(dds)$dispCooks`.
+For the counts left out in this way, Cook's distance is also computed
+against a fit to the other samples, allowing for the uncertainty of that
+fit, and the larger of the two is used: otherwise a very large count raises
+the fitted value of its own sample, and could not be flagged in a gene with
+high dispersion and few replicates.
 With 3 to 5 replicates per group, few counts are flagged: with so few
 samples, a single extreme count is hard to tell apart from a gene with high
 dispersion. The robust residuals and plots below can still be used to look

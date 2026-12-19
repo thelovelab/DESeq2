@@ -1,3 +1,11 @@
+# DESeq2 1.55.17
+
+- Cook's distance: the dispersion trend used for mcols(dds)$dispCooks is
+  evaluated at a robust mean of the gene instead of baseMean.
+- Cook's distance: counts far from the robust fit are also compared with a
+  fit to the other samples, so that very large counts are flagged in genes
+  with high dispersion and few replicates.
+
 # DESeq2 1.55.15
 
 - Vignette and skill file: new section on complex correlation structure

@@ -111,6 +111,41 @@ test_that("the dispersion for Cook's distance is robust and stored in mcols", {
   expect_true(all(is.finite(mcols(dds)$dispCooks[-2])))
 })
 
+test_that("the trend for the Cook's dispersion is not evaluated at an inflated baseMean", {
+  # one huge count pushes baseMean to the high end of the mean range, where a
+  # (e.g. local) trend fit to few genes, many with outliers, can be high
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=500, m=20, interceptMean=7,
+                                 dispMeanRel=function(x) 4/x + .1)
+  counts(dds)[1,] <- as.integer(rnbinom(20, mu=100, size=10))
+  counts(dds)[1,1] <- 400000L
+  dds <- estimateSizeFactors(dds)
+  dds <- estimateDispersions(dds, quiet=TRUE)
+  f <- function(x) ifelse(x > 2000, 2, 4/x + .1)
+  attr(f, "dispPriorVar") <- attr(dispersionFunction(dds), "dispPriorVar")
+  dispersionFunction(dds) <- f
+  dds <- nbinomWaldTest(dds, quiet=TRUE)
+  expect_true(mcols(dds)$baseMean[1] > 2000)
+  expect_true(mcols(dds)$dispFit[1] == 2)
+  expect_true(mcols(dds)$dispCooks[1] < 0.5)
+  expect_true(assays(dds)[["cooks"]][1,1] > qf(.99, 2, 18))
+  expect_true(is.na(results(dds)$pvalue[1]))
+})
+
+test_that("a huge count is flagged with a numeric covariate and high dispersion", {
+  for (seed in 1:3) {
+    set.seed(seed)
+    dds <- makeExampleDESeqDataSet(n=200, m=12, batchEffect=TRUE)
+    design(dds) <- ~batch + condition
+    counts(dds)[1,2] <- 100000L
+    dds <- DESeq(dds, quiet=TRUE, warnOutliersFraction=1)
+    mm <- attr(dds, "dispModelMatrix")
+    expect_true(cooksEligible(mm)[2])
+    expect_true(assays(dds)[["cooks"]][1,2] > qf(.99, 3, 9))
+    expect_true(is.na(results(dds)$pvalue[1]))
+  }
+})
+
 test_that("few rows are flagged on simulated data without outliers", {
   set.seed(1)
   dds <- makeExampleDESeqDataSet(n=2000, m=8,
@@ -263,10 +298,11 @@ test_that("detectOutliers returns outlier statistics", {
   expect_true(is.list(out))
   expect_equal(out$cooksCutoff, qf(.99, 2, 10))
   expect_equal(out$nOutlierRows, sum(mcols(dds)$maxCooks > out$cooksCutoff, na.rm=TRUE))
-  # one of the ten rows has a high dispersion (about 0.5 at a mean of 10),
-  # where Cook's distance of a single count, however large, stays below the
-  # cutoff: as the count grows it approaches n/(alpha p), with n = 6 per group
-  expect_true(out$nOutlierRows >= 9)
+  # some of the ten rows have a high dispersion (about 0.5 at a mean of 10),
+  # where the usual Cook's distance of a single count, however large, stays
+  # below the cutoff (it approaches n/(alpha p), with n = 6 per group); they
+  # are flagged by Cook's distance against a fit to the other samples
+  expect_equal(out$nOutlierRows, 10L)
   expect_equal(out$nTestedRows, 99L)
   expect_equal(out$fracOutlierRows, out$nOutlierRows / 99)
   expect_true(all(out$samplesEligible))

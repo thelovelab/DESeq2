@@ -1947,11 +1947,16 @@ hide itself. Instead, the dispersion used for Cook's distance is estimated
 around a robust (Huber) fit of the log counts, leaving out counts far from
 that fit (relative to the spread expected for genes with similar mean
 expression, from the fitted dispersion trend), and shrunk toward the fitted
-dispersion trend. A single count far outside the range of the other counts
+dispersion trend. The trend is evaluated at a robust mean of the gene, not
+at `baseMean`, which a single large count can inflate. A single count far outside the range of the other counts
 in its group is left out and does not inflate the dispersion, while a gene
 whose counts are spread widely across samples keeps a large dispersion, and
 its large counts are not flagged. The dispersion used is stored in
-`mcols(dds)$dispCooks`.
+`mcols(dds)$dispCooks`. For the counts left out in this way, Cook's
+distance is also computed against a fit to the other samples, allowing for
+the uncertainty of that fit, and the larger of the two is used: otherwise a
+very large count raises the fitted value of its own sample, and could not
+be flagged in a gene with high dispersion and few replicates.
 
 A count can be flagged only if its sample has leverage of at most 1/3 in
 the design, that is, the fitted value for that sample does not depend too
