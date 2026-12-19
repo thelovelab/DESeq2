@@ -78,6 +78,9 @@ pseudocount of 1 only to these rows).
 
 ## Details
 
+**Note:** [`vst`](https://thelovelab.github.io/DESeq2/reference/vst.md)
+is recommended over `rlog` for speed and stability.
+
 Note that neither rlog transformation nor the VST are used by the
 differential expression estimation in
 [`DESeq`](https://thelovelab.github.io/DESeq2/reference/DESeq.md), which

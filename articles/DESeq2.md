@@ -18,9 +18,17 @@ demonstrates typical workflows. [An RNA-seq
 workflow](http://www.bioconductor.org/help/workflows/rnaseqGene/) on the
 Bioconductor website covers similar material to this vignette but at a
 slower pace, including the generation of count matrices from FASTQ
-files. DESeq2 package version: 1.55.14
+files. A skill file with guidance for AI coding assistants is installed
+with the package (see the note at the start of the vignette). DESeq2
+package version: 1.55.15
 
 ## Standard workflow
+
+**Note:** guidance on running a standard DESeq2 analysis is also
+available as a skill file for AI coding assistants, installed with the
+package at
+`system.file("skills/differential-expression", "SKILL.md", package="DESeq2")`.
+To use it, tell your AI coding assistant to read that file.
 
 **Note:** if you use DESeq2 in published research, please cite:
 
@@ -2565,15 +2573,15 @@ head(assays(dds)[["cooks"]])
     ## FBgn0000017 0.02032262 0.006547922 0.003741837 0.13952282 0.0168285987
     ## FBgn0000018 0.13262868 0.007469740 0.072152116 0.23229513 0.0029156356
     ## FBgn0000024 0.04010829 0.095193868 0.022078627 0.18366996 0.0003097892
-    ## FBgn0000032 0.11356841 0.025811956 0.029653127 0.48092859 0.0315021061
+    ## FBgn0000032 0.11356841 0.025811956 0.029653126 0.48092859 0.0315021061
     ## FBgn0000037 0.29170000 0.019689486 0.108343274 0.01076366 0.0567795433
     ##             untreated3   untreated4
     ## FBgn0000008 0.19384610 0.0004633116
-    ## FBgn0000017 0.29042762 0.0872576173
+    ## FBgn0000017 0.29042762 0.0872576172
     ## FBgn0000018 0.09408024 0.0139340556
     ## FBgn0000024 0.02322762 0.0615864885
-    ## FBgn0000032 0.03170819 0.1130021128
-    ## FBgn0000037 0.01740511 0.1903744959
+    ## FBgn0000032 0.03170819 0.1130021127
+    ## FBgn0000037 0.01740511 0.1903744960
 
 The dispersions $`\alpha_i`$ can be accessed with the *dispersions*
 function.
@@ -2686,7 +2694,7 @@ priorInfo(resNorm)
     ## [1] "DESeq2"
     ## 
     ## $version
-    ## [1] '1.55.14'
+    ## [1] '1.55.15'
     ## 
     ## $betaPriorVar
     ##        Intercept conditiontreated 
@@ -2708,9 +2716,9 @@ priorInfo(resAsh)
     ## 
     ## $fitted_g
     ## $pi
-    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.118668710
-    ##  [7] 0.000000000 0.423437923 0.100040736 0.000000000 0.170217458 0.000000000
-    ## [13] 0.124050626 0.025685931 0.006800837 0.018761859 0.012335921 0.000000000
+    ##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.118665345
+    ##  [7] 0.000000000 0.423445076 0.100036564 0.000000000 0.170217939 0.000000000
+    ## [13] 0.124050399 0.025686155 0.006800689 0.018761928 0.012335905 0.000000000
     ## [19] 0.000000000 0.000000000 0.000000000 0.000000000
     ## 
     ## $mean
@@ -2737,8 +2745,8 @@ dispersionFunction(dds)
 
     ## function (q) 
     ## coefs[1] + coefs[2]/q
-    ## <bytecode: 0x5585c819ea58>
-    ## <environment: 0x5585c819e400>
+    ## <bytecode: 0x5602356c2c38>
+    ## <environment: 0x5602356c25e0>
     ## attr(,"coefficients")
     ## asymptDisp  extraPois 
     ## 0.01391879 2.67413697 
@@ -2764,7 +2772,7 @@ object, or the version used when *DESeq* was run, is stored here:
 metadata(dds)[["version"]]
 ```
 
-    ## [1] '1.55.14'
+    ## [1] '1.55.15'
 
 ### Sample-/gene-dependent normalization factors
 
@@ -3051,8 +3059,72 @@ results(dds, contrast=list("grpY.cndB","grpX.cndB"))
 
 Here the individual effects are modeled as fixed effects. With many
 individuals, an alternative is to model individual as a random effect,
-which is not supported by *DESeq2* (see the FAQ [Can DESeq2 model random
-effects?](#randomeffects)).
+which is not supported by *DESeq2* (see the next section and the FAQ
+[Can DESeq2 model random effects?](#randomeffects)).
+
+#### Complex correlation structure: many donors, nested or repeated measures
+
+*DESeq2* models correlation between samples only through fixed effects
+in the design. This works well for a modest number of subjects, e.g.
+`~ subject + condition`. It becomes a poor fit when there are many
+donors with few observations each (the subject terms use up most of the
+residual degrees of freedom), when donors are nested within other
+factors, or when there are several crossed or nested sources of
+correlation (e.g. donor, site, and batch). In those cases we recommend a
+method that treats the grouping variable as a random effect, such as
+*limma* *voom* with *duplicateCorrelation* (Ritchie et al. 2015), or
+*dream* in the
+[variancePartition](http://bioconductor.org/packages/variancePartition)
+package (Hoffman and Roussos 2021), which fits linear mixed models and
+supports multiple random effects. Both operate on counts (not on
+*DESeq2* output), so they can be started from the same count matrix and
+sample table used to build the *DESeqDataSet*.
+
+With *voom* and *duplicateCorrelation*, a single correlation between
+samples from the same donor is estimated across genes and used when
+fitting each gene. The fixed effects in the design are just those of
+interest, here `condition`:
+
+``` r
+
+library(limma)
+library(edgeR)
+y <- DGEList(counts(dds))
+y <- y[filterByExpr(y, group=dds$condition),]
+y <- calcNormFactors(y)
+design <- model.matrix(~ condition, colData(dds))
+# voom is run twice: the second time using the donor correlation
+v <- voom(y, design)
+dupcor <- duplicateCorrelation(v, design, block=dds$donor)
+v <- voom(y, design, block=dds$donor, correlation=dupcor$consensus)
+dupcor <- duplicateCorrelation(v, design, block=dds$donor)
+fit <- lmFit(v, design, block=dds$donor, correlation=dupcor$consensus)
+fit <- eBayes(fit)
+topTable(fit, coef=2, number=Inf)
+```
+
+With *dream*, the random effects are written in the formula using *lme4*
+syntax, and the precision weights are computed with
+*voomWithDreamWeights*:
+
+``` r
+
+library(variancePartition)
+form <- ~ condition + (1|donor)
+vobj <- voomWithDreamWeights(y, form, as.data.frame(colData(dds)))
+fit <- dream(vobj, form, as.data.frame(colData(dds)))
+fit <- eBayes(fit)
+topTable(fit, coef="conditionB", number=Inf)
+```
+
+For nested designs such as the group-specific condition effects above,
+the random effect for donor replaces the `grp:ind.n` terms, e.g.
+`~ grp*cnd + (1|ind)`, and no re-arrangement of terms is needed. Note
+that *voom* and *dream* test on the log scale with their own variance
+modeling and do not perform *DESeq2*’s shrinkage of dispersions or log
+fold changes, so results are not interchangeable with *DESeq2* output.
+See the *limma* user’s guide and the *variancePartition* vignettes for
+details on contrasts and diagnostics.
 
 #### Levels without samples
 
@@ -3550,8 +3622,9 @@ plotPCA(vsd)
 ```
 
 The `design` argument is necessary to avoiding removing variation
-associated with the treatment conditions. See `?removeBatchEffect` in
-the *limma* package for details.
+associated with the treatment conditions. See
+[`?removeBatchEffect`](https://rdrr.io/pkg/limma/man/removeBatchEffect.html)
+in the *limma* package for details.
 
 ### Do normalized counts correct for variables in the design?
 
@@ -3774,7 +3847,7 @@ sessionInfo()
     ##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            
     ##  [3] vsn_3.80.0                  ggplot2_4.0.5              
     ##  [5] airway_1.32.0               tximeta_1.30.1             
-    ##  [7] DESeq2_1.55.14              SummarizedExperiment_1.42.0
+    ##  [7] DESeq2_1.55.15              SummarizedExperiment_1.42.0
     ##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      
     ## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       
     ## [13] Seqinfo_1.2.0               IRanges_2.46.0             
@@ -3810,7 +3883,7 @@ sessionInfo()
     ##  [73] vroom_1.7.1              dplyr_1.2.1              BiocFileCache_3.2.0     
     ##  [76] lattice_0.23-1           rtracklayer_1.72.0       bit_4.6.0               
     ##  [79] tidyselect_1.2.1         locfit_1.5-9.12          Biostrings_2.80.2       
-    ##  [82] knitr_1.52               ProtGenerics_1.44.0      xfun_0.63               
+    ##  [82] knitr_1.52               ProtGenerics_1.44.0      xfun_0.64               
     ##  [85] statmod_1.5.3            stringi_1.8.9            UCSC.utils_1.8.0        
     ##  [88] lazyeval_0.2.3           yaml_2.3.12              evaluate_1.0.5          
     ##  [91] codetools_0.2-20         cigarillo_1.2.1          bbmle_1.0.26            
@@ -3869,6 +3942,11 @@ Gerard, David, and Matthew Stephens. 2017. “Empirical Bayes Shrinkage
 and False Discovery Rate Estimation, Allowing For Unwanted Variation.”
 *arXiv*. <https://arxiv.org/abs/1709.10066>.
 
+Hoffman, Gabriel E, and Panos Roussos. 2021. “Dream: Powerful
+Differential Expression Analysis for Repeated Measures Designs.”
+*Bioinformatics* 37 (2): 192–201.
+<https://doi.org/10.1093/bioinformatics/btaa687>.
+
 Huber, Wolfgang, Anja von Heydebreck, Holger Sültmann, Annemarie
 Poustka, and Martin Vingron. 2003. “Parameter Estimation for the
 Calibration and Variance Stabilization of Microarray Data.” *Statistical
@@ -3925,6 +4003,11 @@ Risso, Davide, John Ngai, Terence P Speed, and Sandrine Dudoit. 2014.
 “Normalization of RNA-seq data using factor analysis of control genes or
 samples.” *Nature Biotechnology* 32.
 <http://dx.doi.org/10.1038/nbt.2931>.
+
+Ritchie, Matthew E, Belinda Phipson, Di Wu, et al. 2015. “Limma Powers
+Differential Expression Analyses for RNA-sequencing and Microarray
+Studies.” *Nucleic Acids Research* 43 (7): e47.
+<https://doi.org/10.1093/nar/gkv007>.
 
 Robert, Christelle, and Mick Watson. 2015. “Errors in RNA-Seq
 quantification affect genes of relevance to human disease.” *Genome

@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,7 +57,7 @@
                         <h4 data-toc-skip class="author">Michael I.
 Love, Simon Anders, and Wolfgang Huber</h4>
             
-            <h4 data-toc-skip class="date">12/18/2026</h4>
+            <h4 data-toc-skip class="date">12/19/2026</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/thelovelab/DESeq2/blob/devel/vignettes/DESeq2.Rmd" class="external-link"><code>vignettes/DESeq2.Rmd</code></a></small>
       <div class="d-none name"><code>DESeq2.Rmd</code></div>
@@ -82,13 +82,20 @@ Love, Simon Anders, and Wolfgang Huber</h4>
       demonstrates typical workflows. <a href="http://www.bioconductor.org/help/workflows/rnaseqGene/" class="external-link">An
       RNA-seq workflow</a> on the Bioconductor website covers similar
       material to this vignette but at a slower pace, including the
-      generation of count matrices from FASTQ files. DESeq2 package
-      version: 1.55.14</p>
+      generation of count matrices from FASTQ files. A skill file with
+      guidance for AI coding assistants is installed with the package
+      (see the note at the start of the vignette). DESeq2 package
+      version: 1.55.15</p>
     </div>
     
 <div class="section level2">
 <h2 id="standard-workflow">Standard workflow<a class="anchor" aria-label="anchor" href="#standard-workflow"></a>
 </h2>
+<p><strong>Note:</strong> guidance on running a standard DESeq2 analysis
+is also available as a skill file for AI coding assistants, installed
+with the package at
+<code>system.file("skills/differential-expression", "SKILL.md", package="DESeq2")</code>.
+To use it, tell your AI coding assistant to read that file.</p>
 <p><strong>Note:</strong> if you use DESeq2 in published research,
 please cite:</p>
 <blockquote>
@@ -2392,15 +2399,15 @@ in the assays slot:</p>
 <span><span class="co">## FBgn0000017 0.02032262 0.006547922 0.003741837 0.13952282 0.0168285987</span></span>
 <span><span class="co">## FBgn0000018 0.13262868 0.007469740 0.072152116 0.23229513 0.0029156356</span></span>
 <span><span class="co">## FBgn0000024 0.04010829 0.095193868 0.022078627 0.18366996 0.0003097892</span></span>
-<span><span class="co">## FBgn0000032 0.11356841 0.025811956 0.029653127 0.48092859 0.0315021061</span></span>
+<span><span class="co">## FBgn0000032 0.11356841 0.025811956 0.029653126 0.48092859 0.0315021061</span></span>
 <span><span class="co">## FBgn0000037 0.29170000 0.019689486 0.108343274 0.01076366 0.0567795433</span></span>
 <span><span class="co">##             untreated3   untreated4</span></span>
 <span><span class="co">## FBgn0000008 0.19384610 0.0004633116</span></span>
-<span><span class="co">## FBgn0000017 0.29042762 0.0872576173</span></span>
+<span><span class="co">## FBgn0000017 0.29042762 0.0872576172</span></span>
 <span><span class="co">## FBgn0000018 0.09408024 0.0139340556</span></span>
 <span><span class="co">## FBgn0000024 0.02322762 0.0615864885</span></span>
-<span><span class="co">## FBgn0000032 0.03170819 0.1130021128</span></span>
-<span><span class="co">## FBgn0000037 0.01740511 0.1903744959</span></span></code></pre>
+<span><span class="co">## FBgn0000032 0.03170819 0.1130021127</span></span>
+<span><span class="co">## FBgn0000037 0.01740511 0.1903744960</span></span></code></pre>
 <p>The dispersions
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>
 can be accessed with the <em>dispersions</em> function.</p>
@@ -2487,7 +2494,7 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## [1] "DESeq2"</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $version</span></span>
-<span><span class="co">## [1] '1.55.14'</span></span>
+<span><span class="co">## [1] '1.55.15'</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $betaPriorVar</span></span>
 <span><span class="co">##        Intercept conditiontreated </span></span>
@@ -2505,9 +2512,9 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## </span></span>
 <span><span class="co">## $fitted_g</span></span>
 <span><span class="co">## $pi</span></span>
-<span><span class="co">##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.118668710</span></span>
-<span><span class="co">##  [7] 0.000000000 0.423437923 0.100040736 0.000000000 0.170217458 0.000000000</span></span>
-<span><span class="co">## [13] 0.124050626 0.025685931 0.006800837 0.018761859 0.012335921 0.000000000</span></span>
+<span><span class="co">##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.118665345</span></span>
+<span><span class="co">##  [7] 0.000000000 0.423445076 0.100036564 0.000000000 0.170217939 0.000000000</span></span>
+<span><span class="co">## [13] 0.124050399 0.025686155 0.006800689 0.018761928 0.012335905 0.000000000</span></span>
 <span><span class="co">## [19] 0.000000000 0.000000000 0.000000000 0.000000000</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $mean</span></span>
@@ -2530,8 +2537,8 @@ is stored as an attribute of the dispersion function:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/dispersionFunction.html">dispersionFunction</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## function (q) </span></span>
 <span><span class="co">## coefs[1] + coefs[2]/q</span></span>
-<span><span class="co">## &lt;bytecode: 0x5585c819ea58&gt;</span></span>
-<span><span class="co">## &lt;environment: 0x5585c819e400&gt;</span></span>
+<span><span class="co">## &lt;bytecode: 0x5602356c2c38&gt;</span></span>
+<span><span class="co">## &lt;environment: 0x5602356c25e0&gt;</span></span>
 <span><span class="co">## attr(,"coefficients")</span></span>
 <span><span class="co">## asymptDisp  extraPois </span></span>
 <span><span class="co">## 0.01391879 2.67413697 </span></span>
@@ -2549,7 +2556,7 @@ is stored as an attribute of the dispersion function:</p>
 was run, is stored here:</p>
 <div class="sourceCode" id="cb153"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Annotated-class.html" class="external-link">metadata</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[[</span><span class="st">"version"</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] '1.55.14'</span></span></code></pre>
+<pre><code><span><span class="co">## [1] '1.55.15'</span></span></code></pre>
 </div>
 <div class="section level3">
 <h3 id="sample-gene-dependent-normalization-factors">Sample-/gene-dependent normalization factors<a class="anchor" aria-label="anchor" href="#sample-gene-dependent-normalization-factors"></a>
@@ -2799,7 +2806,68 @@ the condition effect is different across group:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/results.html">results</a></span><span class="op">(</span><span class="va">dds</span>, contrast<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"grpY.cndB"</span>,<span class="st">"grpX.cndB"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Here the individual effects are modeled as fixed effects. With many
 individuals, an alternative is to model individual as a random effect,
-which is not supported by <em>DESeq2</em> (see the FAQ <a href="#randomeffects">Can DESeq2 model random effects?</a>).</p>
+which is not supported by <em>DESeq2</em> (see the next section and the
+FAQ <a href="#randomeffects">Can DESeq2 model random effects?</a>).</p>
+<p><a name="complexcorrelation"></a></p>
+</div>
+<div class="section level4">
+<h4 id="complex-correlation-structure-many-donors-nested-or-repeated-measures">Complex correlation structure: many donors, nested or repeated
+measures<a class="anchor" aria-label="anchor" href="#complex-correlation-structure-many-donors-nested-or-repeated-measures"></a>
+</h4>
+<p><em>DESeq2</em> models correlation between samples only through fixed
+effects in the design. This works well for a modest number of subjects,
+e.g. <code>~ subject + condition</code>. It becomes a poor fit when
+there are many donors with few observations each (the subject terms use
+up most of the residual degrees of freedom), when donors are nested
+within other factors, or when there are several crossed or nested
+sources of correlation (e.g. donor, site, and batch). In those cases we
+recommend a method that treats the grouping variable as a random effect,
+such as <em>limma</em> <em>voom</em> with <em>duplicateCorrelation</em>
+<span class="citation">(Ritchie et al. 2015)</span>, or <em>dream</em>
+in the <a href="http://bioconductor.org/packages/variancePartition" class="external-link">variancePartition</a>
+package <span class="citation">(Hoffman and Roussos 2021)</span>, which
+fits linear mixed models and supports multiple random effects. Both
+operate on counts (not on <em>DESeq2</em> output), so they can be
+started from the same count matrix and sample table used to build the
+<em>DESeqDataSet</em>.</p>
+<p>With <em>voom</em> and <em>duplicateCorrelation</em>, a single
+correlation between samples from the same donor is estimated across
+genes and used when fitting each gene. The fixed effects in the design
+are just those of interest, here <code>condition</code>:</p>
+<div class="sourceCode" id="cb169"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bioinf.wehi.edu.au/limma/" class="external-link">limma</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bioinf.wehi.edu.au/edgeR/" class="external-link">edgeR</a></span><span class="op">)</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/edgeR/man/DGEList.html" class="external-link">DGEList</a></span><span class="op">(</span><span class="fu">counts</span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">y</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/pkg/edgeR/man/filterByExpr.html" class="external-link">filterByExpr</a></span><span class="op">(</span><span class="va">y</span>, group<span class="op">=</span><span class="va">dds</span><span class="op">$</span><span class="va">condition</span><span class="op">)</span>,<span class="op">]</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/edgeR/man/calcNormFactors.html" class="external-link">calcNormFactors</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span></span>
+<span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="op">~</span> <span class="va">condition</span>, <span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">colData</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># voom is run twice: the second time using the donor correlation</span></span>
+<span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/limma/man/voom.html" class="external-link">voom</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">design</span><span class="op">)</span></span>
+<span><span class="va">dupcor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/limma/man/dupcor.html" class="external-link">duplicateCorrelation</a></span><span class="op">(</span><span class="va">v</span>, <span class="va">design</span>, block<span class="op">=</span><span class="va">dds</span><span class="op">$</span><span class="va">donor</span><span class="op">)</span></span>
+<span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/limma/man/voom.html" class="external-link">voom</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">design</span>, block<span class="op">=</span><span class="va">dds</span><span class="op">$</span><span class="va">donor</span>, correlation<span class="op">=</span><span class="va">dupcor</span><span class="op">$</span><span class="va">consensus</span><span class="op">)</span></span>
+<span><span class="va">dupcor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/limma/man/dupcor.html" class="external-link">duplicateCorrelation</a></span><span class="op">(</span><span class="va">v</span>, <span class="va">design</span>, block<span class="op">=</span><span class="va">dds</span><span class="op">$</span><span class="va">donor</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/limma/man/lmFit.html" class="external-link">lmFit</a></span><span class="op">(</span><span class="va">v</span>, <span class="va">design</span>, block<span class="op">=</span><span class="va">dds</span><span class="op">$</span><span class="va">donor</span>, correlation<span class="op">=</span><span class="va">dupcor</span><span class="op">$</span><span class="va">consensus</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/limma/man/ebayes.html" class="external-link">eBayes</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/limma/man/toptable.html" class="external-link">topTable</a></span><span class="op">(</span><span class="va">fit</span>, coef<span class="op">=</span><span class="fl">2</span>, number<span class="op">=</span><span class="cn">Inf</span><span class="op">)</span></span></code></pre></div>
+<p>With <em>dream</em>, the random effects are written in the formula
+using <em>lme4</em> syntax, and the precision weights are computed with
+<em>voomWithDreamWeights</em>:</p>
+<div class="sourceCode" id="cb170"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">variancePartition</span><span class="op">)</span></span>
+<span><span class="va">form</span> <span class="op">&lt;-</span> <span class="op">~</span> <span class="va">condition</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span><span class="op">|</span><span class="va">donor</span><span class="op">)</span></span>
+<span><span class="va">vobj</span> <span class="op">&lt;-</span> <span class="fu">voomWithDreamWeights</span><span class="op">(</span><span class="va">y</span>, <span class="va">form</span>, <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">colData</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">dream</span><span class="op">(</span><span class="va">vobj</span>, <span class="va">form</span>, <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">colData</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/limma/man/ebayes.html" class="external-link">eBayes</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/limma/man/toptable.html" class="external-link">topTable</a></span><span class="op">(</span><span class="va">fit</span>, coef<span class="op">=</span><span class="st">"conditionB"</span>, number<span class="op">=</span><span class="cn">Inf</span><span class="op">)</span></span></code></pre></div>
+<p>For nested designs such as the group-specific condition effects
+above, the random effect for donor replaces the <code>grp:ind.n</code>
+terms, e.g. <code>~ grp*cnd + (1|ind)</code>, and no re-arrangement of
+terms is needed. Note that <em>voom</em> and <em>dream</em> test on the
+log scale with their own variance modeling and do not perform
+<em>DESeq2</em>’s shrinkage of dispersions or log fold changes, so
+results are not interchangeable with <em>DESeq2</em> output. See the
+<em>limma</em> user’s guide and the <em>variancePartition</em> vignettes
+for details on contrasts and diagnostics.</p>
 </div>
 <div class="section level4">
 <h4 id="levels-without-samples">Levels without samples<a class="anchor" aria-label="anchor" href="#levels-without-samples"></a>
@@ -2813,7 +2881,7 @@ vignette.</p>
 <p>The second case is also solvable, by manually editing the model
 matrix, and then providing this to <em>DESeq</em>. Here we construct an
 example dataset to illustrate:</p>
-<div class="sourceCode" id="cb169"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb171"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">group</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>,each<span class="op">=</span><span class="fl">6</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">condition</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>,<span class="st">"B"</span>,<span class="st">"C"</span><span class="op">)</span>,each<span class="op">=</span><span class="fl">2</span><span class="op">)</span>,<span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/DataFrame-class.html" class="external-link">DataFrame</a></span><span class="op">(</span><span class="va">group</span>, <span class="va">condition</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">17</span>,<span class="fl">18</span><span class="op">)</span>,<span class="op">]</span></span>
@@ -2838,13 +2906,13 @@ example dataset to illustrate:</p>
 <p>Note that if we try to estimate all interaction terms, we introduce a
 column with all zeros, as there are no condition C samples for group 3.
 (Here, <em>unname</em> is used to display the matrix concisely.)</p>
-<div class="sourceCode" id="cb171"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb173"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="op">~</span> <span class="va">condition</span><span class="op">*</span><span class="va">group</span>, <span class="va">d</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">m1</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] "(Intercept)"       "conditionB"        "conditionC"       </span></span>
 <span><span class="co">## [4] "group2"            "group3"            "conditionB:group2"</span></span>
 <span><span class="co">## [7] "conditionC:group2" "conditionB:group3" "conditionC:group3"</span></span></code></pre>
-<div class="sourceCode" id="cb173"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb175"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Vector-class.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">m1</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9]</span></span>
 <span><span class="co">##  [1,]    1    0    0    0    0    0    0    0    0</span></span>
@@ -2871,7 +2939,7 @@ column with all zeros, as there are no condition C samples for group 3.
 <span><span class="co">## </span></span>
 <span><span class="co">## attr(,"contrasts")$group</span></span>
 <span><span class="co">## [1] "contr.treatment"</span></span></code></pre>
-<div class="sourceCode" id="cb175"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb177"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">all.zero</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">m1</span>, <span class="fl">2</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">x</span><span class="op">==</span><span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">all.zero</span></span></code></pre></div>
 <pre><code><span><span class="co">##       (Intercept)        conditionB        conditionC            group2 </span></span>
@@ -2881,7 +2949,7 @@ column with all zeros, as there are no condition C samples for group 3.
 <span><span class="co">## conditionC:group3 </span></span>
 <span><span class="co">##              TRUE</span></span></code></pre>
 <p>We can remove this column like so:</p>
-<div class="sourceCode" id="cb177"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb179"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">idx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">all.zero</span><span class="op">)</span></span>
 <span><span class="va">m1</span> <span class="op">&lt;-</span> <span class="va">m1</span><span class="op">[</span>,<span class="op">-</span><span class="va">idx</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Vector-class.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">m1</span><span class="op">)</span></span></code></pre></div>
@@ -3080,7 +3148,7 @@ implementation of Cook’s distance see the manual page for the
 <em>results</em> function. Below we plot the maximum value of Cook’s
 distance for each row over the rank of the test statistic to justify its
 use as a filtering criterion.</p>
-<div class="sourceCode" id="cb179"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb181"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">W</span> <span class="op">&lt;-</span> <span class="va">res</span><span class="op">$</span><span class="va">stat</span></span>
 <span><span class="va">maxCooks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">assays</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[[</span><span class="st">"cooks"</span><span class="op">]</span><span class="op">]</span>,<span class="fl">1</span>,<span class="va">max</span><span class="op">)</span></span>
 <span><span class="va">idx</span> <span class="op">&lt;-</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">W</span><span class="op">)</span></span>
@@ -3165,7 +3233,7 @@ and so this is the criterion which is used automatically by the
 very low counts are not likely to see significant differences typically
 due to high dispersion. For example, we can plot the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mn>10</mn></msub></mrow><annotation encoding="application/x-tex">-\log_{10}</annotation></semantics></math><em>p</em> values from all genes over the normalized mean counts:</p>
-<div class="sourceCode" id="cb180"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb182"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">baseMean</span><span class="op">+</span><span class="fl">1</span>, <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">pvalue</span><span class="op">)</span>,</span>
 <span>     log<span class="op">=</span><span class="st">"x"</span>, xlab<span class="op">=</span><span class="st">"mean of normalized counts"</span>,</span>
 <span>     ylab<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="op">-</span><span class="va">log</span><span class="op">[</span><span class="fl">10</span><span class="op">]</span><span class="op">(</span><span class="va">pvalue</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -3181,7 +3249,7 @@ filtering ameliorates the multiple testing problem – and thus the
 severity of a multiple testing adjustment – by removing a background set
 of hypotheses whose <em>p</em> values are distributed more or less
 uniformly in [0,1].</p>
-<div class="sourceCode" id="cb181"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb183"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dds_demo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/makeExampleDESeqDataSet.html">makeExampleDESeqDataSet</a></span><span class="op">(</span></span>
 <span>  n<span class="op">=</span><span class="fl">5000</span>, m<span class="op">=</span><span class="fl">6</span>,</span>
 <span>  interceptMean<span class="op">=</span><span class="fl">3</span>,</span>
@@ -3190,7 +3258,7 @@ uniformly in [0,1].</p>
 <span><span class="op">)</span></span>
 <span><span class="va">dds_demo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/DESeq.html">DESeq</a></span><span class="op">(</span><span class="va">dds_demo</span><span class="op">)</span></span>
 <span><span class="va">res_demo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/results.html">results</a></span><span class="op">(</span><span class="va">dds_demo</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb182"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb184"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">use</span> <span class="op">&lt;-</span> <span class="va">res_demo</span><span class="op">$</span><span class="va">baseMean</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Annotated-class.html" class="external-link">metadata</a></span><span class="op">(</span><span class="va">res_demo</span><span class="op">)</span><span class="op">$</span><span class="va">filterThreshold</span></span>
 <span><span class="va">h1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="va">res_demo</span><span class="op">$</span><span class="va">pvalue</span><span class="op">[</span><span class="op">!</span><span class="va">use</span><span class="op">]</span>, breaks<span class="op">=</span><span class="fl">0</span><span class="op">:</span><span class="fl">50</span><span class="op">/</span><span class="fl">50</span>, plot<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">h2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="va">res_demo</span><span class="op">$</span><span class="va">pvalue</span><span class="op">[</span><span class="va">use</span><span class="op">]</span>, breaks<span class="op">=</span><span class="fl">0</span><span class="op">:</span><span class="fl">50</span><span class="op">/</span><span class="fl">50</span>, plot<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span>
@@ -3198,7 +3266,7 @@ uniformly in [0,1].</p>
 <p>Histogram of p values for all tests. The area shaded in blue
 indicates the subset of those that pass the filtering, the area in khaki
 those that do not pass:</p>
-<div class="sourceCode" id="cb183"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb185"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></span><span class="op">(</span>height <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">h1</span><span class="op">$</span><span class="va">counts</span>, <span class="va">h2</span><span class="op">$</span><span class="va">counts</span><span class="op">)</span>, beside <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>        col <span class="op">=</span> <span class="va">colori</span>, space <span class="op">=</span> <span class="fl">0</span>, main <span class="op">=</span> <span class="st">""</span>, ylab<span class="op">=</span><span class="st">"frequency"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/text.html" class="external-link">text</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">h1</span><span class="op">$</span><span class="va">counts</span><span class="op">)</span><span class="op">)</span>, y <span class="op">=</span> <span class="fl">0</span>, label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>,<span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -3251,7 +3319,7 @@ can replace the levels of those factors using <em>levels()</em>.</li>
 </h3>
 <p>Users can obtain unfiltered GLM results, i.e. without outlier removal
 or independent filtering with the following call:</p>
-<div class="sourceCode" id="cb184"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb186"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/DESeq.html">DESeq</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/results.html">results</a></span><span class="op">(</span><span class="va">dds</span>, cooksCutoff<span class="op">=</span><span class="cn">FALSE</span>, independentFiltering<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>In this case, the only <em>p</em> values set to <code>NA</code> are
@@ -3285,7 +3353,7 @@ removed, using the <code>removeBatchEffect</code> function from
 <em>limma</em>. This simply removes any shifts in the log2-scale
 expression data that can be explained by batch. The paradigm for this
 operation for designs with balanced batches would be:</p>
-<div class="sourceCode" id="cb185"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb187"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">assay</a></span><span class="op">(</span><span class="va">vsd</span><span class="op">)</span></span>
 <span><span class="va">mm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="op">~</span><span class="va">condition</span>, <span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">colData</a></span><span class="op">(</span><span class="va">vsd</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">mat</span> <span class="op">&lt;-</span> <span class="fu">limma</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/limma/man/removeBatchEffect.html" class="external-link">removeBatchEffect</a></span><span class="op">(</span><span class="va">mat</span>, batch<span class="op">=</span><span class="va">vsd</span><span class="op">$</span><span class="va">batch</span>, design<span class="op">=</span><span class="va">mm</span><span class="op">)</span></span>
@@ -3293,7 +3361,7 @@ operation for designs with balanced batches would be:</p>
 <span><span class="fu"><a href="../reference/plotPCA.html">plotPCA</a></span><span class="op">(</span><span class="va">vsd</span><span class="op">)</span></span></code></pre></div>
 <p>The <code>design</code> argument is necessary to avoiding removing
 variation associated with the treatment conditions. See
-<code>?removeBatchEffect</code> in the <em>limma</em> package for
+<code><a href="https://rdrr.io/pkg/limma/man/removeBatchEffect.html" class="external-link">?removeBatchEffect</a></code> in the <em>limma</em> package for
 details.</p>
 </div>
 <div class="section level3">
@@ -3465,7 +3533,7 @@ outlier detection. These <code>NA</code> values should be considered
 specificity. The easiest way to work with the adjusted <em>p</em> values
 in a benchmarking context is probably to convert these <code>NA</code>
 values to 1:</p>
-<div class="sourceCode" id="cb186"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb188"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">padj</span><span class="op">)</span>, <span class="fl">1</span>, <span class="va">res</span><span class="op">$</span><span class="va">padj</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -3487,7 +3555,7 @@ your standard package manager, e.g. <code>sudo apt-get install</code> or
 <div class="section level2">
 <h2 id="session-info">Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
 </h2>
-<div class="sourceCode" id="cb187"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb189"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## R version 4.6.1 (2026-06-24)</span></span>
 <span><span class="co">## Platform: x86_64-pc-linux-gnu</span></span>
@@ -3516,7 +3584,7 @@ your standard package manager, e.g. <code>sudo apt-get install</code> or
 <span><span class="co">##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            </span></span>
 <span><span class="co">##  [3] vsn_3.80.0                  ggplot2_4.0.5              </span></span>
 <span><span class="co">##  [5] airway_1.32.0               tximeta_1.30.1             </span></span>
-<span><span class="co">##  [7] DESeq2_1.55.14              SummarizedExperiment_1.42.0</span></span>
+<span><span class="co">##  [7] DESeq2_1.55.15              SummarizedExperiment_1.42.0</span></span>
 <span><span class="co">##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      </span></span>
 <span><span class="co">## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       </span></span>
 <span><span class="co">## [13] Seqinfo_1.2.0               IRanges_2.46.0             </span></span>
@@ -3552,7 +3620,7 @@ your standard package manager, e.g. <code>sudo apt-get install</code> or
 <span><span class="co">##  [73] vroom_1.7.1              dplyr_1.2.1              BiocFileCache_3.2.0     </span></span>
 <span><span class="co">##  [76] lattice_0.23-1           rtracklayer_1.72.0       bit_4.6.0               </span></span>
 <span><span class="co">##  [79] tidyselect_1.2.1         locfit_1.5-9.12          Biostrings_2.80.2       </span></span>
-<span><span class="co">##  [82] knitr_1.52               ProtGenerics_1.44.0      xfun_0.63               </span></span>
+<span><span class="co">##  [82] knitr_1.52               ProtGenerics_1.44.0      xfun_0.64               </span></span>
 <span><span class="co">##  [85] statmod_1.5.3            stringi_1.8.9            UCSC.utils_1.8.0        </span></span>
 <span><span class="co">##  [88] lazyeval_0.2.3           yaml_2.3.12              evaluate_1.0.5          </span></span>
 <span><span class="co">##  [91] codetools_0.2-20         cigarillo_1.2.1          bbmle_1.0.26            </span></span>
@@ -3622,6 +3690,11 @@ Gerard, David, and Matthew Stephens. 2017. <span>“<span class="nocase">Empiric
 Estimation, Allowing For Unwanted Variation</span>.”</span>
 <em>arXiv</em>. <a href="https://arxiv.org/abs/1709.10066" class="external-link">https://arxiv.org/abs/1709.10066</a>.
 </div>
+<div id="ref-Hoffman2021" class="csl-entry">
+Hoffman, Gabriel E, and Panos Roussos. 2021. <span>“Dream: Powerful
+Differential Expression Analysis for Repeated Measures Designs.”</span>
+<em>Bioinformatics</em> 37 (2): 192–201. <a href="https://doi.org/10.1093/bioinformatics/btaa687" class="external-link">https://doi.org/10.1093/bioinformatics/btaa687</a>.
+</div>
 <div id="ref-sagmb2003" class="csl-entry">
 Huber, Wolfgang, Anja von Heydebreck, Holger Sültmann, Annemarie
 Poustka, and Martin Vingron. 2003. <span>“Parameter Estimation for the
@@ -3689,6 +3762,11 @@ Risso, Davide, John Ngai, Terence P Speed, and Sandrine Dudoit. 2014.
 <span>“<span class="nocase">Normalization of RNA-seq data using factor
 analysis of control genes or samples</span>.”</span> <em>Nature
 Biotechnology</em> 32. <a href="http://dx.doi.org/10.1038/nbt.2931" class="external-link">http://dx.doi.org/10.1038/nbt.2931</a>.
+</div>
+<div id="ref-Ritchie2015" class="csl-entry">
+Ritchie, Matthew E, Belinda Phipson, Di Wu, et al. 2015. <span>“Limma
+Powers Differential Expression Analyses for <span class="nocase">RNA-sequencing</span> and Microarray Studies.”</span>
+<em>Nucleic Acids Research</em> 43 (7): e47. <a href="https://doi.org/10.1093/nar/gkv007" class="external-link">https://doi.org/10.1093/nar/gkv007</a>.
 </div>
 <div id="ref-Robert2015Errors" class="csl-entry">
 Robert, Christelle, and Mick Watson. 2015. <span>“<span class="nocase">Errors in RNA-Seq quantification affect genes of

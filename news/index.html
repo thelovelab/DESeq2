@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,6 +34,10 @@
       <small>Source: <a href="https://github.com/thelovelab/DESeq2/blob/devel/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.55.15" id="deseq2-15515">DESeq2 1.55.15<a class="anchor" aria-label="anchor" href="#deseq2-15515"></a></h2>
+<ul><li>Vignette and skill file: new section on complex correlation structure (many donors, nested or repeated measures), recommending limma-voom with duplicateCorrelation or dream for random effects. The skill file is now mentioned in the README and at the top of the vignette.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.55.12" id="deseq2-15512">DESeq2 1.55.12<a class="anchor" aria-label="anchor" href="#deseq2-15512"></a></h2>
 <ul><li>Cook’s distance uses a new dispersion estimate. The trimmed method of moments estimate was biased low for genes with high dispersion and low counts, which flagged many rows of data without outliers (e.g. 30 to 90 per 10,000 genes in simulations with 4 to 6 replicates per group). Now the dispersion is estimated around a robust (Huber) fit of the log counts, leaving out counts far from that fit relative to the spread expected from the fitted dispersion trend, and shrunk toward the trend (empirical Bayes, with the prior variance of the MAP dispersion estimates). The lower bound of 0.04 is kept. The dispersion is stored in mcols(dds)$dispCooks. In simulations without outliers, fewer than 5 rows per 10,000 are flagged. With 3 to 5 replicates per group, fewer outlier counts are flagged than before.</li>

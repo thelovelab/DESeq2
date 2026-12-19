@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,7 +36,7 @@
     <div class="section level2">
       <h2 id="package-overview">Package overview<a class="anchor" aria-label="anchor" href="#package-overview"></a></h2>
 
-
+      <div class="section-desc"><p>An overview of the package, which is designed for normalization, visualization, and differential analysis of count data. It uses empirical Bayes techniques to estimate priors for log2 fold changes and dispersions, and to calculate posterior estimates of these quantities.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -52,7 +52,7 @@
       </dl></div><div class="section level2">
       <h2 id="main-analysis">Main analysis<a class="anchor" aria-label="anchor" href="#main-analysis"></a></h2>
 
-      <div class="section-desc"><p>The core differential expression workflow.</p></div>
+      <div class="section-desc"><p>The core differential expression workflow. <code><a href="../reference/DESeq.html">DESeq()</a></code> runs the standard steps (size factors, dispersion estimation, and testing) on a <code>DESeqDataSet</code>. <code><a href="../reference/results.html">results()</a></code> extracts a table of log2 fold changes and adjusted p-values for a chosen contrast, and <code><a href="../reference/lfcShrink.html">lfcShrink()</a></code> provides shrunken log2 fold changes for ranking and visualization. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and <code>show()</code> report on the resulting <code>DESeqResults</code>.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -96,7 +96,7 @@
       </dl></div><div class="section level2">
       <h2 id="data-objects">Data objects<a class="anchor" aria-label="anchor" href="#data-objects"></a></h2>
 
-      <div class="section-desc"><p>Classes and constructors.</p></div>
+      <div class="section-desc"><p>Classes and constructors. A <code>DESeqDataSet</code> holds counts, sample information, and a design formula, and can be built from a count matrix, a <code>SummarizedExperiment</code>, or imported quantification data. <code>DESeqResults</code> and <code>DESeqTransform</code> store the output of testing and of transformations. <code><a href="../reference/makeExampleDESeqDataSet.html">makeExampleDESeqDataSet()</a></code> simulates data for examples, and <code><a href="../reference/collapseReplicates.html">collapseReplicates()</a></code> sums technical replicates.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -140,7 +140,7 @@
       </dl></div><div class="section level2">
       <h2 id="accessors">Accessors<a class="anchor" aria-label="anchor" href="#accessors"></a></h2>
 
-      <div class="section-desc"><p>Get and set slots of DESeq2 objects.</p></div>
+      <div class="section-desc"><p>Get and set slots of DESeq2 objects: counts (raw and normalized), the design formula, size factors or gene-specific normalization factors, dispersion estimates and the fitted dispersion function, the prior information stored in results, and the matrix of model coefficients.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -203,9 +203,127 @@
         </dt>
         <dd>Extract a matrix of model coefficients/standard errors</dd>
       </dl></div><div class="section level2">
-      <h2 id="transformations-for-visualization-and-clustering">Transformations for visualization and clustering<a class="anchor" aria-label="anchor" href="#transformations-for-visualization-and-clustering"></a></h2>
+      <h2 id="plots">Plots<a class="anchor" aria-label="anchor" href="#plots"></a></h2>
+
+      <div class="section-desc"><p>Diagnostic and exploratory plots. <code><a href="../reference/plotCounts.html">plotCounts()</a></code> shows normalized counts for a single gene by group, <code><a href="../reference/plotMA.html">plotMA()</a></code> shows log2 fold changes against mean expression, and <code><a href="../reference/plotDispEsts.html">plotDispEsts()</a></code> shows the dispersion estimates and fitted trend. <code><a href="../reference/plotPCA.html">plotPCA()</a></code> is used on transformed data, and <code><a href="../reference/plotSparsity.html">plotSparsity()</a></code> is a diagnostic for how concentrated a sample’s counts are in a few genes, which can indicate data that do not fit the negative binomial assumption.</p></div>
+
+      <dl></dl></div><div class="section level2">
 
 
+
+
+      <dl><dt>
+
+          <code><a href="plotCounts.html">plotCounts()</a></code>
+
+        </dt>
+        <dd>Plot of normalized counts for a single gene</dd>
+
+        <dt>
+
+          <code><a href="plotDispEsts.html">plotDispEsts(<i>&lt;DESeqDataSet&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot dispersion estimates</dd>
+
+        <dt>
+
+          <code><a href="plotMA.html">plotMA(<i>&lt;DESeqDataSet&gt;</i>)</a></code> <code><a href="plotMA.html">plotMA(<i>&lt;DESeqResults&gt;</i>)</a></code>
+
+        </dt>
+        <dd>MA-plot from base means and log fold changes</dd>
+
+        <dt>
+
+          <code><a href="plotPCA.html">plotPCA(<i>&lt;DESeqTransform&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Sample PCA plot for transformed data</dd>
+
+        <dt>
+
+          <code><a href="plotSparsity.html">plotSparsity()</a></code>
+
+        </dt>
+        <dd>Sparsity plot</dd>
+      </dl></div><div class="section level2">
+      <h2 id="outliers-and-residuals">Outliers and residuals<a class="anchor" aria-label="anchor" href="#outliers-and-residuals"></a></h2>
+
+      <div class="section-desc"><p>Detection and diagnosis of count outliers and of samples with unusual counts. <code><a href="../reference/detectOutliers.html">detectOutliers()</a></code> summarizes count outliers identified by Cook’s distance, and is used by <code><a href="../reference/DESeq.html">DESeq()</a></code> to warn when many rows have outliers. <code><a href="../reference/addRobustResiduals.html">addRobustResiduals()</a></code> adds robust Pearson residuals on the log scale, which <code><a href="../reference/detectOutliers.html">detectOutliers()</a></code> then summarizes per sample for counts that are too large or too small.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="detectOutliers.html">detectOutliers()</a></code> <code><a href="detectOutliers.html">print(<i>&lt;DESeqOutliers&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Detect count outliers</dd>
+
+        <dt>
+
+          <code><a href="topOutlierSamples.html">topOutlierSamples()</a></code>
+
+        </dt>
+        <dd>Samples with the most outliers</dd>
+
+        <dt>
+
+          <code><a href="addRobustResiduals.html">addRobustResiduals()</a></code>
+
+        </dt>
+        <dd>Robust Pearson residuals for detecting count outliers</dd>
+
+        <dt>
+
+          <code><a href="pcaRobustResiduals.html">pcaRobustResiduals()</a></code>
+
+        </dt>
+        <dd>PCA of robust Pearson residuals</dd>
+
+        <dt>
+
+          <code><a href="plotOutlierGene.html">plotOutlierGene()</a></code>
+
+        </dt>
+        <dd>Plot counts for a gene with a robust estimate of the expected value</dd>
+
+        <dt>
+
+          <code><a href="plotOutlierECDF.html">plotOutlierECDF()</a></code>
+
+        </dt>
+        <dd>Plot the ECDF of outlier measures for each sample</dd>
+      </dl></div><div class="section level2">
+      <h2 id="testing">Testing<a class="anchor" aria-label="anchor" href="#testing"></a></h2>
+
+      <div class="section-desc"><p>These functions are called internally by <code><a href="../reference/DESeq.html">DESeq()</a></code> as its last step. They are user-facing, but users often don’t need to call them manually. After size factors and dispersions have been estimated, <code><a href="../reference/nbinomWaldTest.html">nbinomWaldTest()</a></code> (the default, <code>test="Wald"</code>) or <code><a href="../reference/nbinomLRT.html">nbinomLRT()</a></code> (<code>test="LRT"</code>) fits the negative binomial GLM and tests the coefficients. They can also be run on their own on an object that already has size factors and dispersions. The resulting tests are summarized with <code><a href="../reference/results.html">results()</a></code>.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="nbinomWaldTest.html">nbinomWaldTest()</a></code>
+
+        </dt>
+        <dd>Wald test for the GLM coefficients</dd>
+
+        <dt>
+
+          <code><a href="nbinomLRT.html">nbinomLRT()</a></code>
+
+        </dt>
+        <dd>Likelihood ratio test (chi-squared test) for GLMs</dd>
+      </dl></div><div class="section level2">
+      <h2 id="transformations">Transformations<a class="anchor" aria-label="anchor" href="#transformations"></a></h2>
+
+      <div class="section-desc"><p>Transformations of counts for visualization, clustering, and other downstream methods that work best with roughly constant variance across the mean. <code><a href="../reference/vst.html">vst()</a></code> and <code><a href="../reference/varianceStabilizingTransformation.html">varianceStabilizingTransformation()</a></code> apply the variance stabilizing transformation, and <code><a href="../reference/rlog.html">rlog()</a></code> the regularized log (<code><a href="../reference/vst.html">vst()</a></code> is recommended over <code><a href="../reference/rlog.html">rlog()</a></code> for speed and stability). The others give normalized or scaled values: <code><a href="../reference/normTransform.html">normTransform()</a></code> (log2 of normalized counts plus a pseudocount), <code><a href="../reference/fpm.html">fpm()</a></code> and <code><a href="../reference/fpkm.html">fpkm()</a></code>, and <code><a href="../reference/normalizeGeneLength.html">normalizeGeneLength()</a></code>.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -261,90 +379,9 @@
         </dt>
         <dd>Normalize for gene length</dd>
       </dl></div><div class="section level2">
-      <h2 id="plots">Plots<a class="anchor" aria-label="anchor" href="#plots"></a></h2>
-
-
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="plotCounts.html">plotCounts()</a></code>
-
-        </dt>
-        <dd>Plot of normalized counts for a single gene</dd>
-
-        <dt>
-
-          <code><a href="plotOutlierGene.html">plotOutlierGene()</a></code>
-
-        </dt>
-        <dd>Plot counts for a gene with a robust estimate of the expected value</dd>
-
-        <dt>
-
-          <code><a href="plotOutlierECDF.html">plotOutlierECDF()</a></code>
-
-        </dt>
-        <dd>Plot the ECDF of outlier measures for each sample</dd>
-
-        <dt>
-
-          <code><a href="plotDispEsts.html">plotDispEsts(<i>&lt;DESeqDataSet&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Plot dispersion estimates</dd>
-
-        <dt>
-
-          <code><a href="plotMA.html">plotMA(<i>&lt;DESeqDataSet&gt;</i>)</a></code> <code><a href="plotMA.html">plotMA(<i>&lt;DESeqResults&gt;</i>)</a></code>
-
-        </dt>
-        <dd>MA-plot from base means and log fold changes</dd>
-
-        <dt>
-
-          <code><a href="plotPCA.html">plotPCA(<i>&lt;DESeqTransform&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Sample PCA plot for transformed data</dd>
-
-        <dt>
-
-          <code><a href="plotSparsity.html">plotSparsity()</a></code>
-
-        </dt>
-        <dd>Sparsity plot</dd>
-      </dl></div><div class="section level2">
-      <h2 id="testing">Testing<a class="anchor" aria-label="anchor" href="#testing"></a></h2>
-
-      <div class="section-desc"><p>These functions are called internally by <code><a href="../reference/DESeq.html">DESeq()</a></code> as its last step. They are user-facing, but users often don’t need to call them manually. After size factors and dispersions have been estimated, <code><a href="../reference/nbinomWaldTest.html">nbinomWaldTest()</a></code> (the default, <code>test="Wald"</code>) or <code><a href="../reference/nbinomLRT.html">nbinomLRT()</a></code> (<code>test="LRT"</code>) fits the negative binomial GLM and tests the coefficients. They can also be run on their own on an object that already has size factors and dispersions. The resulting tests are summarized with <code><a href="../reference/results.html">results()</a></code>.</p></div>
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="nbinomWaldTest.html">nbinomWaldTest()</a></code>
-
-        </dt>
-        <dd>Wald test for the GLM coefficients</dd>
-
-        <dt>
-
-          <code><a href="nbinomLRT.html">nbinomLRT()</a></code>
-
-        </dt>
-        <dd>Likelihood ratio test (chi-squared test) for GLMs</dd>
-      </dl></div><div class="section level2">
       <h2 id="estimation">Estimation<a class="anchor" aria-label="anchor" href="#estimation"></a></h2>
 
-      <div class="section-desc"><p>The standard steps of <code><a href="../reference/DESeq.html">DESeq()</a></code> are, in order: <code>estimateSizeFactors()</code>, <code>estimateDispersions()</code>, and <code><a href="../reference/nbinomWaldTest.html">nbinomWaldTest()</a></code> (or <code><a href="../reference/nbinomLRT.html">nbinomLRT()</a></code>, see Testing above). These are user-facing, but users often don’t need to call them manually. <code>estimateSizeFactors()</code> uses <code><a href="../reference/estimateSizeFactorsForMatrix.html">estimateSizeFactorsForMatrix()</a></code> to compute the size factors. <code>estimateDispersions()</code> is composed of three steps: gene-wise estimates (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsGeneEst()</a></code>), a fitted dispersion trend (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsFit()</a></code>), and shrinkage of the gene-wise estimates towards the trend to give the final MAP estimates (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsMAP()</a></code>). The last two, and the prior variance used for the shrinkage, are documented on the same help page as <code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsGeneEst()</a></code>. <code><a href="../reference/estimateBetaPriorVar.html">estimateBetaPriorVar()</a></code> is used by <code><a href="../reference/nbinomWaldTest.html">nbinomWaldTest()</a></code> when a prior on the log2 fold changes is requested (<code>betaPrior=TRUE</code>). <code><a href="../reference/detectOutliers.html">detectOutliers()</a></code> summarizes count outliers identified by Cook’s distance, and is used by <code><a href="../reference/DESeq.html">DESeq()</a></code> to warn when many rows have outliers. <code><a href="../reference/addRobustResiduals.html">addRobustResiduals()</a></code> adds robust Pearson residuals on the log scale, which <code><a href="../reference/detectOutliers.html">detectOutliers()</a></code> then summarizes per sample for counts that are too large or too small.</p></div>
+      <div class="section-desc"><p>The standard steps of <code><a href="../reference/DESeq.html">DESeq()</a></code> are, in order: <code>estimateSizeFactors()</code>, <code>estimateDispersions()</code>, and <code><a href="../reference/nbinomWaldTest.html">nbinomWaldTest()</a></code> (or <code><a href="../reference/nbinomLRT.html">nbinomLRT()</a></code>, see Testing above). These are user-facing, but users often don’t need to call them manually. <code>estimateSizeFactors()</code> uses <code><a href="../reference/estimateSizeFactorsForMatrix.html">estimateSizeFactorsForMatrix()</a></code> to compute the size factors. <code>estimateDispersions()</code> is composed of three steps: gene-wise estimates (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsGeneEst()</a></code>), a fitted dispersion trend (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsFit()</a></code>), and shrinkage of the gene-wise estimates towards the trend to give the final MAP estimates (<code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsMAP()</a></code>). The last two, and the prior variance used for the shrinkage, are documented on the same help page as <code><a href="../reference/estimateDispersionsGeneEst.html">estimateDispersionsGeneEst()</a></code>. <code><a href="../reference/estimateBetaPriorVar.html">estimateBetaPriorVar()</a></code> is used by <code><a href="../reference/nbinomWaldTest.html">nbinomWaldTest()</a></code> when a prior on the log2 fold changes is requested (<code>betaPrior=TRUE</code>). Outlier detection and robust residuals are documented in the Outliers and residuals section.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -385,38 +422,10 @@
 
         </dt>
         <dd>Steps for estimating the beta prior variance</dd>
-
-        <dt>
-
-          <code><a href="detectOutliers.html">detectOutliers()</a></code> <code><a href="detectOutliers.html">print(<i>&lt;DESeqOutliers&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Detect count outliers</dd>
-
-        <dt>
-
-          <code><a href="topOutlierSamples.html">topOutlierSamples()</a></code>
-
-        </dt>
-        <dd>Samples with the most outliers</dd>
-
-        <dt>
-
-          <code><a href="addRobustResiduals.html">addRobustResiduals()</a></code>
-
-        </dt>
-        <dd>Robust Pearson residuals for detecting count outliers</dd>
-
-        <dt>
-
-          <code><a href="pcaRobustResiduals.html">pcaRobustResiduals()</a></code>
-
-        </dt>
-        <dd>PCA of robust Pearson residuals</dd>
       </dl></div><div class="section level2">
       <h2 id="deconvolution">Deconvolution<a class="anchor" aria-label="anchor" href="#deconvolution"></a></h2>
 
-
+      <div class="section-desc"><p><code><a href="../reference/unmix.html">unmix()</a></code> estimates the contributions of pure components (e.g. reference profiles for tissues or cell types) to mixed samples, by numerical optimization. The components are added on the scale of gene expression (normalized counts or TPMs), and the loss is computed in a variance stabilized space.</p></div>
 
       <dl></dl></div><div class="section level2">
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## DESeq2 1.55.15
+
+- Vignette and skill file: new section on complex correlation structure
+  (many donors, nested or repeated measures), recommending limma-voom
+  with duplicateCorrelation or dream for random effects. The skill file
+  is now mentioned in the README and at the top of the vignette.
+
 ## DESeq2 1.55.12
 
 - Cook’s distance uses a new dispersion estimate. The trimmed method of

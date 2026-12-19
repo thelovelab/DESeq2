@@ -4,7 +4,28 @@ DESeq2 estimates variance-mean dependence in count data from
 high-throughput sequencing assays and tests for differential expression
 based on a model using the negative binomial distribution.
 
+## Skill for AI coding assistants
+
+DESeq2 ships a skill file with guidance for AI coding assistants on
+running a standard differential expression analysis: data input,
+experimental design, extracting results, technical artifacts such as
+batch effects or count outliers, complex correlation structure, and data
+export including for python. You can inspect it on GitHub:
+[inst/skills/differential-expression/SKILL.md](https://github.com/thelovelab/DESeq2/blob/devel/inst/skills/differential-expression/SKILL.md).
+It can also be found within the installed package directory:
+
+``` r
+
+system.file("skills/differential-expression", "SKILL.md", package="DESeq2")
+```
+
+To use it, tell your AI coding assistant to read that file, e.g. “Read
+the DESeq2 skill file in the `skills` directory of the installed
+package, and use it to help me with differential expression.”
+
 ## Installation
+
+From Bioconductor servers:
 
 ``` r
 
@@ -65,6 +86,14 @@ guide](https://bioconductor.org/install/) for details.
 
 ### Modeling and estimation
 
+- **Random effects and complex correlation:** DESeq2 fits fixed effects
+  only. For many donors, nested designs, or repeated measures, use
+  [limma](https://bioconductor.org/packages/limma) *voom* with
+  `duplicateCorrelation` ([paper](https://doi.org/10.1093/nar/gkv007)),
+  or [dream](https://bioconductor.org/packages/variancePartition) in the
+  variancePartition package, which fits linear mixed models
+  ([paper](https://doi.org/10.1093/bioinformatics/btaa687)). See the
+  vignette section on complex correlation structure.
 - **Effect size shrinkage:**
   [apeglm](https://bioconductor.org/packages/apeglm) and
   [ashr](https://cran.r-project.org/package=ashr) provide shrinkage
@@ -113,6 +142,11 @@ for how to contribute.
 
 ## Package overview
 
+An overview of the package, which is designed for normalization,
+visualization, and differential analysis of count data. It uses
+empirical Bayes techniques to estimate priors for log2 fold changes and
+dispersions, and to calculate posterior estimates of these quantities.
+
 - [`DESeq2`](https://thelovelab.github.io/DESeq2/reference/DESeq2-package.md)
   [`DESeq2-package`](https://thelovelab.github.io/DESeq2/reference/DESeq2-package.md)
   : DESeq2 package for differential analysis of count data
@@ -120,6 +154,16 @@ for how to contribute.
 ## Main analysis
 
 The core differential expression workflow.
+[`DESeq()`](https://thelovelab.github.io/DESeq2/reference/DESeq.md) runs
+the standard steps (size factors, dispersion estimation, and testing) on
+a `DESeqDataSet`.
+[`results()`](https://thelovelab.github.io/DESeq2/reference/results.md)
+extracts a table of log2 fold changes and adjusted p-values for a chosen
+contrast, and
+[`lfcShrink()`](https://thelovelab.github.io/DESeq2/reference/lfcShrink.md)
+provides shrunken log2 fold changes for ranking and visualization.
+[`summary()`](https://rdrr.io/r/base/summary.html) and `show()` report
+on the resulting `DESeqResults`.
 
 - [`DESeq()`](https://thelovelab.github.io/DESeq2/reference/DESeq.md) :
   Differential expression analysis based on the Negative Binomial
@@ -137,7 +181,15 @@ The core differential expression workflow.
 
 ## Data objects
 
-Classes and constructors.
+Classes and constructors. A `DESeqDataSet` holds counts, sample
+information, and a design formula, and can be built from a count matrix,
+a `SummarizedExperiment`, or imported quantification data.
+`DESeqResults` and `DESeqTransform` store the output of testing and of
+transformations.
+[`makeExampleDESeqDataSet()`](https://thelovelab.github.io/DESeq2/reference/makeExampleDESeqDataSet.md)
+simulates data for examples, and
+[`collapseReplicates()`](https://thelovelab.github.io/DESeq2/reference/collapseReplicates.md)
+sums technical replicates.
 
 - [`DESeqDataSet()`](https://thelovelab.github.io/DESeq2/reference/DESeqDataSet.md)
   [`DESeqDataSetFromMatrix()`](https://thelovelab.github.io/DESeq2/reference/DESeqDataSet.md)
@@ -156,7 +208,10 @@ Classes and constructors.
 
 ## Accessors
 
-Get and set slots of DESeq2 objects.
+Get and set slots of DESeq2 objects: counts (raw and normalized), the
+design formula, size factors or gene-specific normalization factors,
+dispersion estimates and the fitted dispersion function, the prior
+information stored in results, and the matrix of model coefficients.
 
 - [`counts(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/counts.md)
   [`` `counts<-`( ``*`<DESeqDataSet>`*`,`*`<matrix>`*`)`](https://thelovelab.github.io/DESeq2/reference/counts.md)
@@ -187,34 +242,24 @@ Get and set slots of DESeq2 objects.
 - [`coef(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/coef.md)
   : Extract a matrix of model coefficients/standard errors
 
-## Transformations for visualization and clustering
-
-- [`vst()`](https://thelovelab.github.io/DESeq2/reference/vst.md) :
-  Quickly estimate dispersion trend and apply a variance stabilizing
-  transformation
-- [`varianceStabilizingTransformation()`](https://thelovelab.github.io/DESeq2/reference/varianceStabilizingTransformation.md)
-  [`getVarianceStabilizedData()`](https://thelovelab.github.io/DESeq2/reference/varianceStabilizingTransformation.md)
-  : Apply a variance stabilizing transformation (VST) to the count data
-- [`rlog()`](https://thelovelab.github.io/DESeq2/reference/rlog.md)
-  [`rlogTransformation()`](https://thelovelab.github.io/DESeq2/reference/rlog.md)
-  : Apply a 'regularized log' transformation
-- [`normTransform()`](https://thelovelab.github.io/DESeq2/reference/normTransform.md)
-  : Normalized counts transformation
-- [`fpm()`](https://thelovelab.github.io/DESeq2/reference/fpm.md) : FPM:
-  fragments per million mapped fragments
-- [`fpkm()`](https://thelovelab.github.io/DESeq2/reference/fpkm.md) :
-  FPKM: fragments per kilobase per million mapped fragments
-- [`normalizeGeneLength()`](https://thelovelab.github.io/DESeq2/reference/normalizeGeneLength.md)
-  : Normalize for gene length
-
 ## Plots
+
+Diagnostic and exploratory plots.
+[`plotCounts()`](https://thelovelab.github.io/DESeq2/reference/plotCounts.md)
+shows normalized counts for a single gene by group,
+[`plotMA()`](https://thelovelab.github.io/DESeq2/reference/plotMA.md)
+shows log2 fold changes against mean expression, and
+[`plotDispEsts()`](https://thelovelab.github.io/DESeq2/reference/plotDispEsts.md)
+shows the dispersion estimates and fitted trend.
+[`plotPCA()`](https://thelovelab.github.io/DESeq2/reference/plotPCA.md)
+is used on transformed data, and
+[`plotSparsity()`](https://thelovelab.github.io/DESeq2/reference/plotSparsity.md)
+is a diagnostic for how concentrated a sample’s counts are in a few
+genes, which can indicate data that do not fit the negative binomial
+assumption.
 
 - [`plotCounts()`](https://thelovelab.github.io/DESeq2/reference/plotCounts.md)
   : Plot of normalized counts for a single gene
-- [`plotOutlierGene()`](https://thelovelab.github.io/DESeq2/reference/plotOutlierGene.md)
-  : Plot counts for a gene with a robust estimate of the expected value
-- [`plotOutlierECDF()`](https://thelovelab.github.io/DESeq2/reference/plotOutlierECDF.md)
-  : Plot the ECDF of outlier measures for each sample
 - [`plotDispEsts(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/plotDispEsts.md)
   : Plot dispersion estimates
 - [`plotMA(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/plotMA.md)
@@ -224,6 +269,33 @@ Get and set slots of DESeq2 objects.
   : Sample PCA plot for transformed data
 - [`plotSparsity()`](https://thelovelab.github.io/DESeq2/reference/plotSparsity.md)
   : Sparsity plot
+
+## Outliers and residuals
+
+Detection and diagnosis of count outliers and of samples with unusual
+counts.
+[`detectOutliers()`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
+summarizes count outliers identified by Cook’s distance, and is used by
+[`DESeq()`](https://thelovelab.github.io/DESeq2/reference/DESeq.md) to
+warn when many rows have outliers.
+[`addRobustResiduals()`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md)
+adds robust Pearson residuals on the log scale, which
+[`detectOutliers()`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
+then summarizes per sample for counts that are too large or too small.
+
+- [`detectOutliers()`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
+  [`print(`*`<DESeqOutliers>`*`)`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
+  : Detect count outliers
+- [`topOutlierSamples()`](https://thelovelab.github.io/DESeq2/reference/topOutlierSamples.md)
+  : Samples with the most outliers
+- [`addRobustResiduals()`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md)
+  : Robust Pearson residuals for detecting count outliers
+- [`pcaRobustResiduals()`](https://thelovelab.github.io/DESeq2/reference/pcaRobustResiduals.md)
+  : PCA of robust Pearson residuals
+- [`plotOutlierGene()`](https://thelovelab.github.io/DESeq2/reference/plotOutlierGene.md)
+  : Plot counts for a gene with a robust estimate of the expected value
+- [`plotOutlierECDF()`](https://thelovelab.github.io/DESeq2/reference/plotOutlierECDF.md)
+  : Plot the ECDF of outlier measures for each sample
 
 ## Testing
 
@@ -244,6 +316,44 @@ summarized with
   : Wald test for the GLM coefficients
 - [`nbinomLRT()`](https://thelovelab.github.io/DESeq2/reference/nbinomLRT.md)
   : Likelihood ratio test (chi-squared test) for GLMs
+
+## Transformations
+
+Transformations of counts for visualization, clustering, and other
+downstream methods that work best with roughly constant variance across
+the mean.
+[`vst()`](https://thelovelab.github.io/DESeq2/reference/vst.md) and
+[`varianceStabilizingTransformation()`](https://thelovelab.github.io/DESeq2/reference/varianceStabilizingTransformation.md)
+apply the variance stabilizing transformation, and
+[`rlog()`](https://thelovelab.github.io/DESeq2/reference/rlog.md) the
+regularized log
+([`vst()`](https://thelovelab.github.io/DESeq2/reference/vst.md) is
+recommended over
+[`rlog()`](https://thelovelab.github.io/DESeq2/reference/rlog.md) for
+speed and stability). The others give normalized or scaled values:
+[`normTransform()`](https://thelovelab.github.io/DESeq2/reference/normTransform.md)
+(log2 of normalized counts plus a pseudocount),
+[`fpm()`](https://thelovelab.github.io/DESeq2/reference/fpm.md) and
+[`fpkm()`](https://thelovelab.github.io/DESeq2/reference/fpkm.md), and
+[`normalizeGeneLength()`](https://thelovelab.github.io/DESeq2/reference/normalizeGeneLength.md).
+
+- [`vst()`](https://thelovelab.github.io/DESeq2/reference/vst.md) :
+  Quickly estimate dispersion trend and apply a variance stabilizing
+  transformation
+- [`varianceStabilizingTransformation()`](https://thelovelab.github.io/DESeq2/reference/varianceStabilizingTransformation.md)
+  [`getVarianceStabilizedData()`](https://thelovelab.github.io/DESeq2/reference/varianceStabilizingTransformation.md)
+  : Apply a variance stabilizing transformation (VST) to the count data
+- [`rlog()`](https://thelovelab.github.io/DESeq2/reference/rlog.md)
+  [`rlogTransformation()`](https://thelovelab.github.io/DESeq2/reference/rlog.md)
+  : Apply a 'regularized log' transformation
+- [`normTransform()`](https://thelovelab.github.io/DESeq2/reference/normTransform.md)
+  : Normalized counts transformation
+- [`fpm()`](https://thelovelab.github.io/DESeq2/reference/fpm.md) : FPM:
+  fragments per million mapped fragments
+- [`fpkm()`](https://thelovelab.github.io/DESeq2/reference/fpkm.md) :
+  FPKM: fragments per kilobase per million mapped fragments
+- [`normalizeGeneLength()`](https://thelovelab.github.io/DESeq2/reference/normalizeGeneLength.md)
+  : Normalize for gene length
 
 ## Estimation
 
@@ -271,14 +381,8 @@ documented on the same help page as
 is used by
 [`nbinomWaldTest()`](https://thelovelab.github.io/DESeq2/reference/nbinomWaldTest.md)
 when a prior on the log2 fold changes is requested (`betaPrior=TRUE`).
-[`detectOutliers()`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
-summarizes count outliers identified by Cook’s distance, and is used by
-[`DESeq()`](https://thelovelab.github.io/DESeq2/reference/DESeq.md) to
-warn when many rows have outliers.
-[`addRobustResiduals()`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md)
-adds robust Pearson residuals on the log scale, which
-[`detectOutliers()`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
-then summarizes per sample for counts that are too large or too small.
+Outlier detection and robust residuals are documented in the Outliers
+and residuals section.
 
 - [`estimateSizeFactors(`*`<DESeqDataSet>`*`)`](https://thelovelab.github.io/DESeq2/reference/estimateSizeFactors.md)
   :
@@ -301,20 +405,14 @@ then summarizes per sample for counts that are too large or too small.
   [`estimateMLEForBetaPriorVar()`](https://thelovelab.github.io/DESeq2/reference/estimateBetaPriorVar.md)
   : Steps for estimating the beta prior variance
 
-- [`detectOutliers()`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
-  [`print(`*`<DESeqOutliers>`*`)`](https://thelovelab.github.io/DESeq2/reference/detectOutliers.md)
-  : Detect count outliers
-
-- [`topOutlierSamples()`](https://thelovelab.github.io/DESeq2/reference/topOutlierSamples.md)
-  : Samples with the most outliers
-
-- [`addRobustResiduals()`](https://thelovelab.github.io/DESeq2/reference/addRobustResiduals.md)
-  : Robust Pearson residuals for detecting count outliers
-
-- [`pcaRobustResiduals()`](https://thelovelab.github.io/DESeq2/reference/pcaRobustResiduals.md)
-  : PCA of robust Pearson residuals
-
 ## Deconvolution
+
+[`unmix()`](https://thelovelab.github.io/DESeq2/reference/unmix.md)
+estimates the contributions of pure components (e.g. reference profiles
+for tissues or cell types) to mixed samples, by numerical optimization.
+The components are added on the scale of gene expression (normalized
+counts or TPMs), and the loss is computed in a variance stabilized
+space.
 
 - [`unmix()`](https://thelovelab.github.io/DESeq2/reference/unmix.md) :
   Unmix samples using loss in a variance stabilized space

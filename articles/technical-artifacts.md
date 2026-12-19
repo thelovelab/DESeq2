@@ -16,7 +16,7 @@ distance, and the function *detectOutliers* summarizes them. We
 visualize the output with ECDF plots of Cook’s distance and of the
 robust residuals, plots of individual genes using a robust estimate of
 the expected count, and PCA of robust residuals. DESeq2 package version:
-1.55.14
+1.55.15
 
 ## Introduction
 
@@ -35,7 +35,7 @@ A condensed version of these diagnostics and suggestions is available as
 a section of the DESeq2 skill file for AI coding assistants such as
 Claude Code, which covers a standard differential expression analysis.
 It is installed with the package, at
-`system.file("skills", "differential-expression", "SKILL.md", package="DESeq2")`,
+`system.file("skills/differential-expression", "SKILL.md", package="DESeq2")`,
 and is also on
 [GitHub](https://github.com/thelovelab/DESeq2/blob/devel/inst/skills/differential-expression/SKILL.md).
 
@@ -1480,7 +1480,7 @@ sessionInfo()
     ##  [5] ShortRead_1.70.0            GenomicAlignments_1.48.0   
     ##  [7] Rsamtools_2.28.0            Biostrings_2.80.2          
     ##  [9] XVector_0.52.0              BiocParallel_1.48.0.1      
-    ## [11] ggplot2_4.0.5               DESeq2_1.55.14             
+    ## [11] ggplot2_4.0.5               DESeq2_1.55.15             
     ## [13] SummarizedExperiment_1.42.0 Biobase_2.72.0             
     ## [15] MatrixGenerics_1.24.0       matrixStats_1.6.0          
     ## [17] GenomicRanges_1.64.0        Seqinfo_1.2.0              
@@ -1496,7 +1496,7 @@ sessionInfo()
     ## [16] pwalign_1.8.0          pkgconfig_2.0.3        crayon_1.5.3          
     ## [19] fastmap_1.2.0          dbplyr_2.6.1           labeling_0.4.3        
     ## [22] rmarkdown_2.32         ragg_1.6.0             bit_4.6.0             
-    ## [25] xfun_0.63              cachem_1.1.0           cigarillo_1.2.1       
+    ## [25] xfun_0.64              cachem_1.1.0           cigarillo_1.2.1       
     ## [28] jsonlite_2.0.0         progress_1.2.3         blob_1.3.0            
     ## [31] DelayedArray_0.38.2    jpeg_0.1-12            parallel_4.6.1        
     ## [34] prettyunits_1.2.0      R6_2.6.1               bslib_0.12.0          

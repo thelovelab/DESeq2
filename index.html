@@ -23,7 +23,7 @@
 
     <a class="navbar-brand me-2" href="index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -54,14 +54,23 @@
 </h1></div>
 <p>DESeq2 estimates variance-mean dependence in count data from high-throughput sequencing assays and tests for differential expression based on a model using the negative binomial distribution.</p>
 <div class="section level2">
+<h2 id="skill-for-ai-coding-assistants">Skill for AI coding assistants<a class="anchor" aria-label="anchor" href="#skill-for-ai-coding-assistants"></a>
+</h2>
+<p>DESeq2 ships a skill file with guidance for AI coding assistants on running a standard differential expression analysis: data input, experimental design, extracting results, technical artifacts such as batch effects or count outliers, complex correlation structure, and data export including for python. You can inspect it on GitHub: <a href="https://github.com/thelovelab/DESeq2/blob/devel/inst/skills/differential-expression/SKILL.md" class="external-link">inst/skills/differential-expression/SKILL.md</a>. It can also be found within the installed package directory:</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"skills/differential-expression"</span>, <span class="st">"SKILL.md"</span>, package<span class="op">=</span><span class="st">"DESeq2"</span><span class="op">)</span></span></code></pre></div>
+<p>To use it, tell your AI coding assistant to read that file, e.g. “Read the DESeq2 skill file in the <code>skills</code> directory of the installed package, and use it to help me with differential expression.”</p>
+</div>
+<div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<p>From Bioconductor servers:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"BiocManager"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"BiocManager"</span><span class="op">)</span></span>
 <span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"DESeq2"</span><span class="op">)</span></span></code></pre></div>
 <p>To install the development version from GitHub:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"thelovelab/DESeq2"</span><span class="op">)</span></span></code></pre></div>
 <p>Note that the GitHub version is under development and may depend on development versions of other Bioconductor packages. If you install from GitHub, you are responsible for making sure that your Bioconductor version, R version, and the versions of related packages (e.g. <code>SummarizedExperiment</code>, <code>S4Vectors</code>, <code>GenomicRanges</code>) are compatible. See the <a href="https://bioconductor.org/install/" class="external-link">Bioconductor installation guide</a> for details.</p>
 </div>
@@ -84,6 +93,8 @@
 <h3 id="modeling-and-estimation">Modeling and estimation<a class="anchor" aria-label="anchor" href="#modeling-and-estimation"></a>
 </h3>
 <ul>
+<li>
+<strong>Random effects and complex correlation:</strong> DESeq2 fits fixed effects only. For many donors, nested designs, or repeated measures, use <a href="https://bioconductor.org/packages/limma" class="external-link">limma</a> <em>voom</em> with <code>duplicateCorrelation</code> (<a href="https://doi.org/10.1093/nar/gkv007" class="external-link">paper</a>), or <a href="https://bioconductor.org/packages/variancePartition" class="external-link">dream</a> in the variancePartition package, which fits linear mixed models (<a href="https://doi.org/10.1093/bioinformatics/btaa687" class="external-link">paper</a>). See the vignette section on complex correlation structure.</li>
 <li>
 <strong>Effect size shrinkage:</strong> <a href="https://bioconductor.org/packages/apeglm" class="external-link">apeglm</a> and <a href="https://cran.r-project.org/package=ashr" class="external-link">ashr</a> provide shrinkage estimators for log2 fold changes, used through <code>lfcShrink(dds, type="apeglm")</code> or <code>type="ashr"</code>.</li>
 <li>

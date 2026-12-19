@@ -29,7 +29,7 @@ RangedSummarizedExperiment object."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -136,7 +136,9 @@ of all zeros, the rlog transformation returns zeros
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Note that neither rlog transformation nor the VST are used by the
+    <p><strong>Note:</strong> <code><a href="vst.html">vst</a></code> is recommended over <code>rlog</code> for
+speed and stability.</p>
+<p>Note that neither rlog transformation nor the VST are used by the
 differential expression estimation in <code><a href="DESeq.html">DESeq</a></code>, which always
 occurs on the raw count data, through generalized linear modeling which
 incorporates knowledge of the variance-mean dependence. The rlog transformation
