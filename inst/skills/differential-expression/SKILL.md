@@ -5,9 +5,10 @@ description: Run a DESeq2 differential expression analysis of bulk RNA-seq count
 
 # DESeq2: differential expression
 
-Full details are in `vignette("DESeq2", package="DESeq2")`. This is the short
-version. If `DESeq()` warns about many outliers, or the p-value histogram looks
-odd, go to "Technical artifacts: confounding and count outliers" before interpreting results.
+This summarizes the DESeq2 vignettes ("DESeq2" and "technical-artifacts") and
+help pages. If `DESeq()` warns about many outliers, or the p-value histogram looks
+odd, read the section "Technical artifacts: confounding and count outliers" below
+before interpreting results.
 
 ## Input
 
@@ -117,14 +118,15 @@ above with samples as replicates, one cell type at a time, comparing conditions
 within each cell type. Mixed models with a per-sample random effect (NEBULA,
 *muscat*'s mixed models, or dream) are the alternative. Running DESeq2 with
 cells as columns is only for comparisons where cells are the unit of interest
-(e.g. clusters within a sample), with non-default settings: see the vignette
-section "Recommendations for single-cell analysis".
+(e.g. clusters within a sample), with non-default settings: `test="LRT"`,
+`useT=TRUE`, `minmu=1e-6`, size factors computed for single cells (e.g. by
+scran), and `fitType="glmGamPoi"` for large datasets.
 
 ### Contrasts and "model matrix not full rank"
 
 - Beyond a pair of levels, `contrast=` takes a list (names from `resultsNames(dds)`
   to add and to subtract) or a numeric vector over `resultsNames(dds)`. See the
-  Contrasts section of the vignette and the examples in `?results`.
+  examples in `?results`.
   [ExploreModelMatrix](https://bioconductor.org/packages/ExploreModelMatrix)
   shows interactively how coefficients map to sample groups, which helps with
   interpreting coefficients and building contrasts.
@@ -132,7 +134,7 @@ section "Recommendations for single-cell analysis".
   others (e.g. batch completely confounded with condition, so the effect cannot
   be separated) or a level, or combination of levels, has no samples. Call
   `droplevels()` on factors with empty levels; for confounded variables, change
-  the design. See the vignette section "Model matrix not full rank".
+  the design.
 
 ### Likelihood ratio test, interactions and time series
 
@@ -203,8 +205,7 @@ summary(res)
   statistic (the log2 fold change divided by `lfcSE`, a z-score) for the Wald test.
 - `results(dds, lfcThreshold=1, altHypothesis=...)` chooses the alternative
   (see `?results`); `independentFiltering=FALSE` turns off filtering, and
-  `filterFun=ihw` (after `library(IHW)`) uses independent hypothesis weighting (vignette section
-  "Independent hypothesis weighting").
+  `filterFun=ihw` (after `library(IHW)`) uses independent hypothesis weighting.
 
 ### Size factors and normalization
 
@@ -214,35 +215,26 @@ summary(res)
   Very sparse and large counts may not fit the negative binomial model well.
 - If many genes change with the condition, `estimateSizeFactors(dds, controlGenes=)`
   uses genes believed not to change.
-- Gene-by-sample biases (GC content, transcript length): set `normalizationFactors(dds)`
-  to a matrix on the count scale with row-wise geometric means of 1, and `DESeq()`
-  uses it in place of the size factors. tximeta and tximport lengths are set up
-  automatically. See the vignette section "Sample-/gene-dependent normalization factors".
+- Gene-by-sample biases (GC content, transcript length): these are already
+  accounted for when quantifying with Salmon using `--gcBias` and importing with
+  tximeta or tximport, which pass the bias-corrected lengths to `DESeq()`.
+  Otherwise, set `normalizationFactors(dds)` to a matrix on the count scale with
+  row-wise geometric means of 1, and `DESeq()` uses it in place of the size factors.
 - `collapseReplicates(dds, groupby=, run=)` sums **technical** replicates (several
   sequencing runs of one library), never biological replicates.
-
-### Few replicates and many samples
-
-- With 2 or 3 replicates per group, per-gene dispersions are noisy and results lean
-  on the fitted dispersion trend. Check `plotDispEsts(dds)`, report effect sizes with
-  `lfcShrink()`, and be careful about conclusions for individual genes.
-- If the parametric dispersion trend fit fails, DESeq2 switches to `fitType="local"`
-  with a message; `fitType="mean"` is another option.
-- Rows that did not converge are flagged in `mcols(dds)$betaConv`.
-- Single-cell data compared across donors: pseudo-bulk first (see "Single-cell
-  data: pseudo-bulk across donors").
 
 ## Shrunken fold changes
 
 `resLFC <- lfcShrink(dds, coef="condition_treated_vs_control", type="apeglm")`
 
 - Use shrunken LFCs for ranking, plots (MA, volcano), and reporting effect
-  sizes, not for testing: p-values and `padj` come from `results()`.
+  sizes. Note that p-values and `padj` come through from `results()`.
 - `apeglm` needs `coef`. For a `contrast` use `type="ashr"`, or relevel and
   refit so the comparison is a coefficient.
-- `svalue=TRUE` (`apeglm` or `ashr`) gives s-values (Stephens 2016,
-  doi:10.1093/biostatistics/kxw041): the probability of false signs among genes
-  with equal or smaller s-value. They replace `pvalue` and `padj`, and are not p-values from `results()`.
+- `normal` is not recommended, kept for backward compatibility.
+- `svalue=TRUE` (`apeglm` or `ashr`) gives s-values (Stephens 2016): 
+  the probability of false signs among genes with equal or smaller s-value. 
+  They replace `pvalue` and `padj`, and are not p-values from `results()`.
 
 ## Visualization and checks
 
@@ -257,12 +249,14 @@ summary(res)
   `vst()` stops with fewer than `nsub=1000` suitable genes: then use
   `varianceStabilizingTransformation()`. `normTransform(dds)` is `log2(x + 1)` of
   normalized counts. Transformed values are for visualization only, never for testing.
-- Exploring the object: [plyxp](https://bioconductor.org/packages/plyxp) (dplyr verbs),
+- Exploring the object: 
+  [plyxp](https://bioconductor.org/packages/plyxp) (dplyr verbs),
   [tidySummarizedExperiment](https://bioconductor.org/packages/tidySummarizedExperiment),
-  or [iSEE](https://bioconductor.org/packages/iSEE)/[iSEEde](https://bioconductor.org/packages/iSEEde) (interactive app).
+  or [iSEE](https://bioconductor.org/packages/iSEE) / 
+  [iSEEde](https://bioconductor.org/packages/iSEEde) (interactive app).
 - `plotDispEsts(dds)`, `plotMA(resLFC)`, `plotCounts(dds, gene, intgroup="condition")`.
 - `hist(res$pvalue[res$baseMean > 1])`: expect a flat distribution with a peak
-  near 0. For other shapes, see "Technical artifacts: confounding and count outliers".
+  near 0. For other shapes, see the section "Technical artifacts: confounding and count outliers" below.
 - To remove a known batch for a **plot** only:
   `assay(vsd) <- limma::removeBatchEffect(assay(vsd), batch=vsd$batch, design=model.matrix(~condition, colData(vsd)))`.
   For testing, keep the batch in the design.
@@ -295,8 +289,7 @@ features, or background genes matched on `baseMean` or gene length).
 
 ## Technical artifacts: confounding and count outliers
 
-Full details are in `vignette("technical-artifacts", package="DESeq2")`. All
-functions below are in DESeq2.
+All functions below are in DESeq2.
 
 Headline: outliers indicate a problem with the model as specified. If
 `DESeq()` warns about many outliers, do not proceed to interpret or report
@@ -495,5 +488,5 @@ Follow the PyDESeq2 documentation for the code.
   PyDESeq2 is following. In PyDESeq2 0.7.0, `DeseqDataSet(..., refit_cooks=True)`
   is the default and replaces outliers; set `refit_cooks=False` to match DESeq2.
   Check the version in use if results are compared with DESeq2.
-- The outlier diagnostics under "Technical artifacts" (`detectOutliers()`,
+- The outlier diagnostics in the section "Technical artifacts" above (`detectOutliers()`,
   `addRobustResiduals()`, and the plots) are DESeq2 only.
