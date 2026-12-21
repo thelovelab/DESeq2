@@ -2959,8 +2959,10 @@ gammaIdentityFit <- function(y, x, start, lower=1e-12) {
   for (i in 1:50) {
     H <- hs(b)
     if (any(eigen(H, symmetric=TRUE, only.values=TRUE)$values <= 0)) break
-    step <- solve(H, gr(b))
-    if (max(abs(step/b)) < 1e-8) {
+    step <- tryCatch(solve(H, gr(b)), error=function(e) NULL)
+    if (is.null(step)) break
+    relStep <- max(abs(step/b))
+    if (relStep < 1e-8) {
       b <- b - step
       converged <- TRUE
       break
@@ -2973,7 +2975,13 @@ gammaIdentityFit <- function(y, x, start, lower=1e-12) {
       if (all(bnew > lower) && fn(bnew) <= f0) break
       t <- t/2
     }
-    if (t <= 1e-6) break
+    # no decrease is possible beyond rounding: if the Newton step is
+    # already small (e.g. an ill-conditioned Hessian with few genes),
+    # b is at the optimum
+    if (t <= 1e-6) {
+      converged <- relStep < 1e-6
+      break
+    }
     b <- bnew
   }
   list(coefficients=b, converged=converged, lower=lower)

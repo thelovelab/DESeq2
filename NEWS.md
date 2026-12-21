@@ -9,7 +9,9 @@
   is now fit by minimizing the deviance directly (L-BFGS-B followed by
   Newton steps), instead of with glm(). Fisher scoring in glm() could
   oscillate without converging, e.g. with a small asymptotic dispersion and
-  many high-count genes, and the fit then fell back to fitType="local". Where
+  many high-count genes, and the fit then fell back to fitType="local". The
+  fit converges when the Newton step is small relative to the coefficients,
+  which also holds with few genes and an ill-conditioned Hessian. Where
   glm() converged, the coefficients agree to about 1e-4 (relative).
 
 # DESeq2 1.55.17
