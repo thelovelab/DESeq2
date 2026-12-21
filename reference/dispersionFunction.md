@@ -56,15 +56,15 @@ dds <- estimateDispersions(dds)
 dispersionFunction(dds)
 #> function (q) 
 #> coefs[1] + coefs[2]/q
-#> <bytecode: 0x563afce33ec0>
-#> <environment: 0x563af2747c70>
+#> <bytecode: 0x5624e70f66d0>
+#> <environment: 0x5624dcb778e0>
 #> attr(,"coefficients")
 #> asymptDisp  extraPois 
-#> 0.07183252 7.29850143 
+#> 0.08159893 5.90481336 
 #> attr(,"fitType")
 #> [1] "parametric"
 #> attr(,"varLogDispEsts")
-#> [1] 1.082426
+#> [1] 1.361212
 #> attr(,"dispPriorVar")
 #> [1] 0.25
 ```

@@ -16,7 +16,7 @@ distance, and the function *detectOutliers* summarizes them. We
 visualize the output with ECDF plots of Cook’s distance and of the
 robust residuals, plots of individual genes using a robust estimate of
 the expected count, and PCA of robust residuals. DESeq2 package version:
-1.55.17
+1.55.18
 
 ## Introduction
 
@@ -1487,7 +1487,7 @@ sessionInfo()
     ##  [5] ShortRead_1.70.0            GenomicAlignments_1.48.0   
     ##  [7] Rsamtools_2.28.0            Biostrings_2.80.2          
     ##  [9] XVector_0.52.0              BiocParallel_1.46.0        
-    ## [11] ggplot2_4.0.5               DESeq2_1.55.17             
+    ## [11] ggplot2_4.0.5               DESeq2_1.55.18             
     ## [13] SummarizedExperiment_1.42.0 Biobase_2.72.0             
     ## [15] MatrixGenerics_1.24.0       matrixStats_1.6.0          
     ## [17] GenomicRanges_1.64.0        Seqinfo_1.2.0              

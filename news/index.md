@@ -1,5 +1,20 @@
 # Changelog
 
+## DESeq2 1.55.18
+
+- Gene-wise dispersion estimation: the grid search refit from 1.55.11
+  only reached genes starting at minDisp whose line search reported a
+  single iteration. Rejected steps also count as iterations, so about
+  half of these genes were still left at dispGeneEst = 1e-8. All genes
+  starting at minDisp are now refit with the grid search.
+- Parametric dispersion trend: the Gamma GLM (identity link) inside the
+  fit is now fit by minimizing the deviance directly (L-BFGS-B followed
+  by Newton steps), instead of with glm(). Fisher scoring in glm() could
+  oscillate without converging, e.g. with a small asymptotic dispersion
+  and many high-count genes, and the fit then fell back to
+  fitType=“local”. Where glm() converged, the coefficients agree to
+  about 1e-4 (relative).
+
 ## DESeq2 1.55.17
 
 - Cook’s distance: the dispersion trend used for mcols(dds)\$dispCooks

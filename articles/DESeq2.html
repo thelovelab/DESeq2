@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.17</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.18</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +58,7 @@
                         <h4 data-toc-skip class="author">Michael I.
 Love, Simon Anders, and Wolfgang Huber</h4>
             
-            <h4 data-toc-skip class="date">12/19/2026</h4>
+            <h4 data-toc-skip class="date">12/21/2026</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/thelovelab/DESeq2/blob/devel/vignettes/DESeq2.Rmd" class="external-link"><code>vignettes/DESeq2.Rmd</code></a></small>
       <div class="d-none name"><code>DESeq2.Rmd</code></div>
@@ -86,7 +86,7 @@ Love, Simon Anders, and Wolfgang Huber</h4>
       generation of count matrices from FASTQ files. A skill file with
       guidance for AI coding assistants is installed with the package
       (see the note at the start of the vignette). DESeq2 package
-      version: 1.55.17</p>
+      version: 1.55.18</p>
     </div>
     
 <div class="section level2">
@@ -686,17 +686,17 @@ log2(treated/untreated).</p>
 <span><span class="co">## DataFrame with 8148 rows and 6 columns</span></span>
 <span><span class="co">##               baseMean log2FoldChange     lfcSE       stat    pvalue      padj</span></span>
 <span><span class="co">##              &lt;numeric&gt;      &lt;numeric&gt; &lt;numeric&gt;  &lt;numeric&gt; &lt;numeric&gt; &lt;numeric&gt;</span></span>
-<span><span class="co">## FBgn0000008   95.28865     0.00410713  0.221326   0.018557 0.9851945  0.996172</span></span>
-<span><span class="co">## FBgn0000017 4359.09632    -0.23842492  0.127087  -1.876082 0.0606441  0.284601</span></span>
-<span><span class="co">## FBgn0000018  419.06811    -0.10185097  0.145299  -0.700974 0.4833193  0.814610</span></span>
-<span><span class="co">## FBgn0000024    6.41105     0.21147889  0.674682   0.313450 0.7539390  0.936466</span></span>
-<span><span class="co">## FBgn0000032  990.79225    -0.08896266  0.146110  -0.608875 0.5426076  0.845148</span></span>
+<span><span class="co">## FBgn0000008   95.28865     0.00446672  0.210548  0.0212147 0.9830744  0.995911</span></span>
+<span><span class="co">## FBgn0000017 4359.09632    -0.23842371  0.126550 -1.8840212 0.0595621  0.266443</span></span>
+<span><span class="co">## FBgn0000018  419.06811    -0.10183522  0.141096 -0.7217422 0.4704530  0.794867</span></span>
+<span><span class="co">## FBgn0000024    6.41105     0.20195225  0.624649  0.3233054 0.7464640  0.927565</span></span>
+<span><span class="co">## FBgn0000032  990.79225    -0.08896154  0.145609 -0.6109620 0.5412247  0.828906</span></span>
 <span><span class="co">## ...                ...            ...       ...        ...       ...       ...</span></span>
-<span><span class="co">## FBgn0261564   1160.028     -0.0856861  0.107097 -0.8000792 0.4236649  0.780904</span></span>
-<span><span class="co">## FBgn0261565    620.388     -0.2942932  0.139680 -2.1069049 0.0351258  0.198179</span></span>
-<span><span class="co">## FBgn0261570   3212.969      0.2971839  0.126662  2.3462679 0.0189625  0.129930</span></span>
-<span><span class="co">## FBgn0261573   2243.936      0.0146580  0.110670  0.1324476 0.8946303  0.976365</span></span>
-<span><span class="co">## FBgn0261574   4863.807      0.0179679  0.195833  0.0917508 0.9268960  0.986164</span></span></code></pre>
+<span><span class="co">## FBgn0261564   1160.028     -0.0855084  0.101916 -0.8390094 0.4014641  0.748701</span></span>
+<span><span class="co">## FBgn0261565    620.388     -0.2941615  0.136835 -2.1497612 0.0315741  0.172042</span></span>
+<span><span class="co">## FBgn0261570   3212.969      0.2971819  0.125832  2.3617273 0.0181900  0.118356</span></span>
+<span><span class="co">## FBgn0261573   2243.936      0.0146429  0.107486  0.1362305 0.8916391  0.973586</span></span>
+<span><span class="co">## FBgn0261574   4863.807      0.0179503  0.202188  0.0887803 0.9292565  0.983447</span></span></code></pre>
 <p>Note that we could have specified the coefficient or contrast we want
 to build a results table for, using either of the following equivalent
 commands:</p>
@@ -736,17 +736,17 @@ the coefficient as it appears in <code>resultsNames(dds)</code>.</p>
 <span><span class="co">## DataFrame with 8148 rows and 5 columns</span></span>
 <span><span class="co">##               baseMean log2FoldChange     lfcSE    pvalue      padj</span></span>
 <span><span class="co">##              &lt;numeric&gt;      &lt;numeric&gt; &lt;numeric&gt; &lt;numeric&gt; &lt;numeric&gt;</span></span>
-<span><span class="co">## FBgn0000008   95.28865     0.00210635  0.151956 0.9851945  0.996172</span></span>
-<span><span class="co">## FBgn0000017 4359.09632    -0.18841180  0.120868 0.0606441  0.284601</span></span>
-<span><span class="co">## FBgn0000018  419.06811    -0.06962106  0.122278 0.4833193  0.814610</span></span>
-<span><span class="co">## FBgn0000024    6.41105     0.01864546  0.200190 0.7539390  0.936466</span></span>
-<span><span class="co">## FBgn0000032  990.79225    -0.06025796  0.122079 0.5426076  0.845148</span></span>
+<span><span class="co">## FBgn0000008   95.28865     0.00234076  0.149567 0.9830744  0.995911</span></span>
+<span><span class="co">## FBgn0000017 4359.09632    -0.18986415  0.120455 0.0595621  0.266443</span></span>
+<span><span class="co">## FBgn0000018  419.06811    -0.07176755  0.120334 0.4704530  0.794867</span></span>
+<span><span class="co">## FBgn0000024    6.41105     0.02104874  0.201885 0.7464640  0.927565</span></span>
+<span><span class="co">## FBgn0000032  990.79225    -0.06096884  0.122346 0.5412247  0.828906</span></span>
 <span><span class="co">## ...                ...            ...       ...       ...       ...</span></span>
-<span><span class="co">## FBgn0261564   1160.028    -0.06841133 0.0968607 0.4236649  0.780904</span></span>
-<span><span class="co">## FBgn0261565    620.388    -0.22964278 0.1355052 0.0351258  0.198179</span></span>
-<span><span class="co">## FBgn0261570   3212.969     0.24032675 0.1236488 0.0189625  0.129930</span></span>
-<span><span class="co">## FBgn0261573   2243.936     0.01145735 0.0978106 0.8946303  0.976365</span></span>
-<span><span class="co">## FBgn0261574   4863.807     0.00467799 0.1426220 0.9268960  0.986164</span></span></code></pre>
+<span><span class="co">## FBgn0261564   1160.028    -0.07001299 0.0932501 0.4014641  0.748701</span></span>
+<span><span class="co">## FBgn0261565    620.388    -0.23333225 0.1330221 0.0315741  0.172042</span></span>
+<span><span class="co">## FBgn0261570   3212.969     0.24489895 0.1230201 0.0181900  0.118356</span></span>
+<span><span class="co">## FBgn0261573   2243.936     0.01170153 0.0959143 0.8916391  0.973586</span></span>
+<span><span class="co">## FBgn0261574   4863.807     0.00917776 0.1462898 0.9292565  0.983447</span></span></code></pre>
 <p>Shrinkage estimation is discussed more in a <a href="#moreshrink">later section</a>.</p>
 <p><a name="parallel"></a></p>
 </div>
@@ -800,9 +800,9 @@ function.</p>
 <pre><code><span><span class="co">## </span></span>
 <span><span class="co">## out of 8148 with nonzero total read count</span></span>
 <span><span class="co">## adjusted p-value &lt; 0.1</span></span>
-<span><span class="co">## LFC &gt; 0 (up)       : 543, 6.7%</span></span>
-<span><span class="co">## LFC &lt; 0 (down)     : 553, 6.8%</span></span>
-<span><span class="co">## outliers [1]       : 1, 0.012%</span></span>
+<span><span class="co">## LFC &gt; 0 (up)       : 588, 7.2%</span></span>
+<span><span class="co">## LFC &lt; 0 (down)     : 590, 7.2%</span></span>
+<span><span class="co">## outliers [1]       : 2, 0.025%</span></span>
 <span><span class="co">## low counts [2]     : 0, 0%</span></span>
 <span><span class="co">## (mean count &lt; 5)</span></span>
 <span><span class="co">## [1] see 'cooksCutoff' argument of ?results</span></span>
@@ -810,7 +810,7 @@ function.</p>
 <p>How many adjusted p-values were less than 0.1?</p>
 <div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;</span> <span class="fl">0.1</span>, na.rm<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] 1096</span></span></code></pre>
+<pre><code><span><span class="co">## [1] 1178</span></span></code></pre>
 <p>The <em>results</em> function contains a number of arguments to
 customize the results table which is generated. You can read about these
 arguments by looking up <code><a href="../reference/results.html">?results</a></code>. Note that the
@@ -828,16 +828,16 @@ value:</p>
 <pre><code><span><span class="co">## </span></span>
 <span><span class="co">## out of 8148 with nonzero total read count</span></span>
 <span><span class="co">## adjusted p-value &lt; 0.05</span></span>
-<span><span class="co">## LFC &gt; 0 (up)       : 425, 5.2%</span></span>
-<span><span class="co">## LFC &lt; 0 (down)     : 450, 5.5%</span></span>
-<span><span class="co">## outliers [1]       : 1, 0.012%</span></span>
+<span><span class="co">## LFC &gt; 0 (up)       : 466, 5.7%</span></span>
+<span><span class="co">## LFC &lt; 0 (down)     : 491, 6%</span></span>
+<span><span class="co">## outliers [1]       : 2, 0.025%</span></span>
 <span><span class="co">## low counts [2]     : 0, 0%</span></span>
 <span><span class="co">## (mean count &lt; 5)</span></span>
 <span><span class="co">## [1] see 'cooksCutoff' argument of ?results</span></span>
 <span><span class="co">## [2] see 'independentFiltering' argument of ?results</span></span></code></pre>
 <div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">res05</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;</span> <span class="fl">0.05</span>, na.rm<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] 875</span></span></code></pre>
+<pre><code><span><span class="co">## [1] 957</span></span></code></pre>
 <p><a name="IHW"></a></p>
 </div>
 <div class="section level4">
@@ -1104,33 +1104,33 @@ followed by the <em>write.csv</em> function.</p>
 <span><span class="va">resSig</span></span></code></pre></div>
 <pre><code><span><span class="co">## log2 fold change (MLE): condition treated vs untreated </span></span>
 <span><span class="co">## Wald test p-value: condition treated vs untreated </span></span>
-<span><span class="co">## DataFrame with 1096 rows and 6 columns</span></span>
+<span><span class="co">## DataFrame with 1178 rows and 6 columns</span></span>
 <span><span class="co">##              baseMean log2FoldChange     lfcSE      stat       pvalue</span></span>
 <span><span class="co">##             &lt;numeric&gt;      &lt;numeric&gt; &lt;numeric&gt; &lt;numeric&gt;    &lt;numeric&gt;</span></span>
-<span><span class="co">## FBgn0039155   730.992       -4.61739 0.1656523  -27.8740 5.51913e-171</span></span>
-<span><span class="co">## FBgn0029167  3709.741       -2.19488 0.0945647  -23.2104 3.57609e-119</span></span>
-<span><span class="co">## FBgn0025111  1504.272        2.90208 0.1256743   23.0921 5.55941e-118</span></span>
-<span><span class="co">## FBgn0003360  4344.597       -3.17682 0.1419414  -22.3812 5.99603e-111</span></span>
-<span><span class="co">## FBgn0035085   638.757       -2.55836 0.1347485  -18.9862  2.21818e-80</span></span>
+<span><span class="co">## FBgn0039155   730.992       -4.61920 0.1611724  -28.6600 1.20296e-180</span></span>
+<span><span class="co">## FBgn0029167  3709.741       -2.19474 0.0891736  -24.6120 9.39658e-134</span></span>
+<span><span class="co">## FBgn0025111  1504.272        2.90224 0.1233673   23.5252 2.25411e-122</span></span>
+<span><span class="co">## FBgn0003360  4344.597       -3.17682 0.1426906  -22.2637 8.31041e-110</span></span>
+<span><span class="co">## FBgn0035085   638.757       -2.55904 0.1300765  -19.6733  3.64911e-86</span></span>
 <span><span class="co">## ...               ...            ...       ...       ...          ...</span></span>
-<span><span class="co">## FBgn0029870  2383.040      -0.270151 0.1092081  -2.47373    0.0133711</span></span>
-<span><span class="co">## FBgn0036546   215.067       0.371187 0.1500738   2.47337    0.0133847</span></span>
-<span><span class="co">## FBgn0260748  4507.098      -0.209137 0.0845715  -2.47291    0.0134019</span></span>
-<span><span class="co">## FBgn0028428    95.835       0.463425 0.1874733   2.47195    0.0134377</span></span>
-<span><span class="co">## FBgn0039612  5772.312      -0.297041 0.1201722  -2.47180    0.0134436</span></span>
+<span><span class="co">## FBgn0036318  1708.952      -0.214695 0.0876428  -2.44966    0.0142992</span></span>
+<span><span class="co">## FBgn0037856   471.570       0.263189 0.1074763   2.44881    0.0143330</span></span>
+<span><span class="co">## FBgn0038046   500.356       0.271883 0.1110656   2.44795    0.0143671</span></span>
+<span><span class="co">## FBgn0031459  1306.099       0.291725 0.1191786   2.44780    0.0143732</span></span>
+<span><span class="co">## FBgn0027604   283.246      -0.578948 0.2366642  -2.44629    0.0144337</span></span>
 <span><span class="co">##                     padj</span></span>
 <span><span class="co">##                &lt;numeric&gt;</span></span>
-<span><span class="co">## FBgn0039155 4.49644e-167</span></span>
-<span><span class="co">## FBgn0029167 1.45672e-115</span></span>
-<span><span class="co">## FBgn0025111 1.50975e-114</span></span>
-<span><span class="co">## FBgn0003360 1.22124e-107</span></span>
-<span><span class="co">## FBgn0035085  3.61431e-77</span></span>
+<span><span class="co">## FBgn0039155 9.79935e-177</span></span>
+<span><span class="co">## FBgn0029167 3.82723e-130</span></span>
+<span><span class="co">## FBgn0025111 6.12066e-119</span></span>
+<span><span class="co">## FBgn0003360 1.69242e-106</span></span>
+<span><span class="co">## FBgn0035085  5.94513e-83</span></span>
 <span><span class="co">## ...                  ...</span></span>
-<span><span class="co">## FBgn0029870    0.0997565</span></span>
-<span><span class="co">## FBgn0036546    0.0997667</span></span>
-<span><span class="co">## FBgn0260748    0.0998035</span></span>
-<span><span class="co">## FBgn0028428    0.0999315</span></span>
-<span><span class="co">## FBgn0039612    0.0999315</span></span></code></pre>
+<span><span class="co">## FBgn0036318    0.0992171</span></span>
+<span><span class="co">## FBgn0037856    0.0993677</span></span>
+<span><span class="co">## FBgn0038046    0.0994765</span></span>
+<span><span class="co">## FBgn0031459    0.0994765</span></span>
+<span><span class="co">## FBgn0027604    0.0998104</span></span></code></pre>
 </div>
 </div>
 <div class="section level3">
@@ -1215,12 +1215,12 @@ the <code>condition</code> results unless <code>contrast</code> or
 <span><span class="co">## DataFrame with 6 rows and 6 columns</span></span>
 <span><span class="co">##               baseMean log2FoldChange     lfcSE      stat    pvalue      padj</span></span>
 <span><span class="co">##              &lt;numeric&gt;      &lt;numeric&gt; &lt;numeric&gt; &lt;numeric&gt; &lt;numeric&gt; &lt;numeric&gt;</span></span>
-<span><span class="co">## FBgn0000008   95.28865     -0.0388984  0.212031 -0.183456 0.8544400  0.943757</span></span>
-<span><span class="co">## FBgn0000017 4359.09632     -0.2549021  0.114629 -2.223707 0.0261681  0.131373</span></span>
-<span><span class="co">## FBgn0000018  419.06811     -0.0625462  0.126085 -0.496063 0.6198502  0.840076</span></span>
-<span><span class="co">## FBgn0000024    6.41105      0.3024635  0.720115  0.420021 0.6744701  0.870444</span></span>
-<span><span class="co">## FBgn0000032  990.79225     -0.0465132  0.119327 -0.389796 0.6966873  0.879236</span></span>
-<span><span class="co">## FBgn0000037   14.11443      0.4496161  0.505149  0.890066 0.3734304  0.673315</span></span></code></pre>
+<span><span class="co">## FBgn0000008   95.28865     -0.0385257  0.192348 -0.200292 0.8412523  0.931448</span></span>
+<span><span class="co">## FBgn0000017 4359.09632     -0.2549109  0.117328 -2.172644 0.0298072  0.128911</span></span>
+<span><span class="co">## FBgn0000018  419.06811     -0.0624882  0.115271 -0.542097 0.5877515  0.803052</span></span>
+<span><span class="co">## FBgn0000024    6.41105      0.2777178  0.636866  0.436070 0.6627862  0.847117</span></span>
+<span><span class="co">## FBgn0000032  990.79225     -0.0465127  0.117409 -0.396161 0.6919865  0.858770</span></span>
+<span><span class="co">## FBgn0000037   14.11443      0.4335350  0.452916  0.957208 0.3384623  0.610806</span></span></code></pre>
 <p>It is also possible to retrieve the log2 fold changes, <em>p</em>
 values and adjusted <em>p</em> values of variables other than the last
 one in the design. While in this case, <code>type</code> is not
@@ -1244,12 +1244,12 @@ in the help page for <em>results</em> and <a href="#contrasts">below</a></p>
 <span><span class="co">## DataFrame with 6 rows and 6 columns</span></span>
 <span><span class="co">##               baseMean log2FoldChange     lfcSE      stat    pvalue      padj</span></span>
 <span><span class="co">##              &lt;numeric&gt;      &lt;numeric&gt; &lt;numeric&gt; &lt;numeric&gt; &lt;numeric&gt; &lt;numeric&gt;</span></span>
-<span><span class="co">## FBgn0000008   95.28865      -0.264654  0.210473 -1.257427 0.2085992  0.474900</span></span>
-<span><span class="co">## FBgn0000017 4359.09632      -0.103213  0.114494 -0.901473 0.3673368  0.647568</span></span>
-<span><span class="co">## FBgn0000018  419.06811       0.225674  0.124982  1.805653 0.0709726  0.253787</span></span>
-<span><span class="co">## FBgn0000024    6.41105       0.296900  0.715962  0.414687 0.6783713  0.861632</span></span>
-<span><span class="co">## FBgn0000032  990.79225       0.233865  0.118755  1.969306 0.0489180  0.201070</span></span>
-<span><span class="co">## FBgn0000037   14.11443      -0.056577  0.503694 -0.112324 0.9105664  0.967314</span></span></code></pre>
+<span><span class="co">## FBgn0000008   95.28865     -0.2630570  0.190751 -1.379061 0.1678759  0.381767</span></span>
+<span><span class="co">## FBgn0000017 4359.09632     -0.1032368  0.117195 -0.880897 0.3783735  0.618927</span></span>
+<span><span class="co">## FBgn0000018  419.06811      0.2250583  0.114143  1.971713 0.0486423  0.175318</span></span>
+<span><span class="co">## FBgn0000024    6.41105      0.2793988  0.634392  0.440419 0.6596333        NA</span></span>
+<span><span class="co">## FBgn0000032  990.79225      0.2338061  0.116830  2.001252 0.0453653  0.166184</span></span>
+<span><span class="co">## FBgn0000037   14.11443     -0.0681502  0.451678 -0.150882 0.8800685  0.946279</span></span></code></pre>
 <p>If the variable is continuous or an interaction term (see <a href="#interactions">section on interactions</a>) then the results can
 be extracted using the <code>name</code> argument to <em>results</em>,
 where the name is one of elements returned by
@@ -1347,13 +1347,13 @@ to extract the matrix of normalized values.</p>
 <span><span class="va">rld</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rlog.html">rlog</a></span><span class="op">(</span><span class="va">dds</span>, blind<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">assay</a></span><span class="op">(</span><span class="va">vsd</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##              treated1  treated2  treated3 untreated1 untreated2 untreated3</span></span>
-<span><span class="co">## FBgn0000008  7.731737  7.943187  7.719149   7.688004   7.762414   7.956356</span></span>
-<span><span class="co">## FBgn0000017 11.951570 12.032516 12.025411  12.046684  12.292995  12.469358</span></span>
-<span><span class="co">## FBgn0000018  9.198901  9.067456  9.006036   9.356172   9.152702   9.029707</span></span>
+<span><span class="co">## FBgn0000008  7.603222  7.828546  7.589774   7.556482   7.635980   7.842543</span></span>
+<span><span class="co">## FBgn0000017 11.942792 12.024211 12.017065  12.038459  12.286046  12.463200</span></span>
+<span><span class="co">## FBgn0000018  9.144445  9.008342  8.944627   9.306859   9.096648   8.969191</span></span>
 <span><span class="co">##             untreated4</span></span>
-<span><span class="co">## FBgn0000008   7.787727</span></span>
-<span><span class="co">## FBgn0000017  12.086606</span></span>
-<span><span class="co">## FBgn0000018   9.121618</span></span></code></pre>
+<span><span class="co">## FBgn0000008   7.662994</span></span>
+<span><span class="co">## FBgn0000017  12.078602</span></span>
+<span><span class="co">## FBgn0000018   9.064464</span></span></code></pre>
 </div>
 <div class="section level4">
 <h4 id="variance-stabilizing-transformation">Variance stabilizing transformation<a class="anchor" aria-label="anchor" href="#variance-stabilizing-transformation"></a>
@@ -2273,9 +2273,9 @@ quantiles:</p>
 <span>                 noFiltering<span class="op">=</span><span class="op">(</span><span class="va">resNoFilt</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;</span> <span class="fl">.1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##          noFiltering</span></span>
 <span><span class="co">## filtering FALSE TRUE  Sum</span></span>
-<span><span class="co">##     FALSE  7051    0 7051</span></span>
-<span><span class="co">##     TRUE      0 1096 1096</span></span>
-<span><span class="co">##     Sum    7051 1096 8147</span></span></code></pre>
+<span><span class="co">##     FALSE  6968    0 6968</span></span>
+<span><span class="co">##     TRUE      0 1178 1178</span></span>
+<span><span class="co">##     Sum    6968 1178 8146</span></span></code></pre>
 <p><a name="thresh"></a></p>
 </div>
 <div class="section level3">
@@ -2369,43 +2369,43 @@ stored as matrices in the assays slot:</p>
 <div class="sourceCode" id="cb129"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">assays</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[[</span><span class="st">"mu"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##               treated1    treated2    treated3  untreated1 untreated2</span></span>
-<span><span class="co">## FBgn0000008  154.14580   71.994527   78.535048  107.888579  168.94666</span></span>
-<span><span class="co">## FBgn0000017 6441.09677 3008.344817 3281.645371 5333.508965 8351.93606</span></span>
-<span><span class="co">## FBgn0000018  657.57463  307.123353  335.024736  495.319471  775.63881</span></span>
-<span><span class="co">## FBgn0000024   11.42544    5.336304    5.821093    6.926142   10.84590</span></span>
-<span><span class="co">## FBgn0000032 1559.80649  728.515022  794.698778 1164.478041 1823.49860</span></span>
-<span><span class="co">## FBgn0000037   27.21021   12.708657   13.863207   13.851427   21.69045</span></span>
+<span><span class="co">## FBgn0000008  154.02541   71.938300   78.473714  107.777454  168.77264</span></span>
+<span><span class="co">## FBgn0000017 6441.08839 3008.340900 3281.641099 5333.497531 8351.91815</span></span>
+<span><span class="co">## FBgn0000018  657.69891  307.181399  335.088056  495.407677  775.77694</span></span>
+<span><span class="co">## FBgn0000024   11.39497    5.322077    5.805574    6.953441   10.88865</span></span>
+<span><span class="co">## FBgn0000032 1559.81906  728.520895  794.705184 1164.486526 1823.51189</span></span>
+<span><span class="co">## FBgn0000037   27.11068   12.662171   13.812498   13.885476   21.74377</span></span>
 <span><span class="co">##              untreated3  untreated4</span></span>
-<span><span class="co">## FBgn0000008   60.927638   70.805698</span></span>
-<span><span class="co">## FBgn0000017 3011.978712 3500.303991</span></span>
-<span><span class="co">## FBgn0000018  279.720483  325.070930</span></span>
-<span><span class="co">## FBgn0000024    3.911382    4.545526</span></span>
-<span><span class="co">## FBgn0000032  657.612670  764.229921</span></span>
-<span><span class="co">## FBgn0000037    7.822280    9.090489</span></span></code></pre>
+<span><span class="co">## FBgn0000008   60.864882   70.732768</span></span>
+<span><span class="co">## FBgn0000017 3011.972255 3500.296487</span></span>
+<span><span class="co">## FBgn0000018  279.770295  325.128819</span></span>
+<span><span class="co">## FBgn0000024    3.926799    4.563442</span></span>
+<span><span class="co">## FBgn0000032  657.617461  764.235489</span></span>
+<span><span class="co">## FBgn0000037    7.841509    9.112835</span></span></code></pre>
 <div class="sourceCode" id="cb131"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">assays</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[[</span><span class="st">"cooks"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">##               treated1    treated2    treated3 untreated1   untreated2</span></span>
-<span><span class="co">## FBgn0000008 0.08427560 0.292372896 0.075165336 0.10346710 0.0132526320</span></span>
-<span><span class="co">## FBgn0000017 0.02032262 0.006547922 0.003741837 0.13952282 0.0168285987</span></span>
-<span><span class="co">## FBgn0000018 0.13262868 0.007469740 0.072152116 0.23229513 0.0029156356</span></span>
-<span><span class="co">## FBgn0000024 0.04010829 0.095193868 0.022078627 0.18366996 0.0003097892</span></span>
-<span><span class="co">## FBgn0000032 0.11356841 0.025811956 0.029653127 0.48092859 0.0315021061</span></span>
-<span><span class="co">## FBgn0000037 0.29170000 0.019689486 0.108343274 0.01076366 0.0567795433</span></span>
+<pre><code><span><span class="co">##               treated1    treated2   treated3 untreated1   untreated2</span></span>
+<span><span class="co">## FBgn0000008 0.08945460 0.302830542 0.07664266  0.1077419 0.0136968866</span></span>
+<span><span class="co">## FBgn0000017 0.01899102 0.006121484 0.00349816  0.1303846 0.0157268639</span></span>
+<span><span class="co">## FBgn0000018 0.13023828 0.007385404 0.07076398  0.2273842 0.0029268341</span></span>
+<span><span class="co">## FBgn0000024 0.04686796 0.101857743 0.02269081  0.2001695 0.0001944349</span></span>
+<span><span class="co">## FBgn0000032 0.10825637 0.024633874 0.02829624  0.4585524 0.0300359623</span></span>
+<span><span class="co">## FBgn0000037 0.34064778 0.022580526 0.12107063  0.0112031 0.0648267856</span></span>
 <span><span class="co">##             untreated3   untreated4</span></span>
-<span><span class="co">## FBgn0000008 0.19384610 0.0004633116</span></span>
-<span><span class="co">## FBgn0000017 0.29042762 0.0872576173</span></span>
-<span><span class="co">## FBgn0000018 0.09408024 0.0139340556</span></span>
-<span><span class="co">## FBgn0000024 0.02322762 0.0615864885</span></span>
-<span><span class="co">## FBgn0000032 0.03170819 0.1130021128</span></span>
-<span><span class="co">## FBgn0000037 0.01740511 0.1903744959</span></span></code></pre>
+<span><span class="co">## FBgn0000008 0.19971116 0.0003950628</span></span>
+<span><span class="co">## FBgn0000017 0.27148098 0.0815540301</span></span>
+<span><span class="co">## FBgn0000018 0.09185086 0.0136989219</span></span>
+<span><span class="co">## FBgn0000024 0.02440443 0.0653915902</span></span>
+<span><span class="co">## FBgn0000032 0.03026186 0.1078132417</span></span>
+<span><span class="co">## FBgn0000037 0.01726691 0.2009904124</span></span></code></pre>
 <p>The dispersions <span class="math inline">\alpha_i</span> can be
 accessed with the <em>dispersions</em> function.</p>
 <div class="sourceCode" id="cb133"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/dispersions.html">dispersions</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] 0.02947604 0.01305298 0.01488231 0.22124503 0.01651281 0.12067340</span></span></code></pre>
+<pre><code><span><span class="co">## [1] 0.02566913 0.01294096 0.01389379 0.16905331 0.01639248 0.09585902</span></span></code></pre>
 <div class="sourceCode" id="cb135"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Vector-class.html" class="external-link">mcols</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">$</span><span class="va">dispersion</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] 0.02947604 0.01305298 0.01488231 0.22124503 0.01651281 0.12067340</span></span></code></pre>
+<pre><code><span><span class="co">## [1] 0.02566913 0.01294096 0.01389379 0.16905331 0.01639248 0.09585902</span></span></code></pre>
 <p>The size factors <span class="math inline">s_j</span> are accessible
 via <em>sizeFactors</em>:</p>
 <div class="sourceCode" id="cb137"><pre class="downlit sourceCode r">
@@ -2423,12 +2423,12 @@ for building results tables with <em>p</em> values and adjusted
 <div class="sourceCode" id="cb139"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##             Intercept condition_treated_vs_untreated</span></span>
-<span><span class="co">## FBgn0000008  6.559432                    0.004107135</span></span>
-<span><span class="co">## FBgn0000017 12.186903                   -0.238424921</span></span>
-<span><span class="co">## FBgn0000018  8.758249                   -0.101850970</span></span>
-<span><span class="co">## FBgn0000024  2.598086                    0.211478894</span></span>
-<span><span class="co">## FBgn0000032  9.991502                   -0.088962660</span></span>
-<span><span class="co">## FBgn0000037  3.597997                    0.463467131</span></span></code></pre>
+<span><span class="co">## FBgn0000008  6.557946                    0.004466717</span></span>
+<span><span class="co">## FBgn0000017 12.186900                   -0.238423706</span></span>
+<span><span class="co">## FBgn0000018  8.758506                   -0.101835219</span></span>
+<span><span class="co">## FBgn0000024  2.603761                    0.201952254</span></span>
+<span><span class="co">## FBgn0000032  9.991512                   -0.088961542</span></span>
+<span><span class="co">## FBgn0000037  3.601539                    0.454638366</span></span></code></pre>
 <p>The beta prior variance <span class="math inline">\sigma_r^2</span>
 is stored as an attribute of the <em>DESeqDataSet</em>:</p>
 <div class="sourceCode" id="cb141"><pre class="downlit sourceCode r">
@@ -2457,7 +2457,7 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## [1] 0</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $prior.control$prior.scale</span></span>
-<span><span class="co">## [1] 0.2043089</span></span>
+<span><span class="co">## [1] 0.2076078</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $prior.control$prior.df</span></span>
 <span><span class="co">## [1] 1</span></span>
@@ -2469,7 +2469,7 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## [1] 15</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $prior.control$prior.var</span></span>
-<span><span class="co">## [1] 0.04174214</span></span></code></pre>
+<span><span class="co">## [1] 0.04310101</span></span></code></pre>
 <div class="sourceCode" id="cb145"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/priorInfo.html">priorInfo</a></span><span class="op">(</span><span class="va">resNorm</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## $type</span></span>
@@ -2479,11 +2479,11 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## [1] "DESeq2"</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $version</span></span>
-<span><span class="co">## [1] '1.55.17'</span></span>
+<span><span class="co">## [1] '1.55.18'</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $betaPriorVar</span></span>
 <span><span class="co">##        Intercept conditiontreated </span></span>
-<span><span class="co">##     1.000000e+06     1.059265e-01</span></span></code></pre>
+<span><span class="co">##     1.000000e+06     1.075859e-01</span></span></code></pre>
 <div class="sourceCode" id="cb147"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/priorInfo.html">priorInfo</a></span><span class="op">(</span><span class="va">resAsh</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## $type</span></span>
@@ -2497,50 +2497,50 @@ for log2 fold change shrinkage.</p>
 <span><span class="co">## </span></span>
 <span><span class="co">## $fitted_g</span></span>
 <span><span class="co">## $pi</span></span>
-<span><span class="co">##  [1] 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.118668710</span></span>
-<span><span class="co">##  [7] 0.000000000 0.423437923 0.100040736 0.000000000 0.170217458 0.000000000</span></span>
-<span><span class="co">## [13] 0.124050626 0.025685931 0.006800837 0.018761859 0.012335921 0.000000000</span></span>
-<span><span class="co">## [19] 0.000000000 0.000000000 0.000000000 0.000000000</span></span>
+<span><span class="co">##  [1] 0.00000000 0.00000000 0.00000000 0.00000000 0.00000000 0.00000000</span></span>
+<span><span class="co">##  [7] 0.08163670 0.00000000 0.32837442 0.24042116 0.00000000 0.15482995</span></span>
+<span><span class="co">## [13] 0.00000000 0.13034639 0.02307652 0.01023203 0.01869803 0.01238480</span></span>
+<span><span class="co">## [19] 0.00000000 0.00000000 0.00000000 0.00000000 0.00000000</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $mean</span></span>
-<span><span class="co">##  [1] 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0</span></span>
+<span><span class="co">##  [1] 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $sd</span></span>
-<span><span class="co">##  [1] 0.006752242 0.009549113 0.013504484 0.019098225 0.027008969 0.038196450</span></span>
-<span><span class="co">##  [7] 0.054017938 0.076392900 0.108035875 0.152785800 0.216071751 0.305571601</span></span>
-<span><span class="co">## [13] 0.432143502 0.611143201 0.864287004 1.222286402 1.728574007 2.444572805</span></span>
-<span><span class="co">## [19] 3.457148015 4.889145610 6.914296030 9.778291220</span></span>
+<span><span class="co">##  [1] 0.004773838 0.006751226 0.009547676 0.013502452 0.019095351 0.027004905</span></span>
+<span><span class="co">##  [7] 0.038190702 0.054009809 0.076381405 0.108019619 0.152762810 0.216039237</span></span>
+<span><span class="co">## [13] 0.305525619 0.432078474 0.611051239 0.864156949 1.222102477 1.728313898</span></span>
+<span><span class="co">## [19] 2.444204954 3.456627796 4.888409909 6.913255591 9.776819818</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## attr(,"class")</span></span>
 <span><span class="co">## [1] "normalmix"</span></span>
 <span><span class="co">## attr(,"row.names")</span></span>
-<span><span class="co">##  [1]  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22</span></span></code></pre>
+<span><span class="co">##  [1]  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23</span></span></code></pre>
 <p>The dispersion prior variance <span class="math inline">\sigma_d^2</span> is stored as an attribute of the
 dispersion function:</p>
 <div class="sourceCode" id="cb149"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/dispersionFunction.html">dispersionFunction</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## function (q) </span></span>
 <span><span class="co">## coefs[1] + coefs[2]/q</span></span>
-<span><span class="co">## &lt;bytecode: 0x560019c5f850&gt;</span></span>
-<span><span class="co">## &lt;environment: 0x560019c5f1f8&gt;</span></span>
+<span><span class="co">## &lt;bytecode: 0x56501ff6dcb8&gt;</span></span>
+<span><span class="co">## &lt;environment: 0x56501ff6d660&gt;</span></span>
 <span><span class="co">## attr(,"coefficients")</span></span>
 <span><span class="co">## asymptDisp  extraPois </span></span>
-<span><span class="co">## 0.01391879 2.67413697 </span></span>
+<span><span class="co">## 0.01416327 2.13975586 </span></span>
 <span><span class="co">## attr(,"fitType")</span></span>
 <span><span class="co">## [1] "parametric"</span></span>
 <span><span class="co">## attr(,"varLogDispEsts")</span></span>
-<span><span class="co">## [1] 1.060571</span></span>
+<span><span class="co">## [1] 1.231327</span></span>
 <span><span class="co">## attr(,"dispPriorVar")</span></span>
-<span><span class="co">## [1] 0.5702129</span></span></code></pre>
+<span><span class="co">## [1] 0.7409696</span></span></code></pre>
 <div class="sourceCode" id="cb151"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="../reference/dispersionFunction.html">dispersionFunction</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span>, <span class="st">"dispPriorVar"</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] 0.5702129</span></span></code></pre>
+<pre><code><span><span class="co">## [1] 0.7409696</span></span></code></pre>
 <p>The version of DESeq2 which was used to construct the
 <em>DESeqDataSet</em> object, or the version used when <em>DESeq</em>
 was run, is stored here:</p>
 <div class="sourceCode" id="cb153"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Annotated-class.html" class="external-link">metadata</a></span><span class="op">(</span><span class="va">dds</span><span class="op">)</span><span class="op">[[</span><span class="st">"version"</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] '1.55.17'</span></span></code></pre>
+<pre><code><span><span class="co">## [1] '1.55.18'</span></span></code></pre>
 </div>
 <div class="section level3">
 <h3 id="sample-gene-dependent-normalization-factors">Sample-/gene-dependent normalization factors<a class="anchor" aria-label="anchor" href="#sample-gene-dependent-normalization-factors"></a>
@@ -3546,7 +3546,7 @@ your standard package manager, e.g. <code>sudo apt-get install</code> or
 <span><span class="co">##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            </span></span>
 <span><span class="co">##  [3] vsn_3.80.0                  ggplot2_4.0.5              </span></span>
 <span><span class="co">##  [5] airway_1.32.0               tximeta_1.30.1             </span></span>
-<span><span class="co">##  [7] DESeq2_1.55.17              SummarizedExperiment_1.42.0</span></span>
+<span><span class="co">##  [7] DESeq2_1.55.18              SummarizedExperiment_1.42.0</span></span>
 <span><span class="co">##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      </span></span>
 <span><span class="co">## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       </span></span>
 <span><span class="co">## [13] Seqinfo_1.2.0               IRanges_2.46.0             </span></span>
@@ -3586,7 +3586,7 @@ your standard package manager, e.g. <code>sudo apt-get install</code> or
 <span><span class="co">##  [85] statmod_1.5.3            stringi_1.8.9            UCSC.utils_1.8.0        </span></span>
 <span><span class="co">##  [88] lazyeval_0.2.3           yaml_2.3.12              evaluate_1.0.5          </span></span>
 <span><span class="co">##  [91] codetools_0.2-20         cigarillo_1.2.1          bbmle_1.0.26            </span></span>
-<span><span class="co">##  [94] tibble_3.3.1             BiocManager_1.30.27      affyio_1.82.0           </span></span>
+<span><span class="co">##  [94] tibble_3.3.1             BiocManager_1.30.28      affyio_1.82.0           </span></span>
 <span><span class="co">##  [97] cli_3.6.6                systemfonts_1.3.6        jquerylib_0.1.4         </span></span>
 <span><span class="co">## [100] Rcpp_1.1.2               GenomeInfoDb_1.48.0      dbplyr_2.6.1            </span></span>
 <span><span class="co">## [103] coda_0.19-4.1            png_0.1-9                bdsmatrix_1.3-7         </span></span>

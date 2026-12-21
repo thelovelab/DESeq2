@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">DESeq2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.17</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.55.18</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,6 +34,11 @@
       <small>Source: <a href="https://github.com/thelovelab/DESeq2/blob/devel/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.55.18" id="deseq2-15518">DESeq2 1.55.18<a class="anchor" aria-label="anchor" href="#deseq2-15518"></a></h2>
+<ul><li>Gene-wise dispersion estimation: the grid search refit from 1.55.11 only reached genes starting at minDisp whose line search reported a single iteration. Rejected steps also count as iterations, so about half of these genes were still left at dispGeneEst = 1e-8. All genes starting at minDisp are now refit with the grid search.</li>
+<li>Parametric dispersion trend: the Gamma GLM (identity link) inside the fit is now fit by minimizing the deviance directly (L-BFGS-B followed by Newton steps), instead of with glm(). Fisher scoring in glm() could oscillate without converging, e.g. with a small asymptotic dispersion and many high-count genes, and the fit then fell back to fitType=“local”. Where glm() converged, the coefficients agree to about 1e-4 (relative).</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.55.17" id="deseq2-15517">DESeq2 1.55.17<a class="anchor" aria-label="anchor" href="#deseq2-15517"></a></h2>
 <ul><li>Cook’s distance: the dispersion trend used for mcols(dds)$dispCooks is evaluated at a robust mean of the gene instead of baseMean.</li>
