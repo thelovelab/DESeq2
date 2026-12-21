@@ -1104,8 +1104,10 @@ estimateDispersionsGeneEst <- function(object, minDisp=1e-8, kappa_0=1,
   # if lacking convergence from fitDisp() (C++)...
   # also refit rows whose line search started at minDisp (rough/moments
   # estimate <= 0): there the gradient wrt log(alpha) is ~0, so the line
-  # search stalls at minDisp even if the CR-adjusted likelihood peaks above it
-  refitDisp <- !dispGeneEstConv & (dispGeneEst > minDisp*10 | alpha_init == minDisp)
+  # search stalls at minDisp even if the CR-adjusted likelihood peaks above it.
+  # these rows are refit regardless of dispIter: rejected (halved-kappa) steps
+  # also count as iterations, so a stalled row can report dispIter >= 2
+  refitDisp <- (!dispGeneEstConv & dispGeneEst > minDisp*10) | alpha_init == minDisp
   if (sum(refitDisp) > 0) {
     dispGrid <- fitDispGridWrapper(y = counts(objectNZ)[refitDisp,,drop=FALSE],
                                    x = modelMatrix,
@@ -2912,12 +2914,11 @@ parametricDispersionFit <- function( means, disps ) {
    while(TRUE) {
       residuals <- disps / ( coefs[1] + coefs[2] / means )
       good <- which( (residuals > 1e-4) & (residuals < 15) )
-      # check for glm convergence below to exit while-loop
-      suppressWarnings({fit <- glm( disps[good] ~ I(1/means[good]),
-         family=Gamma(link="identity"), start=coefs )})
+      # check for convergence below to exit while-loop
+      fit <- gammaIdentityFit( disps[good], 1/means[good], start=coefs )
       oldcoefs <- coefs
-      coefs <- coefficients(fit)
-      if ( !all( coefs > 0 ) )
+      coefs <- fit$coefficients
+      if ( !all( coefs > fit$lower ) )
          stop(simpleError("parametric dispersion fit failed"))
       if ( ( sum( log( coefs / oldcoefs )^2 ) < 1e-6 )  & fit$converged )
          break
@@ -2929,6 +2930,53 @@ parametricDispersionFit <- function( means, disps ) {
    ans <- function(q) coefs[1] + coefs[2] / q
    attr( ans, "coefficients" ) <- coefs
    ans
+}
+
+# Gamma GLM with identity link, mu = b1 + b2*x, fit by minimizing the
+# Gamma deviance directly, i.e. mean(y/mu + log(mu)), with b > 0.
+# glm()'s Fisher scoring can oscillate here without converging: rows with
+# x near 0 have mu near b1 and weight 1/mu^2, so each step's weights depend
+# strongly on the current b1. L-BFGS-B gets close, then Newton steps on
+# the exact Hessian reach the optimum and decide convergence.
+gammaIdentityFit <- function(y, x, start, lower=1e-12) {
+  fn <- function(b) {
+    mu <- b[1] + b[2]*x
+    mean(y/mu + log(mu))
+  }
+  gr <- function(b) {
+    mu <- b[1] + b[2]*x
+    w <- (1 - y/mu)/mu
+    c(mean(w), mean(w*x))
+  }
+  hs <- function(b) {
+    mu <- b[1] + b[2]*x
+    h <- 2*y/mu^3 - 1/mu^2
+    matrix(c(mean(h), mean(h*x), mean(h*x), mean(h*x^2)), 2)
+  }
+  b <- optim(start, fn, gr, method="L-BFGS-B", lower=c(lower, lower),
+             control=list(parscale=start))$par
+  converged <- FALSE
+  for (i in 1:50) {
+    H <- hs(b)
+    if (any(eigen(H, symmetric=TRUE, only.values=TRUE)$values <= 0)) break
+    step <- solve(H, gr(b))
+    if (max(abs(step/b)) < 1e-8) {
+      b <- b - step
+      converged <- TRUE
+      break
+    }
+    # halve the step until the deviance decreases and b stays positive
+    f0 <- fn(b)
+    t <- 1
+    while (t > 1e-6) {
+      bnew <- b - t*step
+      if (all(bnew > lower) && fn(bnew) <= f0) break
+      t <- t/2
+    }
+    if (t <= 1e-6) break
+    b <- bnew
+  }
+  list(coefficients=b, converged=converged, lower=lower)
 }
 
 
