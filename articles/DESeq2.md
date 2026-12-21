@@ -20,7 +20,7 @@ Bioconductor website covers similar material to this vignette but at a
 slower pace, including the generation of count matrices from FASTQ
 files. A skill file with guidance for AI coding assistants is installed
 with the package (see the note at the start of the vignette). DESeq2
-package version: 1.55.18
+package version: 1.55.19
 
 ## Standard workflow
 
@@ -2698,7 +2698,7 @@ priorInfo(resNorm)
     ## [1] "DESeq2"
     ## 
     ## $version
-    ## [1] '1.55.18'
+    ## [1] '1.55.19'
     ## 
     ## $betaPriorVar
     ##        Intercept conditiontreated 
@@ -2749,8 +2749,8 @@ dispersionFunction(dds)
 
     ## function (q) 
     ## coefs[1] + coefs[2]/q
-    ## <bytecode: 0x565155d8c538>
-    ## <environment: 0x565155d8bee0>
+    ## <bytecode: 0x563394f34620>
+    ## <environment: 0x563394f33fc8>
     ## attr(,"coefficients")
     ## asymptDisp  extraPois 
     ## 0.01416327 2.13975586 
@@ -2776,7 +2776,7 @@ object, or the version used when *DESeq* was run, is stored here:
 metadata(dds)[["version"]]
 ```
 
-    ## [1] '1.55.18'
+    ## [1] '1.55.19'
 
 ### Sample-/gene-dependent normalization factors
 
@@ -3840,7 +3840,7 @@ sessionInfo()
     ##  [1] RColorBrewer_1.1-3          pheatmap_1.0.13            
     ##  [3] vsn_3.80.0                  ggplot2_4.0.5              
     ##  [5] airway_1.32.0               tximeta_1.30.1             
-    ##  [7] DESeq2_1.55.18              SummarizedExperiment_1.42.0
+    ##  [7] DESeq2_1.55.19              SummarizedExperiment_1.42.0
     ##  [9] Biobase_2.72.0              MatrixGenerics_1.24.0      
     ## [11] matrixStats_1.6.0           GenomicRanges_1.64.0       
     ## [13] Seqinfo_1.2.0               IRanges_2.46.0             

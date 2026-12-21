@@ -1,5 +1,13 @@
 # Changelog
 
+## DESeq2 1.55.19
+
+- The Huber regression used for the Cook’s distance dispersion
+  (mcols(dds)\$dispCooks) and for robust residuals now runs its
+  iterations in C++ for designs other than groups only, e.g. paired
+  designs or numeric covariates. Results are unchanged; this step is
+  about twice as fast with 8 to 14 donors in a paired design.
+
 ## DESeq2 1.55.18
 
 - Gene-wise dispersion estimation: the grid search refit from 1.55.11
