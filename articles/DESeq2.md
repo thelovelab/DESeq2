@@ -2749,8 +2749,8 @@ dispersionFunction(dds)
 
     ## function (q) 
     ## coefs[1] + coefs[2]/q
-    ## <bytecode: 0x56501ff6dcb8>
-    ## <environment: 0x56501ff6d660>
+    ## <bytecode: 0x565155d8c538>
+    ## <environment: 0x565155d8bee0>
     ## attr(,"coefficients")
     ## asymptDisp  extraPois 
     ## 0.01416327 2.13975586 
