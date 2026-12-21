@@ -13,3 +13,7 @@ fitDispGrid <- function(ySEXP, xSEXP, mu_hatSEXP, disp_gridSEXP, log_alpha_prior
     .Call('_DESeq2_fitDispGrid', PACKAGE = 'DESeq2', ySEXP, xSEXP, mu_hatSEXP, disp_gridSEXP, log_alpha_prior_meanSEXP, log_alpha_prior_sigmasqSEXP, usePriorSEXP, weightsSEXP, useWeightsSEXP, weightThresholdSEXP, useCRSEXP)
 }
 
+huberIRLS <- function(Y, X, beta0, alpha0, k, maxit, tol) {
+    .Call('_DESeq2_huberIRLS', PACKAGE = 'DESeq2', Y, X, beta0, alpha0, k, maxit, tol)
+}
+

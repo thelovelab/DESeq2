@@ -80,11 +80,29 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// huberIRLS
+arma::mat huberIRLS(const arma::mat& Y, const arma::mat& X, const arma::mat& beta0, double alpha0, double k, int maxit, double tol);
+RcppExport SEXP _DESeq2_huberIRLS(SEXP YSEXP, SEXP XSEXP, SEXP beta0SEXP, SEXP alpha0SEXP, SEXP kSEXP, SEXP maxitSEXP, SEXP tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type beta0(beta0SEXP);
+    Rcpp::traits::input_parameter< double >::type alpha0(alpha0SEXP);
+    Rcpp::traits::input_parameter< double >::type k(kSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(huberIRLS(Y, X, beta0, alpha0, k, maxit, tol));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_DESeq2_fitDisp", (DL_FUNC) &_DESeq2_fitDisp, 15},
     {"_DESeq2_fitBeta", (DL_FUNC) &_DESeq2_fitBeta, 13},
     {"_DESeq2_fitDispGrid", (DL_FUNC) &_DESeq2_fitDispGrid, 11},
+    {"_DESeq2_huberIRLS", (DL_FUNC) &_DESeq2_huberIRLS, 7},
     {NULL, NULL, 0}
 };
 

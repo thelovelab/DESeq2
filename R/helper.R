@@ -480,33 +480,10 @@ huberRegression <- function(Y, X, alpha0, k=1.345, maxit=50, tol=1e-6, fast=TRUE
     }
     return(list(fitted=fit, scale=scaleFun(fit)))
   }
-  n <- nrow(Y); m <- ncol(Y); p <- ncol(X)
-  XtXinv <- solve(crossprod(X))
-  beta <- Y %*% X %*% XtXinv                       # genes x p
-  pairs <- which(upper.tri(matrix(0, p, p), diag=TRUE), arr.ind=TRUE)
+  # general design: the IRLS loop over genes is in C++ (huberIRLS in
+  # src/DESeq2.cpp), starting at the least squares fit
+  beta0 <- Y %*% X %*% solve(crossprod(X))         # genes x p
+  beta <- huberIRLS(Y, X, beta0, alpha0, k, maxit, tol)
   fit <- beta %*% t(X)
-  active <- seq_len(n)
-  for (it in seq_len(maxit)) {
-    if (length(active) == 0) break
-    Ya <- Y[active,,drop=FALSE]
-    fa <- fit[active,,drop=FALSE]
-    W <- matrix(pmin(1, k / pmax(abs(Ya - fa) / scaleFun(fa), 1e-8)), nrow=length(active))
-    A <- matrix(0, length(active), p * p)
-    for (r in seq_len(nrow(pairs))) {
-      a <- pairs[r,1]; b <- pairs[r,2]
-      v <- as.vector(W %*% (X[,a] * X[,b]))
-      A[, (b - 1) * p + a] <- v
-      A[, (a - 1) * p + b] <- v
-    }
-    B <- (W * Ya) %*% X                              # active x p
-    newBeta <- t(vapply(seq_along(active), function(g) {
-      solve(matrix(A[g,], p, p), B[g,])
-    }, numeric(p)))
-    if (p == 1) newBeta <- matrix(newBeta, ncol=1)
-    done <- apply(abs(newBeta - beta[active,,drop=FALSE]), 1, max) < tol
-    beta[active,] <- newBeta
-    fit[active,] <- newBeta %*% t(X)
-    active <- active[!done]
-  }
   list(fitted=fit, scale=scaleFun(fit))
 }

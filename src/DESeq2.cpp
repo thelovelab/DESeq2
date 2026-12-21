@@ -511,3 +511,50 @@ List fitDispGrid(SEXP ySEXP, SEXP xSEXP, SEXP mu_hatSEXP, SEXP disp_gridSEXP, SE
 
   return List::create(Named("log_alpha",log_alpha));
 }
+
+// Huber M-estimator regression of each row of Y (genes x samples) on X
+// (samples x parameters), by iteratively reweighted least squares, see
+// huberRegression() in R/helper.R. Starts at beta0 (genes x parameters).
+// The scale of each count is sqrt(1/mu + alpha0)/log(2), with mu the
+// back-transformed fitted value, updated at each iteration. The weights are
+// min(1, k/|r/s|), and X'WX is formed as X'X minus the downweighted samples,
+// (1 - w_i) x_i x_i', then solved by Cholesky. Stops for a gene when no
+// coefficient changes by tol or more, or after maxit iterations.
+// [[Rcpp::export]]
+arma::mat huberIRLS(const arma::mat& Y, const arma::mat& X, const arma::mat& beta0,
+                    double alpha0, double k, int maxit, double tol) {
+  const arma::uword n = Y.n_rows, m = X.n_rows, p = X.n_cols;
+  const double log2e = std::log(2.0);
+  arma::mat beta = beta0;
+  arma::mat XtX = X.t() * X;
+  arma::vec y, f, s, w, b, nb, rhs;
+  arma::mat A(p, p), R(p, p);
+  for (arma::uword g = 0; g < n; g++) {
+    if (g % 256 == 0) Rcpp::checkUserInterrupt();
+    y = Y.row(g).t();
+    b = beta.row(g).t();
+    for (int it = 0; it < maxit; it++) {
+      f = X * b;
+      s = arma::sqrt(1.0 / arma::clamp(arma::exp2(f) - 1.0, 1e-8, arma::datum::inf) + alpha0) / log2e;
+      w = arma::min(arma::ones(m), k / arma::clamp(arma::abs(y - f) / s, 1e-8, arma::datum::inf));
+      A = XtX;
+      arma::uvec low = arma::find(w < 1.0);
+      if (low.n_elem > 0) {
+        arma::mat Xl = X.rows(low);
+        arma::mat XlS = Xl.each_col() % (1.0 - w.elem(low));
+        A -= XlS.t() * Xl;
+      }
+      rhs = X.t() * (w % y);
+      if (arma::chol(R, A)) {
+        nb = arma::solve(arma::trimatu(R), arma::solve(arma::trimatl(R.t()), rhs));
+      } else if (!arma::solve(nb, A, rhs)) {
+        break;
+      }
+      bool done = arma::max(arma::abs(nb - b)) < tol;
+      b = nb;
+      if (done) break;
+    }
+    beta.row(g) = b.t();
+  }
+  return beta;
+}
